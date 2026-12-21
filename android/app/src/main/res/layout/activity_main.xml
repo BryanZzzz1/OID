@@ -57,7 +57,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Lleva un link, texto o archivo a otra pantalla"
+                    android:text="Lleva un link, texto o archivo a la versión web de OID"
                     android:textColor="?attr/oidSuave"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -70,6 +70,108 @@
             android:layout_marginTop="12dp"
             android:layout_weight="1"
             android:orientation="vertical">
+
+        <!-- Distintivo: esta función es para la versión web (computadora) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_menu_activo"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.12"
+            android:paddingStart="10dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="5dp"
+            android:text="Para la versión web · escritorio"
+            android:textAllCaps="true"
+            android:textColor="?attr/oidTinta"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Abre esta dirección en la computadora y envíale desde aquí:"
+            android:textColor="?attr/oidSuave"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/urlWeb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="8dp"
+            android:fontFamily="monospace"
+            android:text="oid-marker.vercel.app"
+            android:textColor="?attr/oidAcento"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/urlCopiar"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="0dp"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="Copiar"
+                android:textAllCaps="true"
+                android:textColor="?attr/oidAcento"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:cornerRadius="0dp"
+                app:strokeColor="?attr/oidLinea" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/urlChrome"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="Chrome"
+                android:textAllCaps="true"
+                android:textColor="?attr/oidAcento"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:cornerRadius="0dp"
+                app:strokeColor="?attr/oidLinea" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/urlNavegador"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:text="Navegador"
+                android:textAllCaps="true"
+                android:textColor="?attr/oidAcento"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:cornerRadius="0dp"
+                app:strokeColor="?attr/oidLinea" />
+        </LinearLayout>
 
         <com.google.android.material.card.MaterialCardView
             style="@style/Tarjeta"
@@ -158,6 +260,27 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- Enviar con marcador: abre el escáner ya en modo Enviar -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/panelMarcador"
+            style="@style/Tarjeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEnviarMarcador"
+                style="@style/BotonOid"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_margin="14dp"
+                android:text="Enviar con marcador"
+                android:textSize="16sp"
+                app:icon="@drawable/ic_camera"
+                app:iconGravity="textStart"
+                app:iconTint="?attr/oidTinta" />
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Panel: código -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/panelCodigo"
@@ -177,7 +300,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Con el botón central escaneas el marcador. O escribe el código:" />
+                    android:text="O escribe el código de la pantalla:" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/codigoLayout"
@@ -204,7 +327,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="14dp"
-                    android:text="Enviar link, texto o archivo"
+                    android:text="Enviar con código"
                     android:textSize="16sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -348,7 +471,7 @@
                         style="@style/BotonOid"
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
-                        android:text="Con un código" />
+                        android:text="Ofrecer con código" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/ofBtnMarcador"
@@ -356,7 +479,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
                         android:layout_marginTop="8dp"
-                        android:text="Mostrar mi marcador" />
+                        android:text="Ofrecer con marcador" />
 
                 </LinearLayout>
 
@@ -562,7 +685,17 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="O sin código" />
+                        android:text="O con marcador" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/rcEscanear"
+                        style="@style/BotonOid"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Recibir con marcador"
+                        app:icon="@drawable/ic_camera"
+                        app:iconGravity="textStart"
+                        app:iconTint="?attr/oidTinta" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/rcMostrar"
@@ -837,39 +970,6 @@
                 android:text="Recibir"
                 android:textAllCaps="true"
                 android:textColor="?attr/oidSuave"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- Botón central: todos los escaneos (enviar, recibir y marcadores musicales de ONX) -->
-        <LinearLayout
-            android:id="@+id/navEscanear"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1.15"
-            android:background="@drawable/bg_escanear_central"
-            android:clickable="true"
-            android:contentDescription="Escanear un marcador"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_camera" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.1"
-                android:text="Escanear"
-                android:textAllCaps="true"
                 android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>

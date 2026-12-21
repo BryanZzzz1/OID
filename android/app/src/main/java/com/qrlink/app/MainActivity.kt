@@ -27,6 +27,7 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -131,11 +132,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var navOfrecer: View
     private var escaneoRecibir = false      // la cámara lee el marcador de quien envía para recibir (en vez de enviar)
     private lateinit var menu: View
-    private lateinit var navEscanear: View
     private lateinit var navEnviar: View
     private lateinit var navAjustes: View
     private var pestana = Pestana.ENVIAR
-    private var ofrecerPasar: (() -> Boolean)? = null     // pasa a la pantalla de enviar lo que hay en Ofrecer (false si está vacío)
     private lateinit var vista: PreviewView
     private lateinit var visor: VisorView
     private lateinit var codigoLayout: TextInputLayout
@@ -310,13 +309,27 @@ class MainActivity : AppCompatActivity() {
         navRecibir = findViewById(R.id.navRecibir)
         navOfrecer = findViewById(R.id.navOfrecer)
         menu = findViewById(R.id.menu)
-        navEscanear = findViewById(R.id.navEscanear)
         navEnviar = findViewById(R.id.navEnviar)
-        navAjustes = findViewById(R.id.navAjustes)
-        (navEscanear as android.view.ViewGroup).let { g ->     // el botón central va siempre relleno: icono y texto con el color de tinta
-            val tinta = colorAttr(R.attr.oidTinta)
-            (g.getChildAt(0) as ImageView).setColorFilter(tinta); (g.getChildAt(1) as TextView).setTextColor(tinta)
+        findViewById<View>(R.id.urlCopiar).setOnClickListener {
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OID", SERVIDOR))
+            Toast.makeText(this, "Dirección copiada", Toast.LENGTH_SHORT).show()
         }
+        findViewById<View>(R.id.urlChrome).setOnClickListener {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)).setPackage("com.android.chrome").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (_: Exception) { Toast.makeText(this, "Chrome no está instalado. Usa Navegador o copia la dirección.", Toast.LENGTH_LONG).show() }
+        }
+        findViewById<View>(R.id.urlNavegador).setOnClickListener {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (_: Exception) { Toast.makeText(this, "No se encontró un navegador.", Toast.LENGTH_LONG).show() }
+        }
+        findViewById<TextView>(R.id.urlWeb).let { u ->      // la dirección de la web con el texto en degradado (del color del tema a un tono más suave)
+            u.post {
+                val w = u.paint.measureText(u.text.toString())
+                u.paint.shader = android.graphics.LinearGradient(0f, 0f, w, 0f, intArrayOf(colorAttr(R.attr.oidAcento), colorAttr(R.attr.oidSuave)), null, android.graphics.Shader.TileMode.CLAMP)
+                u.invalidate()
+            }
+        }
+        navAjustes = findViewById(R.id.navAjustes)
         codigoLayout = findViewById(R.id.codigoLayout)
         codigoInput = findViewById(R.id.codigoInput)
         btnEnviarCodigo = findViewById(R.id.btnEnviarCodigo)
@@ -336,6 +349,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun configurarEventos() {
         findViewById<View>(R.id.btnAnadir).setOnClickListener { dialogoAnadir() }
+        findViewById<View>(R.id.btnEnviarMarcador).setOnClickListener { escaneoRecibir = false; empezar() }      // si falta qué enviar, avisa en vez de abrir la cámara
         chipArchivo.setOnCloseIconClickListener { quitarArchivo() }
         chipContenido.setOnCloseIconClickListener { quitarArchivo(); linkInput.setText(""); chipCompartido.visibility = View.GONE; estado("Pega o elige qué enviar.", Tipo.INFO) }
         linkInput.addTextChangedListener(object : TextWatcher {
@@ -344,7 +358,6 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) { refrescarContenido() }
         })
 
-        navEscanear.setOnClickListener { escanearCentral() }
         navOfrecer.setOnClickListener { irA(Pestana.OFRECER) }
         montarOfrecer()
         montarRecibir()
@@ -404,7 +417,7 @@ class MainActivity : AppCompatActivity() {
             (grupo.getChildAt(1) as TextView).setTextColor(if (on) activo else apagado)
         }
         if (avisar) when (p) {
-            Pestana.ENVIAR -> estado("Pega o elige qué enviar y escanea el marcador (botón central) o escribe el código.", Tipo.INFO)
+            Pestana.ENVIAR -> estado("Pega o elige qué enviar, y luego envía con el marcador o con el código.", Tipo.INFO)
             Pestana.OFRECER, Pestana.RECIBIR, Pestana.AJUSTES -> {}
         }
     }
@@ -612,7 +625,7 @@ class MainActivity : AppCompatActivity() {
         linkInput.isFocusable = false
         linkInput.isFocusableInTouchMode = false
         linkInput.setOnClickListener { if (modo == Modo.TEXTO) dialogoTexto() }
-        estado("Texto listo. Pulsa el botón Escanear o escribe el código.", Tipo.INFO)
+        estado("Texto listo. Pulsa Enviar con marcador o escribe el código.", Tipo.INFO)
     }
 
     /** Ventana flotante para escribir el texto con comodidad (contador de 2.000 caracteres). */
@@ -642,7 +655,7 @@ class MainActivity : AppCompatActivity() {
             if (t.isEmpty()) { capa.error = if (comoLink) "Escribe o pega el link" else "Escribe algo para enviar"; return@setOnClickListener }
             if (comoLink && !esLink(t)) { capa.error = "No parece un link"; return@setOnClickListener }
             if (t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return@setOnClickListener }
-            if (comoLink) { quitarArchivo(); modo = Modo.LINK; linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Link listo. Pulsa el botón Escanear o escribe el código.", Tipo.INFO) }
+            if (comoLink) { quitarArchivo(); modo = Modo.LINK; linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Link listo. Pulsa Enviar con marcador o escribe el código.", Tipo.INFO) }
             else fijarTexto(t)
             d.dismiss()
         }
@@ -898,6 +911,9 @@ class MainActivity : AppCompatActivity() {
         }
 
 
+        // Recibir con marcador: abre el escáner en modo Recibir (lee el marcador de quien ofrece)
+        findViewById<View>(R.id.rcEscanear).setOnClickListener { escaneoRecibir = true; empezar() }
+
         // Sin código: mostrar el marcador propio para que lo escanee quien envía
         findViewById<View>(R.id.rcMostrar).setOnClickListener {
             rcVivo = true; rcSinScroll = true; enMarcha(true); p.ir.visibility = View.GONE; pantallaBrillante(true)
@@ -1116,13 +1132,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // El botón central de escaneo usa esto para llevar lo elegido aquí a la pantalla de enviar
-        ofrecerPasar = {
-            val e = ofElegido
-            val t = campo.text.toString().trim()
-            if (e == null && (t.isEmpty() || t.codePointCount(0, t.length) > MAX_TEXTO)) false
-            else { if (e != null) fijarArchivo(e.uri) else fijarTexto(t); true }
-        }
     }
 
     private class SalidaDescargas(val flujo: java.io.OutputStream, val donde: String, val uri: Uri?, val borrar: () -> Unit)
@@ -1186,7 +1195,7 @@ class MainActivity : AppCompatActivity() {
         chipArchivo.text = if (tam >= 0) "$nombre · ${formatoTam(tam)}" else nombre
         chipArchivo.visibility = View.VISIBLE
         refrescarContenido()
-        estado("Archivo listo. Pulsa el botón Escanear o escribe el código.", Tipo.INFO)
+        estado("Archivo listo. Pulsa Enviar con marcador o escribe el código.", Tipo.INFO)
     }
 
     /** Vuelve al campo normal (link o texto escrito a mano) y suelta el archivo si lo había. */
@@ -1204,16 +1213,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     // ---------- Cámara y lectura del marcador ----------
-
-    private fun hayParaEnviar() = archivo != null || linkInput.text.toString().isNotBlank()
-
-    /** Botón central: un solo escáner para todo. Si hay algo preparado para enviar, empieza en «Enviar»; si no, en «Recibir».
-     *  Desde Ofrecer lleva primero lo elegido allí a la pantalla de enviar. Los marcadores musicales de ONX se reconocen en cualquier modo. */
-    private fun escanearCentral() {
-        if (pestana == Pestana.OFRECER && ofrecerPasar?.invoke() == true) irA(Pestana.ENVIAR, avisar = false)
-        escaneoRecibir = pestana == Pestana.RECIBIR || !hayParaEnviar()
-        empezar()
-    }
 
     private fun empezar() {
         if (!escaneoRecibir && linkValido() == null) return

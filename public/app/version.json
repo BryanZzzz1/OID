@@ -1,7 +1,7 @@
 {
-  "versionCode": 31,
-  "versionName": "0.31",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.31/OID-release.apk",
-  "sha256": "b8b699ebc5b0039f3ed4b457b423650a53e2744f7de63cd01bb6aec3ad022ebb",
-  "notas": "La barra de escribir se cambió por el botón «Añadir link, texto o archivo», que abre una ventana con las opciones."
+  "versionCode": 36,
+  "versionName": "0.36",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.36/OID-release.apk",
+  "sha256": "66c56efb681c5a6017f90acb03b8e1deb0d42a729a67fc61d75bf3ce34c87bb7",
+  "notas": "Menú reorganizado: Enviar con marcador o código para la versión web, Ofrecer y Recibir con código o marcador. Se quita el botón central."
 }

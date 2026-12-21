@@ -22,8 +22,20 @@
   .marco{padding:clamp(1rem,2.4vw,1.5rem);display:flex;flex-direction:column;gap:1rem}
   .qrbox{flex:1;display:grid;place-items:center}
   /* El marcador siempre va sobre blanco: así se lee bien con la cámara */
-  .qrbox>div{width:min(100%,56vh,420px);aspect-ratio:1;background:#fff;padding:5%}
+  .qrbox>div{position:relative;width:min(100%,56vh,420px);aspect-ratio:1;padding:5%;
+    background:
+      linear-gradient(#8a8a86,#8a8a86) 6px 6px/14px 2px no-repeat, linear-gradient(#8a8a86,#8a8a86) 6px 6px/2px 14px no-repeat,
+      linear-gradient(#8a8a86,#8a8a86) calc(100% - 6px) 6px/14px 2px no-repeat, linear-gradient(#8a8a86,#8a8a86) calc(100% - 6px) 6px/2px 14px no-repeat,
+      linear-gradient(#8a8a86,#8a8a86) 6px calc(100% - 6px)/14px 2px no-repeat, linear-gradient(#8a8a86,#8a8a86) 6px calc(100% - 6px)/2px 14px no-repeat,
+      linear-gradient(#8a8a86,#8a8a86) calc(100% - 6px) calc(100% - 6px)/14px 2px no-repeat, linear-gradient(#8a8a86,#8a8a86) calc(100% - 6px) calc(100% - 6px)/2px 14px no-repeat,
+      linear-gradient(90deg,#ececea 1px,transparent 1px) 0 0/20px 20px,
+      linear-gradient(#ececea 1px,transparent 1px) 0 0/20px 20px,
+      #fff}
+  .qrbox>div::after{content:"ZONA LIBRE · NO TAPAR";position:absolute;left:0;right:0;bottom:7px;text-align:center;font-family:var(--mono);font-size:clamp(5px,1.5vw,7px);letter-spacing:.2em;color:#8a8a86}
   #qr,#qr svg{width:100%;height:100%;display:block}
+  .estilos{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem;pointer-events:none;user-select:none}
+  .estilos span{font-family:var(--mono);font-size:.78rem;letter-spacing:.1em;color:var(--g2);border:1px solid var(--linea);padding:.55rem 0;text-align:center;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));transition:background .25s,color .25s}
+  .estilos span.on{background:var(--blanco);color:#000;border-color:var(--blanco)}
   .pie{display:flex;align-items:center;justify-content:space-between;gap:1rem}
   .barras{flex:1;height:26px;background:repeating-linear-gradient(90deg,#f4f4f1 0 2px,transparent 2px 5px,#f4f4f1 5px 6px,transparent 6px 10px,#f4f4f1 10px 13px,transparent 13px 15px);opacity:.85}
   .pie b{font-family:var(--mono);font-size:.78rem;letter-spacing:.12em}
@@ -90,6 +102,7 @@
   <section class="bloque marco">
     <div class="etq"><span>OID / Marcador</span><span id="etq-estilo">Rev. 02</span></div>
     <div class="qrbox"><div><div id="qr" role="img" aria-label="Marcador OID para enviar un link a esta pantalla"></div></div></div>
+    <div class="estilos" id="estilos" aria-hidden="true"></div>
     <div class="pie"><span class="barras"></span><b>ID · 25 BIT</b></div>
   </section>
 
@@ -148,7 +161,10 @@
   function dibujar() {
     if (code !== undefined) $("qr").innerHTML = generarOidSvg(code, estilo);
     $("etq-estilo").textContent = "Rev. 02 · " + OID_ESTILOS[estilo];
+    var bs = $("estilos").children;
+    for (var i = 0; i < bs.length; i++) bs[i].className = bs[i].textContent === estilo ? "on" : "";
   }
+  Object.keys(OID_ESTILOS).forEach(function (k) { var b = document.createElement("span"); b.textContent = k; $("estilos").appendChild(b); });
 
   // Cada sesión pide al servidor un código de 25 bits (va dentro del marcador) y un token privado.
   function nueva() {

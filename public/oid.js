@@ -144,7 +144,7 @@ function oidEstiloE(code) {
     }
   });
   s += '<path d="M90 3L96 15H84Z" fill="' + OID_TINTA + '"/><circle cx="90" cy="90" r="14" fill="none" stroke="' + OID_TINTA + '" stroke-width="2.4"/>' +
-    oidTexto(90, 93.2, "OID", 'text-anchor="middle" font-weight="700" fill="' + OID_TINTA + '" font-size="8" letter-spacing=".3"');
+    oidTexto(90.3, 90, "OID", 'text-anchor="middle" dominant-baseline="central" font-weight="700" fill="' + OID_TINTA + '" font-size="9.5" letter-spacing=".6"');
   return oidSvg("0 0 180 180", s, oidRayas("oidhz", 5, OID_TINTA, OID_FONDO));
 }
 

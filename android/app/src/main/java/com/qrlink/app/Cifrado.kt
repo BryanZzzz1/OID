@@ -1,6 +1,11 @@
 package com.qrlink.app
 
+import java.io.InputStream
+import java.io.OutputStream
 import java.math.BigInteger
+import java.security.MessageDigest
+import java.util.zip.Deflater
+import java.util.zip.Inflater
 import java.security.AlgorithmParameters
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
@@ -109,5 +114,80 @@ object Cifrado {
         val n = ((pt[0].toInt() and 0xFF) shl 24) or ((pt[1].toInt() and 0xFF) shl 16) or ((pt[2].toInt() and 0xFF) shl 8) or (pt[3].toInt() and 0xFF)
         require(n >= 0 && n <= pt.size - 4) { "formato" }
         return Recibido(pt.copyOfRange(4, 4 + n), pt.copyOfRange(4 + n, pt.size))
+    }
+}
+
+/**
+ * Archivos grandes (hasta ~50 MB): compresión deflate opcional + trozos de 2 MB cifrados con AES-256-GCM. Debe coincidir con public/cifrado.js.
+ * Cada trozo: IV de 12 bytes, etiqueta de 128 bits, datos adicionales = "OID-trozo:" + id + ":" + i. La clave de los trozos viaja
+ * dentro del sobre cifrado de extremo a extremo (el manifiesto); el servidor solo guarda trozos cifrados.
+ * Todo se hace en flujo: nunca hay más de unos pocos MB en memoria.
+ */
+object Grande {
+    const val TROZO = 2_000_000
+    private val YA_COMPRIMIDO = Regex("\\.(jpe?g|png|gif|webp|avif|heic|mp[34]|m4[av]|mkv|mov|avi|webm|ogg|opus|aac|flac|zip|rar|7z|gz|bz2|xz|zst|apk|aab|jar|docx|xlsx|pptx|odt|pdf)$", RegexOption.IGNORE_CASE)
+
+    fun conviene(nombre: String, tipo: String) = !YA_COMPRIMIDO.containsMatchIn(nombre) && !Regex("^(image|video|audio)/").containsMatchIn(tipo)
+
+    class Resumen(val trozos: Int, val sha256: String, val original: Long, val comprimido: Boolean)
+
+    private fun gcm(modo: Int, clave: ByteArray, iv: ByteArray, id: String, i: Int) =
+        Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(modo, SecretKeySpec(clave, "AES"), GCMParameterSpec(128, iv))
+            updateAAD("OID-trozo:$id:$i".toByteArray())
+        }
+
+    fun cifrarTrozo(clave: ByteArray, id: String, i: Int, datos: ByteArray, largo: Int, azar: SecureRandom = SecureRandom()): Pair<String, String> {
+        val iv = ByteArray(12).also { azar.nextBytes(it) }
+        val e = Base64.getEncoder()
+        return Pair(e.encodeToString(iv), e.encodeToString(gcm(Cipher.ENCRYPT_MODE, clave, iv, id, i).doFinal(datos, 0, largo)))
+    }
+
+    fun descifrarTrozo(clave: ByteArray, id: String, i: Int, ivB64: String, ctB64: String): ByteArray {
+        val d = Base64.getDecoder()
+        return gcm(Cipher.DECRYPT_MODE, clave, d.decode(ivB64), id, i).doFinal(d.decode(ctB64))
+    }
+
+    /** Lee [entrada], calcula su SHA-256, la comprime si se pide y sube cada trozo cifrado con [subir](i, iv, ct). Falla si supera [maximo] bytes. */
+    fun enviarFlujo(entrada: InputStream, comprimir: Boolean, clave: ByteArray, id: String, maximo: Long,
+                    subir: (Int, String, String) -> Unit, progreso: (Long) -> Unit = {}): Resumen {
+        val sha = MessageDigest.getInstance("SHA-256")
+        val trozo = ByteArray(TROZO); var lleno = 0; var i = 0; var original = 0L
+        fun vaciar() { if (lleno == 0) return; val (iv, ct) = cifrarTrozo(clave, id, i, trozo, lleno); subir(i, iv, ct); i++; lleno = 0 }
+        fun poner(b: ByteArray, n: Int) { var p = 0; while (p < n) { val k = minOf(n - p, TROZO - lleno); System.arraycopy(b, p, trozo, lleno, k); lleno += k; p += k; if (lleno == TROZO) vaciar() } }
+        val defl = Deflater(6, true); val sal = ByteArray(65536); val buf = ByteArray(65536)
+        try {
+            while (true) {
+                val n = entrada.read(buf); if (n < 0) break
+                original += n; if (original > maximo) throw IllegalStateException("El archivo supera el máximo de ${maximo / 1_000_000} MB.")
+                sha.update(buf, 0, n); progreso(original)
+                if (!comprimir) poner(buf, n)
+                else { defl.setInput(buf, 0, n); while (!defl.needsInput()) { val k = defl.deflate(sal); if (k > 0) poner(sal, k) } }
+            }
+            if (comprimir) { defl.finish(); while (!defl.finished()) { val k = defl.deflate(sal); if (k > 0) poner(sal, k) } }
+            vaciar()
+        } finally { defl.end() }
+        return Resumen(i, sha.digest().joinToString("") { "%02x".format(it) }, original, comprimir)
+    }
+
+    /** Descarga y descifra los [n] trozos en orden, descomprime si hace falta, escribe en [salida] y devuelve el SHA-256 de lo escrito. */
+    fun recibirFlujo(n: Int, id: String, clave: ByteArray, comprimido: Boolean, descargar: (Int) -> Pair<String, String>,
+                     salida: OutputStream, progreso: (Int, Int) -> Unit = { _, _ -> }): Pair<String, Long> {
+        require(n in 1..40 && Regex("^[0-9a-f]{32}$").matches(id)) { "manifiesto" }
+        val sha = MessageDigest.getInstance("SHA-256"); var total = 0L
+        val inf = Inflater(true); val sal = ByteArray(65536)
+        try {
+            for (i in 0 until n) {
+                progreso(i, n)
+                val (iv, ct) = descargar(i)
+                val p = descifrarTrozo(clave, id, i, iv, ct)
+                if (!comprimido) { salida.write(p); sha.update(p); total += p.size }
+                else {
+                    inf.setInput(p)
+                    while (!inf.needsInput() && !inf.finished()) { val k = inf.inflate(sal); if (k > 0) { salida.write(sal, 0, k); sha.update(sal, 0, k); total += k } }
+                }
+            }
+        } finally { inf.end() }
+        return Pair(sha.digest().joinToString("") { "%02x".format(it) }, total)
     }
 }

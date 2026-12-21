@@ -1,3 +1,4 @@
+import com.qrlink.app.Grande
 import com.qrlink.app.Cifrado
 import com.qrlink.app.OidDetector
 import org.opencv.core.Core
@@ -11,6 +12,26 @@ fun main(args: Array<String>) {
         val s = Cifrado.cifrar(args[1], args[2].toInt(), File(args[3]).readBytes())
         File(args[4]).writeText("""{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}","sas":"${s.sas}"}""")
         println("cifrado OK, verificación ${s.sas}")
+        return
+    }
+    // Modo "grande-cifrar <entrada> <carpeta> <comprimir 0|1> <id> <claveB64>": trocea y cifra como la app (escribe trozo_i.json y manifiesto.json)
+    if (args.firstOrNull() == "grande-cifrar") {
+        val dir = File(args[2]).apply { mkdirs() }
+        val clave = java.util.Base64.getDecoder().decode(args[5])
+        val r = File(args[1]).inputStream().use { Grande.enviarFlujo(it, args[3] == "1", clave, args[4], 60_000_000L, { i, iv, ct -> File(dir, "trozo_$i.json").writeText("""{"iv":"$iv","ct":"$ct"}""") }) }
+        File(dir, "manifiesto.json").writeText("""{"g":"${args[4]}","c":${r.trozos},"y":"${args[5]}","z":${if (r.comprimido) 1 else 0},"h":"${r.sha256}","s":${r.original}}""")
+        println("trozos=${r.trozos} sha=${r.sha256} original=${r.original}")
+        return
+    }
+    // Modo "grande-descifrar <carpeta con manifiesto y trozos> <salida>"
+    if (args.firstOrNull() == "grande-descifrar") {
+        val dir = File(args[1]); val mj = File(dir, "manifiesto.json").readText()
+        fun txt(j: String, k: String) = Regex("\"$k\":\"([^\"]+)\"").find(j)!!.groupValues[1]
+        fun num(j: String, k: String) = Regex("\"$k\":(\\d+)").find(j)!!.groupValues[1].toInt()
+        val (sha, total) = File(args[2]).outputStream().use { o ->
+            Grande.recibirFlujo(num(mj, "c"), txt(mj, "g"), java.util.Base64.getDecoder().decode(txt(mj, "y")), num(mj, "z") == 1, { i -> val j = File(dir, "trozo_$i.json").readText(); Pair(txt(j, "iv"), txt(j, "ct")) }, o)
+        }
+        println("sha=$sha bytes=$total")
         return
     }
     // Modo "oferta <código> <sobre.json {id,iv,ct}> <salida.bin>": descifra como la app lo que dejó la web

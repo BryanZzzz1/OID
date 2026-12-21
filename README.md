@@ -116,7 +116,7 @@ La especificación exacta del formato está en [`public/oid.js`](public/oid.js).
 
 ## Qué puede hacer OID
 
-- **Emparejar pantallas y móviles** para pasar links, textos (hasta 2.000 caracteres) y archivos pequeños (hasta 3 MB: imágenes, PDF, ZIP, RAR, APK, EXE…), como en esta web. Las imágenes grandes se convierten a WebP en el móvil. La pantalla nunca abre nada sola: muestra el texto y ofrece descargar los archivos con su huella SHA-256. También funciona al revés: la web cifra el envío en el navegador y muestra un código de 10 caracteres que se escribe en **Recibir** en la app (caduca en 2 minutos y se borra al descargarlo).
+- **Emparejar pantallas y móviles** para pasar links, textos (hasta 2.000 caracteres) y archivos de hasta 50 MB (imágenes, PDF, ZIP, RAR, APK, EXE…), como en esta web. Los archivos de más de 3 MB se comprimen si conviene y viajan en trozos cifrados de 2 MB; las imágenes grandes se convierten a WebP en el móvil. La pantalla nunca abre nada sola: muestra el texto y ofrece descargar los archivos con su huella SHA-256. También funciona al revés: la web cifra el envío en el navegador y muestra un código de 10 caracteres que se escribe en **Recibir** en la app (caduca en 2 minutos y se borra al descargarlo).
 - **Cifrado de extremo a extremo**: ECDH P-256 + HKDF-SHA256 + AES-256-GCM. El servidor solo guarda datos cifrados durante 2 minutos. Detalle y límites en [`public/cifrado.js`](public/cifrado.js) y en el FAQ; prueba cruzada app↔web en [`tools/test_cifrado.js`](tools/test_cifrado.js).
 - **Identificar objetos**: cada marcador es un código único ligado a un serial, un nombre, notas y hasta 5 atributos personalizados.
 - **Generarse sin red**: el marcador se dibuja en SVG en el propio móvil y se puede exportar.

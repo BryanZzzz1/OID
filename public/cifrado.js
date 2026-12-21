@@ -56,6 +56,47 @@ async function oidDescifrar(claves, codigo, sobre) {
   return { meta: JSON.parse(new TextDecoder().decode(pt.subarray(4, 4 + n))), datos: pt.subarray(4 + n), sas: d.sas };
 }
 
+// ---------- Archivos grandes (hasta ~50 MB): compresión + trozos cifrados ----------
+//  El archivo se comprime con deflate (raw, RFC 1951) si merece la pena y el resultado se parte en trozos de OID_TROZO bytes.
+//  Cada trozo: AES-256-GCM con una clave aleatoria de 32 bytes, IV de 12 bytes, datos adicionales = "OID-trozo:" + id + ":" + i.
+//  El sobre normal (cifrado de extremo a extremo) lleva solo el manifiesto: { k:"big", g:id(32 hex), c:nº de trozos, y:clave(base64),
+//  z:1 si va comprimido, s:tamaño original, n,t,m: nombre/tipo/fecha, h: SHA-256 del original }. El servidor solo ve trozos cifrados.
+var OID_TROZO = 2000000;
+var OID_YA_COMPRIMIDO = /\.(jpe?g|png|gif|webp|avif|heic|mp[34]|m4[av]|mkv|mov|avi|webm|ogg|opus|aac|flac|zip|rar|7z|gz|bz2|xz|zst|apk|aab|jar|docx|xlsx|pptx|odt|pdf)$/i;
+function oidAleatorio(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+function oidHex(u8) { var h = ""; for (var i = 0; i < u8.length; i++) h += ("0" + u8[i].toString(16)).slice(-2); return h; }
+async function oidFlujo(u8, flujo) { return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(flujo)).arrayBuffer()); }
+// Devuelve { z, carga }: carga = bytes a trocear (comprimidos si ganan al menos un 5 %)
+async function oidPrepararGrande(datos, nombre, tipo) {
+  if (typeof CompressionStream === "undefined" || OID_YA_COMPRIMIDO.test(nombre || "") || /^(image|video|audio)\//.test(tipo || "")) return { z: 0, carga: datos };
+  try { var c = await oidFlujo(datos, new CompressionStream("deflate-raw")); if (c.length < datos.length * 0.95) return { z: 1, carga: c }; } catch (e) {}
+  return { z: 0, carga: datos };
+}
+async function oidDescomprimir(u8) { return oidFlujo(u8, new DecompressionStream("deflate-raw")); }
+async function oidLlaveTrozos(raw) { return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]); }
+async function oidCifrarTrozo(llave, id, i, bytes) {
+  var iv = oidAleatorio(12);
+  var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: OID_TXT.encode("OID-trozo:" + id + ":" + i), tagLength: 128 }, llave, bytes));
+  return { iv: oidB64(iv), ct: oidB64(ct) };
+}
+async function oidDescifrarTrozo(llave, id, i, sobre) {
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: oidDeB64(sobre.iv), additionalData: OID_TXT.encode("OID-trozo:" + id + ":" + i), tagLength: 128 }, llave, oidDeB64(sobre.ct)));
+}
+// Junta los trozos descifrados (en orden) y descomprime si hace falta. descargar(i) debe devolver { iv, ct }.
+async function oidRecibirGrande(m, descargar, progreso) {
+  var n = Number(m.c), id = String(m.g), llave = await oidLlaveTrozos(oidDeB64(String(m.y)));
+  if (!/^[0-9a-f]{32}$/.test(id) || !(n >= 1 && n <= 40)) throw new Error("manifiesto");
+  var partes = [], total = 0;
+  for (var i = 0; i < n; i++) {
+    if (progreso) progreso(i, n);
+    var p = await oidDescifrarTrozo(llave, id, i, await descargar(i));
+    partes.push(p); total += p.length;
+  }
+  var todo = new Uint8Array(total), pos = 0;
+  partes.forEach(function (p) { todo.set(p, pos); pos += p.length; });
+  return m.z ? await oidDescomprimir(todo) : todo;
+}
+
 // ---------- Web -> móvil: código largo ----------
 //  El código (10 caracteres de un alfabeto de 32, 50 bits) es la contraseña de ese envío.
 //  PBKDF2-HMAC-SHA256(código, sal "OID-oferta", 200000 vueltas, 48 bytes): los 16 primeros son el identificador que ve el servidor
@@ -96,5 +137,5 @@ async function oidDescifrarOferta(codigo, sobre) {
   return { meta: JSON.parse(new TextDecoder().decode(pt.subarray(4, 4 + n))), datos: pt.subarray(4 + n) };
 }
 
-if (typeof module !== "undefined") module.exports = { oidCodigoLargo: oidCodigoLargo, oidNormalizaCodigo: oidNormalizaCodigo, oidCodigoValido: oidCodigoValido, oidDerivaOferta: oidDerivaOferta, oidCifrarOferta: oidCifrarOferta, oidEmpaqueta: oidEmpaqueta, oidDescifrarOferta: oidDescifrarOferta, oidNuevaClave: oidNuevaClave, oidDescifrar: oidDescifrar, oidB64: oidB64, oidDeB64: oidDeB64, oidUne: oidUne, oidDerivar: oidDerivar, OID_TXT: OID_TXT };
+if (typeof module !== "undefined") module.exports = { oidPrepararGrande: oidPrepararGrande, oidLlaveTrozos: oidLlaveTrozos, oidCifrarTrozo: oidCifrarTrozo, oidRecibirGrande: oidRecibirGrande, oidAleatorio: oidAleatorio, oidHex: oidHex, OID_TROZO: OID_TROZO, oidCodigoLargo: oidCodigoLargo, oidNormalizaCodigo: oidNormalizaCodigo, oidCodigoValido: oidCodigoValido, oidDerivaOferta: oidDerivaOferta, oidCifrarOferta: oidCifrarOferta, oidEmpaqueta: oidEmpaqueta, oidDescifrarOferta: oidDescifrarOferta, oidNuevaClave: oidNuevaClave, oidDescifrar: oidDescifrar, oidB64: oidB64, oidDeB64: oidDeB64, oidUne: oidUne, oidDerivar: oidDerivar, OID_TXT: OID_TXT };
 

@@ -1,7 +1,7 @@
 {
-  "versionCode": 11,
-  "versionName": "0.11",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.11/OID-release.apk",
-  "sha256": "1806fb86c1674f85f42151180251f905649f43fa15e954246e45f89f75725c77",
-  "notas": "Nueva pestaña Recibir: descarga en el móvil lo que envías desde la web con un código."
+  "versionCode": 12,
+  "versionName": "0.12",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.12/OID-release.apk",
+  "sha256": "f896fce63695eae15f6ec58e5f92eb519c519c799f2dafb97290b7d614fe2109",
+  "notas": "Archivos de hasta 50 MB (comprimidos y en trozos cifrados) y botón Descargar/Abrir al recibir desde la web."
 }

@@ -1,5 +1,5 @@
 // La web pregunta aquí si llegó un link a su sesión. Exige el token privado. Se entrega una sola vez.
-const { take, peek, ack, tokenOk } = require("./_store");
+const { take, peek, ack, tokenOk, subiendo } = require("./_store");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -13,7 +13,7 @@ module.exports = async (req, res) => {
     // Lo cifrado se lee sin borrar (se borra con ack); lo demás (apps antiguas, en claro) se entrega y borra como siempre
     let v = await peek(code);
     if (v && !v.startsWith("e:")) v = await take(code);
-    if (!v) return res.json({ url: null });
+    if (!v) return res.json({ url: null, subiendo: await subiendo(code) });   // subiendo: el móvil está subiendo un archivo grande a esta sesión
     if (v.startsWith("t:")) return res.json({ text: v.slice(2) });
     if (v.startsWith("e:")) { const o = JSON.parse(v.slice(2)); return res.json({ enc: { pub: o.p, iv: o.i, ct: o.c } }); }
     res.json({ url: v.startsWith("u:") ? v.slice(2) : v });

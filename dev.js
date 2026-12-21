@@ -12,6 +12,7 @@ const session = require("./api/session");
 const limites = require("./api/limites");
 const clave = require("./api/clave");
 const oferta = require("./api/oferta");
+const trozo = require("./api/trozo");
 const PUBLIC = path.join(__dirname, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
@@ -29,6 +30,14 @@ http.createServer(async (req, res) => {
   }
   if (p === "/api/limites") return limites(req, res);
   if (p === "/api/clave") return clave(req, res);
+  if (p === "/api/trozo") {
+    const t = []; for await (const c of req) t.push(c);
+    const raw = Buffer.concat(t).toString("utf8");
+    if (raw.length > 4500000) { res.statusCode = 413; return res.json({ error: "Cuerpo demasiado grande" }); }
+    try { req.body = raw ? JSON.parse(raw) : {}; } catch { req.body = {}; }
+    req.query = Object.fromEntries(new URL(req.url, "http://x").searchParams);
+    return trozo(req, res);
+  }
   if (p === "/api/oferta") {
     const t = []; for await (const c of req) t.push(c);
     const raw = Buffer.concat(t).toString("utf8");

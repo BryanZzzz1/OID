@@ -1,6 +1,7 @@
 // Buzón temporal por código de sesión (25 bits, el que lleva el marcador OID).
 // Con LOCAL_MOCK=1 usa memoria. En Vercel usa Upstash Redis con caducidad.
 const TTL = 120; // segundos
+const TTL_TROZO = 600; // los trozos de archivos grandes viven más: subir 50 MB desde el móvil tarda
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -16,6 +17,12 @@ if (process.env.LOCAL_MOCK === "1") {
   exports.ack = async (code) => { links.delete(code); ses.delete(code); return true; };
   exports.take = async (code) => { const l = vivo(links, code); links.delete(code); if (l) ses.delete(code); return l ? l.v : null; };
   const ofertas = new Map();   // web -> móvil: sobres cifrados con una clave derivada del código largo
+  const trozos = new Map(), subidas = new Map();
+  exports.trozoPut = async (id, i, v) => { if (vivo(trozos, id + ":" + i)) return false; trozos.set(id + ":" + i, { v, exp: Date.now() + TTL_TROZO * 1000 }); return true; };
+  exports.trozoGet = async (id, i) => { const t = vivo(trozos, id + ":" + i); return t ? t.v : null; };
+  exports.trozoDel = async (id, n) => { for (let i = 0; i < n; i++) trozos.delete(id + ":" + i); return true; };
+  exports.tocar = async (code) => { const s = vivo(ses, code); if (!s) return false; s.exp = Date.now() + 180000; subidas.set(code, { v: 1, exp: Date.now() + 30000 }); return true; };
+  exports.subiendo = async (code) => !!vivo(subidas, code);
   exports.ofrecer = async (id, v) => { if (vivo(ofertas, id)) return false; ofertas.set(id, { v, exp: exp() }); return true; };
   exports.ver = async (id) => { const o = vivo(ofertas, id); return o ? o.v : null; };
   exports.borrar = async (id) => { ofertas.delete(id); return true; };
@@ -65,3 +72,15 @@ exports.take = async (code) => {
 exports.ofrecer = async (id, v) => (await cmd(["SET", `o:${id}`, v, "NX", "EX", TTL])) === "OK";
 exports.ver = async (id) => (await call(`/get/o:${id}`)) || null;
 exports.borrar = async (id) => { await call(`/del/o:${id}`); return true; };
+
+// Trozos cifrados de archivos grandes (ids de 128 bits al azar: no se pueden adivinar; el contenido va cifrado de extremo a extremo)
+exports.trozoPut = async (id, i, v) => (await cmd(["SET", `g:${id}:${i}`, v, "NX", "EX", TTL_TROZO])) === "OK";
+exports.trozoGet = async (id, i) => (await call(`/get/g:${id}:${i}`)) || null;
+exports.trozoDel = async (id, n) => { if (n > 0) await cmd(["DEL", ...Array.from({ length: n }, (_, i) => `g:${id}:${i}`)]); return true; };
+// Mientras el móvil sube trozos a una sesión, esa sesión se alarga y la pantalla lo sabe (para no renovar el marcador a mitad de la subida)
+exports.tocar = async (code) => {
+  if ((await call(`/exists/s:${code}`)) !== 1) return false;
+  await call(`/expire/s:${code}/180`); await call(`/expire/k:${code}/180`); await cmd(["SET", `u:${code}`, "1", "EX", 30]);
+  return true;
+};
+exports.subiendo = async (code) => (await call(`/exists/u:${code}`)) === 1;

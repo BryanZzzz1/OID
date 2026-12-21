@@ -88,6 +88,8 @@
   #of-codigo{margin:0;padding:1rem;text-align:center;background:#000;border:1px solid var(--blanco);font-family:var(--mono);font-weight:700;font-size:clamp(1.7rem,7vw,2.5rem);letter-spacing:.14em;user-select:text}
   #of-msg{margin:0;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1);line-height:1.5}
   #of-error{margin:0;color:#ffb3b3;font-size:.9rem}
+  #of-prog{margin:0;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1)}
+  #of-prog[hidden]{display:none}
   #arch-vista{display:grid;place-items:center;min-height:7rem;max-height:34vh;background:#000;border:1px solid var(--linea);overflow:hidden}
   #arch-vista img{display:block;max-width:100%;max-height:34vh;object-fit:contain}
   #arch-vista .ext{font-family:var(--titulo);font-size:2.4rem;letter-spacing:.04em;padding:1.2rem 1.6rem;border:2px solid var(--blanco);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
@@ -226,6 +228,7 @@
       <div id="of-chip" hidden><span id="of-chip-n"></span><button type="button" class="boton secundario" id="of-quitar">Quitar</button></div>
       <input type="file" id="of-archivo" hidden>
       <div class="meta"><span id="of-limite">Texto o un archivo</span><span>Cifrado en tu navegador</span></div>
+      <p id="of-prog" hidden></p>
       <p id="of-error" hidden></p>
       <div class="acciones">
         <button type="button" class="boton" id="of-generar">Generar código</button>
@@ -453,6 +456,20 @@
     estado("Llegó algo que esta versión no entiende", "err"); setTimeout(reanudar, 2500);
   }
 
+  // Archivo grande enviado desde el móvil: el sobre trae el manifiesto; los trozos cifrados se bajan, se juntan y se descomprimen aquí.
+  function recibirGrande(r) {
+    var m = r.meta;
+    estado("Descargando archivo grande…");
+    oidRecibirGrande(m, function (i) {
+      return fetch("/api/trozo?id=" + encodeURIComponent(m.g) + "&i=" + i, { cache: "no-store" }).then(function (x) { if (!x.ok) throw new Error("trozo"); return x.json(); });
+    }, function (i, n) { estado("Descargando " + (i + 1) + " de " + n + "…"); })
+      .then(function (datos) {
+        fetch("/api/trozo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: m.g, n: Number(m.c), ack: true }) }).catch(function () {});
+        entrega({ meta: { k: "file", n: m.n, t: m.t, m: m.m, h: m.h }, datos: datos, sas: r.sas });
+      })
+      .catch(function () { estado("No se pudo descargar el archivo grande (caducó o se cortó)", "err"); setTimeout(reanudar, 3000); });
+  }
+
   function mirar() {
     if (code === undefined) return nueva();
     if (Date.now() - born > VIDA) return nueva();
@@ -460,12 +477,14 @@
       .then(function (r) { if (r.status === 410) { nueva(); throw 1; } if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         if (fallos) { fallos = 0; estado("Esperando"); }
+        if (d.subiendo) { born = Date.now(); estado("Recibiendo un archivo grande…"); }        // el móvil está subiendo trozos: no se renueva el marcador
         if (d.enc) {
           if (procesando) return;               // ya se está descifrando: no repetir
           procesando = true; clearInterval(timer); estado("Descifrando…");
           if (!claves) { estado("Este navegador no puede descifrar", "err"); confirmar(); return setTimeout(reanudar, 2500); }
           oidDescifrar(claves, code, d.enc).then(function (r) {
             confirmar();                        // ya está descifrado: el servidor puede borrarlo
+            if (r.meta && r.meta.k === "big") return recibirGrande(r);
             try { entrega(r); } catch (e) { estado("No se pudo mostrar lo recibido", "err"); setTimeout(reanudar, 2500); }
           }, function () { confirmar(); estado("No se pudo descifrar lo recibido", "err"); setTimeout(reanudar, 2500); });
         } else if (d.text) mostrarTexto(d.text);        // compatibilidad con apps antiguas: llegan sin cifrar
@@ -477,14 +496,14 @@
   // ---------- Web -> móvil: el archivo o texto se cifra aquí con un código largo y el móvil lo descarga con ese código ----------
   var of = { archivo: null, id: null, timer: null, fin: 0, limites: { texto: 2000, archivo: 3000000 } };
   fetch("/api/limites", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (l) {
-    of.limites = l; $("of-limite").textContent = "Texto o archivo de hasta " + tam(l.archivo);
+    of.limites = l; $("of-limite").textContent = "Texto o archivo de hasta " + tam(l.grande || l.archivo);
     $("of-texto").maxLength = l.texto;
   }).catch(function () {});
   function ofError(t) { $("of-error").textContent = t || ""; $("of-error").hidden = !t; }
   function ofReinicia() {
     clearInterval(of.timer); of.archivo = null; of.id = null;
     $("of-texto").value = ""; $("of-archivo").value = ""; $("of-chip").hidden = true; $("of-texto").hidden = false;
-    $("of-paso1").hidden = false; $("of-paso2").hidden = true; ofError(""); barra("of-carga", false);
+    $("of-paso1").hidden = false; $("of-paso2").hidden = true; ofError(""); $("of-prog").hidden = true; barra("of-carga", false);
     $("of-generar").disabled = false; $("of-copiar").textContent = "Copiar código";
   }
   function ofCerrar() {
@@ -497,7 +516,8 @@
   $("of-elegir").onclick = function () { $("of-archivo").click(); };
   $("of-archivo").onchange = function () {
     var f = this.files && this.files[0]; if (!f) return;
-    if (f.size > of.limites.archivo) { this.value = ""; return ofError("Es muy grande: máximo " + tam(of.limites.archivo) + " (este tiene " + tam(f.size) + "). Para archivos grandes usa otro servicio."); }
+    var tope = of.limites.grande || of.limites.archivo;
+    if (f.size > tope) { this.value = ""; return ofError("Es muy grande: máximo " + tam(tope) + " (este tiene " + tam(f.size) + ")."); }
     ofError(""); of.archivo = f; $("of-chip-n").textContent = f.name + " · " + tam(f.size); $("of-chip").hidden = false; $("of-texto").hidden = true;
   };
   $("of-quitar").onclick = function () { of.archivo = null; $("of-archivo").value = ""; $("of-chip").hidden = true; $("of-texto").hidden = false; };
@@ -520,12 +540,29 @@
     this.disabled = true; barra("of-carga", true);
     try {
       var meta, datos;
+      var prog = function (t) { $("of-prog").textContent = t; $("of-prog").hidden = !t; };
       if (of.archivo) {
+        prog("Leyendo el archivo…");
         datos = new Uint8Array(await of.archivo.arrayBuffer());
-        var h = new Uint8Array(await crypto.subtle.digest("SHA-256", datos)), hex = "";
-        for (var i = 0; i < h.length; i++) hex += ("0" + h[i].toString(16)).slice(-2);
-        meta = { k: "file", n: of.archivo.name, t: of.archivo.type || "application/octet-stream", m: of.archivo.lastModified || 0, h: hex };
+        var h = new Uint8Array(await crypto.subtle.digest("SHA-256", datos)), hex = oidHex(h);
+        var tipoA = of.archivo.type || "application/octet-stream";
+        meta = { k: "file", n: of.archivo.name, t: tipoA, m: of.archivo.lastModified || 0, h: hex };
+        if (datos.length > of.limites.archivo) {
+          // Archivo grande: se comprime si conviene, se parte en trozos cifrados que se suben primero y, al final, el sobre con la clave
+          prog("Comprimiendo…");
+          var pg = await oidPrepararGrande(datos, of.archivo.name, tipoA);
+          var gid = oidHex(oidAleatorio(16)), graw = oidAleatorio(32), gk = await oidLlaveTrozos(graw), nt = Math.ceil(pg.carga.length / OID_TROZO);
+          for (var ti = 0; ti < nt; ti++) {
+            prog("Subiendo " + (ti + 1) + " de " + nt + "…");
+            var tr = await oidCifrarTrozo(gk, gid, ti, pg.carga.subarray(ti * OID_TROZO, (ti + 1) * OID_TROZO));
+            var rt = await fetch("/api/trozo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: gid, i: ti, iv: tr.iv, ct: tr.ct }) });
+            if (!rt.ok) { var et = await rt.json().catch(function () { return {}; }); throw new Error(et.error || "No se pudo subir el trozo " + (ti + 1)); }
+          }
+          meta = { k: "big", g: gid, c: nt, y: oidB64(graw), z: pg.z, s: datos.length, n: meta.n, t: meta.t, m: meta.m, h: meta.h };
+          datos = new Uint8Array(0);
+        }
       } else { meta = { k: "text", v: texto }; datos = new Uint8Array(0); }
+      prog("Cifrando…");
       var env = null, codigo = null;
       for (var intento = 0; intento < 3; intento++) {
         codigo = oidCodigoLargo();
@@ -535,11 +572,11 @@
         if (!r.ok) { var e = await r.json().catch(function () { return {}; }); throw new Error(e.error || "No se pudo subir"); }
         break;
       }
-      of.id = env.id; of.fin = Date.now() + 118000;
+      prog(""); of.id = env.id; of.fin = Date.now() + 118000;
       $("of-codigo").textContent = oidFormatoCodigo(codigo);
       $("of-paso1").hidden = true; $("of-paso2").hidden = false; $("of-msg").textContent = "En la app abre Recibir y escribe el código.";
       ofEspera();
-    } catch (e) { ofError(e && e.message ? e.message : "No se pudo preparar el envío"); this.disabled = false; }
+    } catch (e) { ofError(e && e.message ? e.message : "No se pudo preparar el envío"); this.disabled = false; $("of-prog").hidden = true; }
     barra("of-carga", false);
   };
   $("of-copiar").onclick = function () {

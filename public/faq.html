@@ -166,7 +166,7 @@
     <div class="resp">
       <p>Cualquier archivo pequeño: imágenes, PDF, documentos, ZIP, RAR, APK, EXE… Se elige en la app con el botón <b>+</b> del campo, que también permite elegir si es un link o un texto. Desde otras apps (galería, gestor de archivos) también se puede usar <b>Compartir → OID</b>.</p>
       <ul>
-        <li>Máximo <b>3 MB</b> por archivo. Para algo más grande conviene otro servicio.</li>
+        <li>Máximo <b>50 MB</b> por archivo. Hasta 3 MB viaja en un solo bloque; lo más grande se comprime (si conviene) y se parte en trozos cifrados de 2 MB. Imágenes, vídeos, ZIP, APK y PDF ya vienen comprimidos, así que ahí no se ahorra; en texto, CSV, JSON o documentos sin comprimir el envío puede ser mucho menor.</li>
         <li><b>Las imágenes se convierten a WebP</b> si no caben: se reducen y comprimen hasta ajustarse, aunque la foto original pese decenas de MB. Al convertir se pierden los metadatos de la foto (incluida la ubicación).</li>
         <li>La pantalla enseña el nombre, el tipo, el tamaño, la fecha y la huella SHA-256, y comprueba que el archivo llegó íntegro (más detalle en «¿Cómo se ve lo que llega a la pantalla?»).</li>
         <li><b>Nunca se abre nada solo</b>: solo se descarga si pulsas Descargar. Los tipos que pueden ejecutar código (EXE, APK, BAT, HTML…) llevan un aviso.</li>
@@ -192,13 +192,13 @@
       <ol>
         <li>En la web pulsa <b>Enviar al móvil</b>, escribe un texto o elige un archivo y pulsa <b>Generar código</b>.</li>
         <li>Aparece un código de 10 caracteres, por ejemplo <code>KHVNC-TBVX9</code>.</li>
-        <li>En la app abre <b>Recibir</b> y escríbelo. Si es un texto, se muestra para copiarlo; si es un archivo, se guarda en <code>Descargas/OID</code>.</li>
+        <li>En la app abre <b>Recibir</b> y escríbelo. Si es un texto, se muestra para copiarlo; si es un archivo, aparece su nombre y tamaño con un botón <b>Descargar</b> que lo guarda en <code>Descargas/OID</code>, y luego otro para <b>Abrirlo</b>.</li>
       </ol>
       <ul>
         <li>El archivo se cifra en tu navegador y la clave sale del propio código: el servidor nunca la recibe y no puede leer lo que guarda.</li>
-        <li>El código dura 2 minutos y se borra del servidor en cuanto el móvil lo descarga. Si cierras la ventana, también se borra.</li>
+        <li>El código dura 2 minutos desde que aparece y se borra del servidor en cuanto el móvil lo descarga. Si cierras la ventana, también se borra.</li>
         <li>Es más largo que el código del marcador porque aquí protege una descarga: con 10 caracteres nadie puede adivinarlo. Cuida de no compartirlo.</li>
-        <li>Límite: el mismo que en el otro sentido (unos 3 MB).</li>
+        <li>Límite: 50 MB. Los archivos grandes se suben primero en trozos y el código solo aparece cuando todo está listo; mientras la web sube, no cierres la ventana.</li>
       </ul>
     </div>
   </details>

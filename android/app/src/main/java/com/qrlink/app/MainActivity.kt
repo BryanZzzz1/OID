@@ -503,7 +503,7 @@ class MainActivity : AppCompatActivity() {
         d.show()
     }
 
-    /** Web -> móvil: se escribe el código largo que enseña la web; la app descarga el sobre, lo descifra y lo muestra o lo guarda en Descargas. */
+    /** Web -> móvil: se escribe el código largo que enseña la web; la app descarga el envío, lo descifra y ofrece guardarlo en Descargas. */
     private fun dialogoRecibir() {
         val d = Dialog(this)
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -521,54 +521,106 @@ class MainActivity : AppCompatActivity() {
         val msg = d.findViewById<TextView>(R.id.recibirMsg)
         val ir = d.findViewById<MaterialButton>(R.id.recibirIr)
         d.findViewById<View>(R.id.recibirCerrar).setOnClickListener { d.dismiss() }
-        ir.setOnClickListener {
-            val codigo = Cifrado.normalizarCodigo(campo.text.toString())
-            if (codigo == null) { capa.error = "Son 10 letras y números (sin O, I, 0 ni 1)"; return@setOnClickListener }
-            capa.error = null; resultado.visibility = View.GONE; msg.visibility = View.GONE
-            ir.isEnabled = false; carga.visibility = View.VISIBLE
-            fun fin(t: String, error: Boolean) = runOnUiThread {
-                carga.visibility = View.INVISIBLE; ir.isEnabled = true
-                msg.text = t; msg.setTextColor(ContextCompat.getColor(this, if (error) R.color.error else R.color.suave)); msg.visibility = View.VISIBLE
-            }
+
+        // Estados del botón principal: Recibir (pide el código) -> Descargar (guarda en Descargas) -> Abrir
+        var accion: (() -> Unit)? = null
+        fun ocupado(si: Boolean) = runOnUiThread { carga.visibility = if (si) View.VISIBLE else View.INVISIBLE; ir.isEnabled = !si }
+        fun aviso(t: String, error: Boolean = false) = runOnUiThread {
+            msg.text = t; msg.setTextColor(ContextCompat.getColor(this, if (error) R.color.error else R.color.suave)); msg.visibility = View.VISIBLE
+        }
+        fun boton(t: String, a: (() -> Unit)?) = runOnUiThread { ir.text = t; accion = a }
+
+        fun preparar(codigo: String) {
+            ocupado(true); resultado.visibility = View.GONE; msg.visibility = View.GONE
             hilo.execute {
                 try {
-                    runOnUiThread { msg.text = "Derivando la clave…"; msg.visibility = View.VISIBLE }
+                    aviso("Derivando la clave…")
                     val of = Cifrado.derivarOferta(codigo)
-                    runOnUiThread { msg.text = "Descargando…" }
+                    aviso("Buscando el envío…")
                     val r = http("GET", "/api/oferta?id=${of.id}", espera = 60000)
-                    if (r.codigo == 404) return@execute fin("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.", true)
-                    if (r.codigo != 200) return@execute fin(mensajeDe(r), true)
+                    if (r.codigo == 404) { aviso("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.", true); return@execute ocupado(false) }
+                    if (r.codigo != 200) { aviso(mensajeDe(r), true); return@execute ocupado(false) }
                     val o = JSONObject(r.cuerpo)
-                    runOnUiThread { msg.text = "Descifrando…" }
                     val rec = try { Cifrado.descifrarOferta(of, o.getString("iv"), o.getString("ct")) }
-                    catch (e: Exception) { return@execute fin("No se pudo descifrar: el código no corresponde o el envío fue alterado.", true) }
+                    catch (e: Exception) { aviso("No se pudo descifrar: el código no corresponde o el envío fue alterado.", true); return@execute ocupado(false) }
                     val meta = JSONObject(String(rec.meta))
-                    if (meta.optString("k") == "text") {
+                    val k = meta.optString("k")
+                    if (k == "text") {
                         val t = meta.getString("v")
                         runOnUiThread { resultado.text = t; resultado.visibility = View.VISIBLE }
                         http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray())
-                        return@execute fin("Texto recibido (${t.codePointCount(0, t.length)} caracteres). Mantén pulsado para copiar.", false)
+                        aviso("Texto recibido (${t.codePointCount(0, t.length)} caracteres). Mantén pulsado para copiarlo.")
+                        return@execute ocupado(false)
                     }
+                    if (k != "file" && k != "big") { aviso("Llegó algo que esta versión no entiende. Actualiza la app.", true); return@execute ocupado(false) }
                     val nombre = nombreSeguro(meta.optString("n", "archivo"))
-                    val esperado = meta.optString("h")
-                    if (esperado.isNotEmpty() && esperado != sha256(rec.datos)) return@execute fin("El archivo llegó dañado (la huella no coincide). No se guardó.", true)
-                    val donde = guardarEnDescargas(nombre, meta.optString("t", "application/octet-stream"), rec.datos)
-                    http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray())     // ya está en el móvil: se borra del servidor
-                    fin("Guardado en $donde: $nombre (${formatoTam(rec.datos.size.toLong())}). Huella SHA-256 verificada.", false)
-                } catch (e: Exception) { fin("Error: ${e.message}", true) }
+                    val tipo = meta.optString("t", "application/octet-stream")
+                    val tam = if (k == "big") meta.optLong("s") else rec.datos.size.toLong()
+                    runOnUiThread {
+                        resultado.text = "$nombre\n$tipo · ${formatoTam(tam)}" + (if (k == "big" && meta.optInt("z") == 1) "\nViaja comprimido y se descomprime al guardarlo" else "")
+                        resultado.visibility = View.VISIBLE
+                    }
+                    aviso("Listo para descargar. Pulsa Descargar para guardarlo en Descargas/OID.")
+                    boton("Descargar") {
+                        ocupado(true)
+                        hilo.execute {
+                            try {
+                                val salida = salidaDescargas(nombre, tipo)
+                                val (sha, escritos) = salida.flujo.use { out ->
+                                    if (k == "file") {
+                                        out.write(rec.datos)
+                                        Pair(sha256(rec.datos), rec.datos.size.toLong())
+                                    } else {
+                                        val clave = java.util.Base64.getDecoder().decode(meta.getString("y"))
+                                        Grande.recibirFlujo(meta.getInt("c"), meta.getString("g"), clave, meta.optInt("z") == 1,
+                                            { i ->
+                                                val rt = http("GET", "/api/trozo?id=${meta.getString("g")}&i=$i", espera = 60000)
+                                                if (rt.codigo != 200) throw java.io.IOException(mensajeDe(rt))
+                                                val j = JSONObject(rt.cuerpo); Pair(j.getString("iv"), j.getString("ct"))
+                                            }, out) { i, n -> aviso("Descargando ${i + 1} de $n…") }
+                                    }
+                                }
+                                val esperado = meta.optString("h")
+                                if (esperado.isNotEmpty() && esperado != sha) { salida.borrar(); aviso("El archivo llegó dañado (la huella no coincide). No se guardó.", true); return@execute ocupado(false) }
+                                runCatching {
+                                    if (k == "big") http("POST", "/api/trozo", """{"id":"${meta.getString("g")}","n":${meta.getInt("c")},"ack":true}""".toByteArray())
+                                    http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray())   // ya está en el móvil: se borra del servidor
+                                }
+                                aviso("Guardado en ${salida.donde}: $nombre (${formatoTam(escritos)}). Huella SHA-256 verificada.")
+                                val uri = salida.uri
+                                boton(if (uri != null) "Abrir" else "Listo") {
+                                    if (uri == null) d.dismiss() else try {
+                                        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    } catch (e: Exception) { aviso("No hay una app para abrir este tipo de archivo. Búscalo en Descargas/OID.", true) }
+                                }
+                                ocupado(false)
+                            } catch (e: Exception) { aviso("No se pudo descargar: ${e.message}", true); ocupado(false) }
+                        }
+                    }
+                    ocupado(false)
+                } catch (e: Exception) { aviso("Error: ${e.message}", true); ocupado(false) }
             }
         }
+        ir.setOnClickListener {
+            val a = accion
+            if (a != null) return@setOnClickListener a()
+            val codigo = Cifrado.normalizarCodigo(campo.text.toString())
+            if (codigo == null) { capa.error = "Son 10 letras y números (sin O, I, 0 ni 1)"; return@setOnClickListener }
+            capa.error = null
+            preparar(codigo)
+        }
+        campo.addTextChangedListener(object : TextWatcher {          // si cambia el código, se vuelve a empezar
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) { if (accion != null) { accion = null; ir.text = "Recibir"; resultado.visibility = View.GONE; msg.visibility = View.GONE } }
+        })
         d.show()
     }
 
-    /** Solo el nombre (sin rutas ni caracteres raros), para que el archivo no pueda escribirse fuera de Descargas. */
-    private fun nombreSeguro(n: String): String {
-        val limpio = n.substringAfterLast('/').substringAfterLast('\\').filter { it.code >= 32 && it !in "<>:\"|?*" }.trim().trimStart('.')
-        return limpio.take(120).ifEmpty { "archivo" }
-    }
+    private class SalidaDescargas(val flujo: java.io.OutputStream, val donde: String, val uri: Uri?, val borrar: () -> Unit)
 
-    /** Descargas/OID con MediaStore (Android 10+). En versiones anteriores, la carpeta propia de la app. Devuelve dónde quedó. */
-    private fun guardarEnDescargas(nombre: String, tipo: String, datos: ByteArray): String {
+    /** Descargas/OID con MediaStore (Android 10+). En versiones anteriores, la carpeta propia de la app. */
+    private fun salidaDescargas(nombre: String, tipo: String): SalidaDescargas {
         if (Build.VERSION.SDK_INT >= 29) {
             val v = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nombre)
@@ -576,12 +628,18 @@ class MainActivity : AppCompatActivity() {
                 put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/OID")
             }
             val u = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw java.io.IOException("No se pudo crear el archivo")
-            contentResolver.openOutputStream(u)?.use { it.write(datos) } ?: throw java.io.IOException("No se pudo escribir")
-            return "Descargas/OID"
+            val o = contentResolver.openOutputStream(u) ?: throw java.io.IOException("No se pudo escribir")
+            return SalidaDescargas(o.buffered(), "Descargas/OID", u) { runCatching { contentResolver.delete(u, null, null) } }
         }
         val dir = File(getExternalFilesDir(null), "recibidos").apply { mkdirs() }
-        File(dir, nombre).writeBytes(datos)
-        return "Android/data/$packageName/files/recibidos"
+        val f = File(dir, nombre)
+        return SalidaDescargas(f.outputStream().buffered(), "Android/data/$packageName/files/recibidos", null) { f.delete() }
+    }
+
+    /** Solo el nombre (sin rutas ni caracteres raros), para que el archivo no pueda escribirse fuera de Descargas. */
+    private fun nombreSeguro(n: String): String {
+        val limpio = n.substringAfterLast('/').substringAfterLast('\\').filter { it.code >= 32 && it !in "<>:\"|?*" }.trim().trimStart('.')
+        return limpio.take(120).ifEmpty { "archivo" }
     }
 
     private fun pedirArchivo(tipos: Array<String>) { tipoPedido = tipos; elegirArchivo.launch(tipos) }
@@ -787,6 +845,30 @@ class MainActivity : AppCompatActivity() {
         return Pair(meta, bytes)
     }
 
+    /** Sube un archivo grande en trozos cifrados (comprimidos si conviene) y devuelve el manifiesto que irá en el sobre de extremo a extremo. */
+    private fun subirGrande(a: Elegido, codigo: Int, maximo: Long): JSONObject {
+        val azar = java.security.SecureRandom()
+        val id = ByteArray(16).also { azar.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+        val clave = ByteArray(32).also { azar.nextBytes(it) }
+        val comprimir = Grande.conviene(a.nombre, a.tipo)
+        var leido = 0L
+        val r = (contentResolver.openInputStream(a.uri) ?: throw IllegalStateException("No pude abrir el archivo.")).use { ent ->
+            Grande.enviarFlujo(ent, comprimir, clave, id, maximo, { i, iv, ct ->
+                estado("Subiendo ${formatoTam(leido)}${if (a.tam > 0) " de ${formatoTam(a.tam)}" else ""}${if (comprimir) " (comprimiendo)" else ""}…", Tipo.INFO, cargando = true)
+                var intento = 0
+                while (true) {
+                    val rr = try { http("POST", "/api/trozo", """{"id":"$id","i":$i,"iv":"$iv","ct":"$ct","code":$codigo}""".toByteArray(), espera = 120000) } catch (ex: java.io.IOException) { null }
+                    if (rr != null && (rr.codigo == 200 || rr.codigo == 409)) break          // 409: el trozo ya había llegado
+                    if (rr != null && rr.codigo in 400..499) throw IllegalStateException(mensajeDe(rr))
+                    if (++intento >= 3) throw IllegalStateException(rr?.let { mensajeDe(it) } ?: "Se cortó la conexión al subir.")
+                }
+            }, { n -> leido = n })
+        }
+        if (r.original == 0L) throw IllegalStateException("El archivo está vacío.")
+        return JSONObject().put("k", "big").put("g", id).put("c", r.trozos).put("y", java.util.Base64.getEncoder().encodeToString(clave))
+            .put("z", if (r.comprimido) 1 else 0).put("s", r.original).put("n", a.nombre).put("t", a.tipo).put("m", a.modificado).put("h", r.sha256)
+    }
+
     private fun enviar(codigo: Int, origen: String) {
         val elegido = archivo
         val contenido = linkInput.text.toString().trim()
@@ -798,7 +880,9 @@ class MainActivity : AppCompatActivity() {
         Thread {
             try {
                 // 1) Límites del servidor y clave pública de la pantalla (la que ya enseña el marcador)
-                val limite = runCatching { JSONObject(http("GET", "/api/limites").cuerpo).getInt("archivo") }.getOrDefault(1_000_000)
+                val lim = runCatching { JSONObject(http("GET", "/api/limites").cuerpo) }.getOrNull()
+                val limite = lim?.optInt("archivo", 1_000_000) ?: 1_000_000
+                val grande = lim?.optLong("grande", 0L) ?: 0L          // máximo de archivos grandes (en trozos); 0 = el servidor no los admite
                 val rc = http("GET", "/api/clave?code=$codigo")
                 if (rc.codigo != 200) return@Thread estado(mensajeDe(rc), Tipo.ERROR)
                 val pub = JSONObject(rc.cuerpo).optString("pub").takeIf { it.isNotEmpty() && it != "null" }
@@ -806,7 +890,14 @@ class MainActivity : AppCompatActivity() {
                 // 2) Qué se envía
                 var datos = ByteArray(0)
                 val meta: JSONObject = when (tipoEnvio) {
-                    "file" -> prepararArchivo(elegido!!, limite).also { datos = it.second }.first
+                    "file" -> {
+                        val e = elegido!!
+                        // Las imágenes grandes se convierten a WebP; el resto, si no cabe en un solo sobre, se sube comprimido y en trozos
+                        if (!e.tipo.startsWith("image/") && grande > 0 && (e.tam < 0 || e.tam > limite)) {
+                            if (pub == null) return@Thread estado("Esa pantalla es de una versión antigua que no cifra. Recarga la web e inténtalo de nuevo.", Tipo.ERROR)
+                            subirGrande(e, codigo, grande)
+                        } else prepararArchivo(e, limite).also { datos = it.second }.first
+                    }
                     "url" -> JSONObject().put("k", "url").put("v", if (Regex("^[a-z][a-z0-9+.-]*:", RegexOption.IGNORE_CASE).containsMatchIn(contenido)) contenido else "https://$contenido")
                     else -> JSONObject().put("k", "text").put("v", contenido)
                 }

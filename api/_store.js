@@ -1,18 +1,17 @@
-// Buzón temporal: guarda el link unos segundos y se borra al entregarlo.
+// Buzón temporal por código de sesión (25 bits, el que lleva el marcador OID).
 // Con LOCAL_MOCK=1 usa memoria. En Vercel usa Upstash Redis con caducidad.
 const TTL = 120; // segundos
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 
 if (process.env.LOCAL_MOCK === "1") {
-  const mem = new Map();
-  exports.put = async (id, url) => { mem.set(id, { url, exp: Date.now() + TTL * 1000 }); };
-  exports.take = async (id) => {
-    const v = mem.get(id);
-    if (!v) return null;
-    mem.delete(id);
-    return v.exp > Date.now() ? v.url : null;
-  };
+  const ses = new Map(), links = new Map();
+  const vivo = (m, k) => { const v = m.get(k); if (v && v.exp <= Date.now()) { m.delete(k); return null; } return v || null; };
+  const exp = () => Date.now() + TTL * 1000;
+  exports.crear = async (code, token) => { if (vivo(ses, code)) return false; ses.set(code, { v: token, exp: exp() }); return true; };
+  exports.tokenOk = async (code, token) => { const s = vivo(ses, code); return !!s && s.v === token; };
+  exports.put = async (code, url) => { if (!vivo(ses, code)) return false; links.set(code, { v: url, exp: exp() }); return true; };
+  exports.take = async (code) => { const l = vivo(links, code); links.delete(code); if (l) ses.delete(code); return l ? l.v : null; };
   return;
 }
 
@@ -23,5 +22,15 @@ async function call(path) {
   return (await r.json()).result;
 }
 
-exports.put = (id, url) => call(`/set/qr:${id}/${encodeURIComponent(url)}/EX/${TTL}`);
-exports.take = (id) => call(`/getdel/qr:${id}`);
+exports.crear = async (code, token) => (await call(`/set/s:${code}/${token}/NX/EX/${TTL}`)) === "OK";
+exports.tokenOk = async (code, token) => (await call(`/get/s:${code}`)) === token;
+exports.put = async (code, url) => {
+  if ((await call(`/exists/s:${code}`)) !== 1) return false; // solo hay buzón si la pantalla abrió esa sesión
+  await call(`/set/l:${code}/${encodeURIComponent(url)}/EX/${TTL}`);
+  return true;
+};
+exports.take = async (code) => {
+  const v = await call(`/getdel/l:${code}`);
+  if (v) await call(`/del/s:${code}`);
+  return v;
+};

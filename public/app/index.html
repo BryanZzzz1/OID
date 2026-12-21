@@ -22,7 +22,6 @@
   .sec{background:#374151;color:#fff}
   #msg{margin-top:1rem;min-height:1.4rem;font-size:.95rem}
   .ok{color:#34d399}.err{color:#f87171}
-  #cam{display:none;width:100%;border-radius:12px;margin-top:1rem;background:#000}
   small{color:#9ca3af;display:block;margin-top:1.5rem}
 </style>
 </head>
@@ -36,24 +35,21 @@
     <button class="sec" id="paste" type="button">Pegar</button>
   </div>
 
-  <button class="primary" id="scan" type="button">Escanear QR y enviar</button>
-  <video id="cam" playsinline muted></video>
+  <label for="code">Código que muestra la pantalla</label>
+  <input id="code" inputmode="numeric" placeholder="Ej. 1 234 567" autocomplete="off">
 
-  <label for="code">¿No puedes escanear? Pega el código de la pantalla</label>
-  <input id="code" placeholder="Código de sesión (opcional)" autocomplete="off">
+  <button class="primary" id="scan" type="button">Enviar</button>
 
   <div id="msg"></div>
-  <small>El link pasa por el servidor un instante y se borra al llegar. No se guarda nada.</small>
+  <small>Versión de pruebas: la app nativa leerá el marcador con la cámara. El link pasa por el servidor un instante y se borra al llegar. No se guarda nada.</small>
 </main>
 
 <script>
   var $ = function (i) { return document.getElementById(i); };
   var msg = function (t, ok) { $("msg").textContent = t; $("msg").className = ok ? "ok" : "err"; };
-  var stream = null, scanning = false;
 
-  // Datos de entrada: ?s=<sesión> (si el QR se abrió con la cámara) y ?url / ?text (si llegó desde "Compartir")
+  // Datos de entrada: ?url / ?text (si llegó desde "Compartir")
   var q = new URLSearchParams(location.search);
-  if (q.get("s")) $("code").value = q.get("s");
   var compartido = q.get("url") || (q.get("text") || "").match(/https?:\/\/\S+/);
   if (compartido) $("url").value = Array.isArray(compartido) ? compartido[0] : compartido;
 
@@ -62,47 +58,15 @@
       .catch(function () { msg("No pude leer el portapapeles, pega a mano.", false); });
   };
 
-  function idDe(texto) {
-    var m = String(texto).match(/[?&]s=([a-f0-9]{32})/) || String(texto).match(/^([a-f0-9]{32})$/);
-    return m ? m[1] : null;
-  }
-
-  function enviar(id) {
+  $("scan").onclick = function () {
+    var code = Number($("code").value.replace(/\s/g, ""));
     if (!$("url").value.trim()) return msg("Primero pega el link que quieres enviar.", false);
+    if (!Number.isInteger(code) || code < 0 || code >= 33554432) return msg("Código no válido", false);
     msg("Enviando…", true);
-    fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, url: $("url").value }) })
+    fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code, url: $("url").value }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (x) { msg(x.ok ? "Enviado. Mira la pantalla." : (x.d.error || "Error"), x.ok); })
       .catch(function () { msg("Sin conexión", false); });
-  }
-
-  function parar() {
-    scanning = false;
-    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-    stream = null; $("cam").style.display = "none";
-  }
-
-  $("scan").onclick = function () {
-    // Si ya hay código (pegado o venido del QR), envía directo.
-    var dado = idDe($("code").value.trim());
-    if ($("code").value.trim()) return dado ? enviar(dado) : msg("Código no válido", false);
-
-    if (!$("url").value.trim()) return msg("Primero pega el link que quieres enviar.", false);
-    if (!("BarcodeDetector" in window)) return msg("Este navegador no lee QR. Usa la cámara del móvil o pega el código.", false);
-    var det = new BarcodeDetector({ formats: ["qr_code"] });
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) {
-      stream = s; scanning = true;
-      $("cam").srcObject = s; $("cam").style.display = "block"; $("cam").play();
-      msg("Apunta al QR de la pantalla…", true);
-      (function loop() {
-        if (!scanning) return;
-        det.detect($("cam")).then(function (r) {
-          var id = r.length && idDe(r[0].rawValue);
-          if (id) { parar(); return enviar(id); }
-          setTimeout(loop, 250);
-        }).catch(function () { setTimeout(loop, 250); });
-      })();
-    }).catch(function () { msg("No pude abrir la cámara (¿permiso o falta HTTPS?).", false); });
   };
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/sw.js");

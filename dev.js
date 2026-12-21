@@ -8,6 +8,7 @@ const path = require("path");
 
 const send = require("./api/send");
 const poll = require("./api/poll");
+const session = require("./api/session");
 const PUBLIC = path.join(__dirname, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
@@ -18,6 +19,7 @@ http.createServer(async (req, res) => {
 
   const p = new URL(req.url, "http://x").pathname;
   if (p === "/api/poll") return poll(req, res);
+  if (p === "/api/session") return session(req, res);
   if (p === "/api/send") {
     let raw = "";
     for await (const c of req) raw += c;

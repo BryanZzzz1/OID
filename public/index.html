@@ -34,7 +34,7 @@
   }
 
   .qrbox{
-    background:#fff; padding:clamp(.6rem,2vmin,1.2rem); border-radius:20px;
+    background:#fff; padding:7%; border-radius:20px;
     box-shadow:0 10px 30px rgba(15,23,42,.15);
     width:min(78vw,60vh,440px); aspect-ratio:1; position:relative;
   }
@@ -60,6 +60,8 @@
   @keyframes pulso{50%{opacity:.25}}
   @media (prefers-reduced-motion:reduce){ .dot{animation:none} }
 
+  .codigo{margin:.2rem 0 1rem;color:var(--muted);font-size:.95rem}
+  .codigo b{color:var(--text);letter-spacing:.08em;font-variant-numeric:tabular-nums}
   .acciones{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:.4rem}
   @media (max-width:759px){ .acciones{justify-content:center} }
   .recargar{
@@ -89,20 +91,21 @@
 </head>
 <body>
 <main>
-  <div class="qrbox"><div id="qr" role="img" aria-label="Código QR para enviar un link a esta pantalla"></div></div>
+  <div class="qrbox"><div id="qr" role="img" aria-label="Marcador QR-LINK para enviar un link a esta pantalla"></div></div>
   <section class="info">
     <p class="marca"><img src="/logo.svg" alt="" width="34" height="34"><span>QR-LINK</span></p>
     <h1>Envía un link a esta pantalla</h1>
     <ol>
       <li>Abre la app en tu móvil.</li>
       <li>Pega o comparte el <b>link</b> que quieres abrir aquí.</li>
-      <li>Pulsa <b>Escanear QR</b> y apunta a este código.</li>
+      <li>Pulsa <b>Escanear</b> y apunta al marcador.</li>
     </ol>
+    <p class="codigo">Código: <b id="num">…</b></p>
     <div class="acciones">
       <div class="estado" id="estado" aria-live="polite"><span class="dot"></span><span id="s">Esperando tu link…</span></div>
-      <button class="recargar" id="recargar" type="button" aria-label="Generar un QR nuevo">
+      <button class="recargar" id="recargar" type="button" aria-label="Generar un marcador nuevo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-        Nuevo QR
+        Nuevo código
       </button>
     </div>
   </section>
@@ -115,27 +118,31 @@
   <a id="r-btn" class="btn">Abrir ahora</a>
 </section>
 
-<script src="/qrcode.js"></script>
+<script src="/oid.js"></script>
 <script>
   var $ = function (i) { return document.getElementById(i); };
-  var id, timer, born, fallos = 0;
-  var VIDA = 110000; // el servidor guarda 120 s: el QR se renueva antes
+  var code, token, timer, born, fallos = 0, cargando = false;
+  var VIDA = 110000; // el servidor guarda 120 s: el marcador se renueva antes
 
   function estado(txt, clase) {
     $("s").textContent = txt;
     $("estado").className = "estado" + (clase ? " " + clase : "");
   }
 
-  // Cada vez que se abre la página nace una sesión distinta (128 bits al azar).
+  // Cada sesión pide al servidor un código de 25 bits (va dentro del marcador) y un token privado.
   function nueva() {
-    var b = crypto.getRandomValues(new Uint8Array(16));
-    id = Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
-    born = Date.now();
-    var qr = qrcode(0, "M");
-    qr.addData(location.origin + "/app/?s=" + id);
-    qr.make();
-    $("qr").innerHTML = qr.createSvgTag({ scalable: true, margin: 0 });
-    estado("Esperando tu link…");
+    if (cargando) return;
+    cargando = true;
+    fetch("/api/session", { method: "POST", cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) {
+        code = d.code; token = d.token; born = Date.now(); fallos = 0;
+        $("qr").innerHTML = generarOidSvg(code);
+        $("num").textContent = String(code).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        estado("Esperando tu link…");
+      })
+      .catch(function () { estado("Sin conexión, reintentando…", "err"); })
+      .then(function () { cargando = false; });
   }
 
   function recibido(url) {
@@ -147,19 +154,20 @@
   }
 
   function mirar() {
-    if (Date.now() - born > VIDA) nueva();
-    fetch("/api/poll?id=" + id, { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    if (code === undefined) return nueva();
+    if (Date.now() - born > VIDA) return nueva();
+    fetch("/api/poll?code=" + code + "&token=" + token, { cache: "no-store" })
+      .then(function (r) { if (r.status === 410) { nueva(); throw 1; } if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         if (fallos) { fallos = 0; estado("Esperando tu link…"); }
         if (d.url) recibido(d.url);
       })
-      .catch(function () { fallos++; estado("Sin conexión, reintentando…", "err"); });
+      .catch(function (e) { if (e === 1) return; fallos++; estado("Sin conexión, reintentando…", "err"); });
   }
 
   $("recargar").onclick = function () {
     var b = this;
-    nueva(); // el QR anterior queda invalidado: ya nadie escucha esa sesión
+    nueva(); // la sesión anterior queda sin uso: caduca sola
     b.classList.add("gira");
     setTimeout(function () { b.classList.remove("gira"); }, 500);
   };

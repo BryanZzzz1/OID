@@ -127,38 +127,26 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Panel: escanear (el escáner se abre en pantalla completa) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/panelEscanear"
-            style="@style/Tarjeta"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnEscanear"
-                style="@style/BotonOid"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_margin="14dp"
-                android:text="Escanear marcador"
-                android:textSize="16sp" />
-        </com.google.android.material.card.MaterialCardView>
-
         <!-- Panel: código -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/panelCodigo"
             style="@style/Tarjeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:visibility="gone">
+            android:layout_marginTop="10dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="14dp">
+
+                <TextView
+                    style="@style/Etiqueta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Con el botón central escaneas el marcador. O escribe el código:" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/codigoLayout"
@@ -222,7 +210,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:text="Pega o comparte un link, texto o archivo y elige cómo conectar."
+                        android:text="Pega o comparte un link, texto o archivo y escanea el marcador o escribe el código."
                         android:textColor="?attr/oidAcento"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -339,16 +327,6 @@
                         android:layout_marginTop="8dp"
                         android:text="Mostrar mi marcador" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/ofBtnEscanear"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:layout_marginTop="8dp"
-                        android:text="Escanear su marcador"
-                        android:textColor="?attr/oidAcento"
-                        app:cornerRadius="0dp"
-                        app:strokeColor="?attr/oidLinea" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -554,17 +532,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
                         android:text="O sin código" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/rcEscanear"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="52dp"
-                        android:text="Escanear el marcador de quien envía"
-                        android:textColor="?attr/oidAcento"
-                        android:textSize="13sp"
-                        app:cornerRadius="0dp"
-                        app:strokeColor="?attr/oidAcento" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/rcMostrar"
@@ -781,14 +748,14 @@
         android:padding="6dp">
 
         <LinearLayout
-            android:id="@+id/navEscanear"
+            android:id="@+id/navEnviar"
             android:layout_width="0dp"
             android:layout_height="58dp"
             android:layout_marginStart="4dp"
             android:layout_marginEnd="4dp"
             android:layout_weight="1"
             android:clickable="true"
-            android:contentDescription="Escanear"
+            android:contentDescription="Enviar"
             android:focusable="true"
             android:gravity="center"
             android:orientation="vertical">
@@ -796,6 +763,71 @@
             <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_enviar" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.1"
+                android:text="Enviar"
+                android:textAllCaps="true"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/navRecibir"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:contentDescription="Recibir"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_recibir" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.1"
+                android:text="Recibir"
+                android:textAllCaps="true"
+                android:textColor="?attr/oidSuave"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Botón central: todos los escaneos (enviar, recibir y marcadores musicales de ONX) -->
+        <LinearLayout
+            android:id="@+id/navEscanear"
+            android:layout_width="0dp"
+            android:layout_height="64dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1.15"
+            android:background="@drawable/bg_escanear_central"
+            android:clickable="true"
+            android:contentDescription="Escanear un marcador"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_camera" />
 
@@ -803,40 +835,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.1"
                 android:text="Escanear"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.1"
-                android:textAllCaps="true"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/navCodigo"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:contentDescription="Código"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_teclado" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Código"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.1"
                 android:textAllCaps="true"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -875,38 +876,6 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/navRecibir"
-            android:layout_width="0dp"
-            android:layout_height="58dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:contentDescription="Recibir"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_recibir" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.1"
-                android:text="Recibir"
-                android:textAllCaps="true"
-                android:textColor="?attr/oidSuave"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
             android:id="@+id/navAjustes"
             android:layout_width="0dp"
             android:layout_height="58dp"
@@ -929,9 +898,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Ajustes"
                 android:fontFamily="monospace"
                 android:letterSpacing="0.1"
+                android:text="Ajustes"
                 android:textAllCaps="true"
                 android:textSize="10sp"
                 android:textStyle="bold" />

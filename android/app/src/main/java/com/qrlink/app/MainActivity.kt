@@ -121,7 +121,7 @@ class MainActivity : AppCompatActivity() {
         runCatching { contentResolver.query(uri, arrayOf("last_modified"), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) modificado = c.getLong(0) } }
         return Elegido(uri, nombre, tam, contentResolver.getType(uri) ?: "application/octet-stream", modificado)
     }
-    private enum class Pestana { ESCANEAR, CODIGO, OFRECER, RECIBIR, AJUSTES }
+    private enum class Pestana { ENVIAR, OFRECER, RECIBIR, AJUSTES }
     private lateinit var paginaEnviar: View
     private lateinit var paginaAjustes: View
     private lateinit var paginaOfrecer: View
@@ -131,14 +131,12 @@ class MainActivity : AppCompatActivity() {
     private var escaneoRecibir = false      // la cámara lee el marcador de quien envía para recibir (en vez de enviar)
     private lateinit var menu: View
     private lateinit var navEscanear: View
-    private lateinit var navCodigo: View
+    private lateinit var navEnviar: View
     private lateinit var navAjustes: View
-    private var pestana = Pestana.ESCANEAR
-    private lateinit var panelEscanear: MaterialCardView
-    private lateinit var panelCodigo: MaterialCardView
+    private var pestana = Pestana.ENVIAR
+    private var ofrecerPasar: (() -> Boolean)? = null     // pasa a la pantalla de enviar lo que hay en Ofrecer (false si está vacío)
     private lateinit var vista: PreviewView
     private lateinit var visor: VisorView
-    private lateinit var btnEscanear: MaterialButton
     private lateinit var codigoLayout: TextInputLayout
     private lateinit var codigoInput: TextInputEditText
     private lateinit var btnEnviarCodigo: MaterialButton
@@ -265,8 +263,8 @@ class MainActivity : AppCompatActivity() {
             menu.setPadding(menu.paddingLeft, 0, menu.paddingRight, barras.bottom + (8 * resources.displayMetrics.density).toInt())
             insets
         }
-        irA(Pestana.ESCANEAR, avisar = false)
-        if (!openCvListo) estado("No se pudo cargar el lector del marcador en este dispositivo. Usa la opción Código.", Tipo.ERROR)
+        irA(Pestana.ENVIAR, avisar = false)
+        if (!openCvListo) estado("No se pudo cargar el lector del marcador en este dispositivo. Escribe el código.", Tipo.ERROR)
         leerIntent(intent)
     }
 
@@ -311,11 +309,12 @@ class MainActivity : AppCompatActivity() {
         navOfrecer = findViewById(R.id.navOfrecer)
         menu = findViewById(R.id.menu)
         navEscanear = findViewById(R.id.navEscanear)
-        navCodigo = findViewById(R.id.navCodigo)
+        navEnviar = findViewById(R.id.navEnviar)
         navAjustes = findViewById(R.id.navAjustes)
-        panelEscanear = findViewById(R.id.panelEscanear)
-        panelCodigo = findViewById(R.id.panelCodigo)
-        btnEscanear = findViewById(R.id.btnEscanear)
+        (navEscanear as android.view.ViewGroup).let { g ->     // el botón central va siempre relleno: icono y texto con el color de tinta
+            val tinta = colorAttr(R.attr.oidTinta)
+            (g.getChildAt(0) as ImageView).setColorFilter(tinta); (g.getChildAt(1) as TextView).setTextColor(tinta)
+        }
         codigoLayout = findViewById(R.id.codigoLayout)
         codigoInput = findViewById(R.id.codigoInput)
         btnEnviarCodigo = findViewById(R.id.btnEnviarCodigo)
@@ -343,11 +342,11 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        navEscanear.setOnClickListener { escaneoRecibir = false; irA(Pestana.ESCANEAR) }
+        navEscanear.setOnClickListener { escanearCentral() }
         navOfrecer.setOnClickListener { irA(Pestana.OFRECER) }
         montarOfrecer()
         montarRecibir()
-        navCodigo.setOnClickListener { irA(Pestana.CODIGO) }
+        navEnviar.setOnClickListener { irA(Pestana.ENVIAR) }
         navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
         navRecibir.setOnClickListener { irA(Pestana.RECIBIR) }
         findViewById<View>(R.id.btnFaq).setOnClickListener {
@@ -357,7 +356,6 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)))
         }
 
-        btnEscanear.setOnClickListener { empezar() }
         btnEnviarCodigo.setOnClickListener { enviarPorCodigo() }
 
         codigoInput.addTextChangedListener(object : TextWatcher {
@@ -389,17 +387,14 @@ class MainActivity : AppCompatActivity() {
     /** Cambia de pestaña del menú inferior. */
     private fun irA(p: Pestana, avisar: Boolean = true) {
         pestana = p
-        paginaEnviar.visibility = if (p == Pestana.AJUSTES || p == Pestana.OFRECER || p == Pestana.RECIBIR) View.GONE else View.VISIBLE
+        paginaEnviar.visibility = if (p == Pestana.ENVIAR) View.VISIBLE else View.GONE
         paginaRecibir.visibility = if (p == Pestana.RECIBIR) View.VISIBLE else View.GONE
         paginaOfrecer.visibility = if (p == Pestana.OFRECER) View.VISIBLE else View.GONE
-        if (p != Pestana.ESCANEAR) escaneoRecibir = false
         paginaAjustes.visibility = if (p == Pestana.AJUSTES) View.VISIBLE else View.GONE
-        panelEscanear.visibility = if (p == Pestana.ESCANEAR) View.VISIBLE else View.GONE
-        panelCodigo.visibility = if (p == Pestana.CODIGO) View.VISIBLE else View.GONE
-        if (p != Pestana.ESCANEAR) detenerCamara()
+        detenerCamara()
         val activo = colorAttr(R.attr.oidTinta)   // la pestaña activa es un bloque blanco: icono y texto en negro
         val apagado = colorAttr(R.attr.oidSuave)
-        listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navOfrecer to Pestana.OFRECER, navRecibir to Pestana.RECIBIR, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
+        listOf(navEnviar to Pestana.ENVIAR, navOfrecer to Pestana.OFRECER, navRecibir to Pestana.RECIBIR, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
             val on = t == p
             val grupo = v as android.view.ViewGroup
             v.setBackgroundResource(if (on) R.drawable.bg_menu_activo else 0)
@@ -407,8 +402,7 @@ class MainActivity : AppCompatActivity() {
             (grupo.getChildAt(1) as TextView).setTextColor(if (on) activo else apagado)
         }
         if (avisar) when (p) {
-            Pestana.ESCANEAR -> estado("Apunta la cámara al marcador de la otra pantalla.", Tipo.INFO)
-            Pestana.CODIGO -> estado("Escribe el código que aparece debajo del marcador.", Tipo.INFO)
+            Pestana.ENVIAR -> estado("Pega o elige qué enviar y escanea el marcador (botón central) o escribe el código.", Tipo.INFO)
             Pestana.OFRECER, Pestana.RECIBIR, Pestana.AJUSTES -> {}
         }
     }
@@ -516,7 +510,7 @@ class MainActivity : AppCompatActivity() {
             // Solo archivos que otra app comparte de verdad (content://). Nunca file:// ni los del propio proveedor de esta app.
             if (compartido.scheme != "content" || compartido.authority == "$packageName.fileprovider") return
             fijarArchivo(compartido)
-            irA(Pestana.ESCANEAR, avisar = false)
+            irA(Pestana.ENVIAR, avisar = false)
             return
         }
         val texto = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
@@ -525,10 +519,10 @@ class MainActivity : AppCompatActivity() {
         quitarArchivo(); modo = Modo.AUTO
         linkInput.setText(url)
         chipCompartido.visibility = View.VISIBLE
-        irA(Pestana.ESCANEAR, avisar = false)
+        irA(Pestana.ENVIAR, avisar = false)
         // Si ya hay permiso de cámara, abre el visor directamente: un toque menos
         if (openCvListo && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) empezar()
-        else estado("Recibido. Pulsa Escanear marcador.", Tipo.INFO)
+        else estado("Recibido. Pulsa el botón Escanear y apunta al marcador.", Tipo.INFO)
     }
 
     private fun pegar() {
@@ -883,10 +877,8 @@ class MainActivity : AppCompatActivity() {
             preparar(codigo)
         }
 
-        // Sin código (1): escanear el marcador de quien envía
-        findViewById<View>(R.id.rcEscanear).setOnClickListener { escaneoRecibir = true; empezar() }
 
-        // Sin código (2): mostrar el marcador propio para que lo escanee quien envía
+        // Sin código: mostrar el marcador propio para que lo escanee quien envía
         findViewById<View>(R.id.rcMostrar).setOnClickListener {
             rcVivo = true; rcSinScroll = true; enMarcha(true); p.ir.visibility = View.GONE; pantallaBrillante(true)
             sesionMarcador(web, numero, { t, e -> p.aviso(t, e) }, { rcVivo }, "Esperando que lo escaneen.") { rec ->
@@ -1104,12 +1096,12 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Escaneando: pasa lo elegido a la pantalla de escaneo para enviarlo al marcador del otro móvil
-        findViewById<View>(R.id.ofBtnEscanear).setOnClickListener {
-            val (e, t) = contenido() ?: return@setOnClickListener
-            if (e != null) fijarArchivo(e.uri) else fijarTexto(t)
-            irA(Pestana.ESCANEAR, avisar = false)
-            empezar()      // abre el escáner a pantalla completa
+        // El botón central de escaneo usa esto para llevar lo elegido aquí a la pantalla de enviar
+        ofrecerPasar = {
+            val e = ofElegido
+            val t = campo.text.toString().trim()
+            if (e == null && (t.isEmpty() || t.codePointCount(0, t.length) > MAX_TEXTO)) false
+            else { if (e != null) fijarArchivo(e.uri) else fijarTexto(t); true }
         }
     }
 
@@ -1191,9 +1183,19 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Cámara y lectura del marcador ----------
 
+    private fun hayParaEnviar() = archivo != null || linkInput.text.toString().isNotBlank()
+
+    /** Botón central: un solo escáner para todo. Si hay algo preparado para enviar, empieza en «Enviar»; si no, en «Recibir».
+     *  Desde Ofrecer lleva primero lo elegido allí a la pantalla de enviar. Los marcadores musicales de ONX se reconocen en cualquier modo. */
+    private fun escanearCentral() {
+        if (pestana == Pestana.OFRECER && ofrecerPasar?.invoke() == true) irA(Pestana.ENVIAR, avisar = false)
+        escaneoRecibir = pestana == Pestana.RECIBIR || !hayParaEnviar()
+        empezar()
+    }
+
     private fun empezar() {
         if (!escaneoRecibir && linkValido() == null) return
-        if (!openCvListo) return estado("El lector del marcador no está disponible. Usa la opción Código.", Tipo.ERROR)
+        if (!openCvListo) return estado("El lector del marcador no está disponible. Escribe el código.", Tipo.ERROR)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) mostrarEscaner()
         else pedirCamara.launch(Manifest.permission.CAMERA)
     }
@@ -1239,7 +1241,23 @@ class MainActivity : AppCompatActivity() {
             val b = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
             v.setPadding(b.left, b.top, b.right, b.bottom); ins
         }
-        d.findViewById<TextView>(R.id.escanerAviso).text = if (escaneoRecibir) "Escanea el marcador del que envía" else "Apunta al marcador de la otra pantalla"
+        val aviso = d.findViewById<TextView>(R.id.escanerAviso)
+        val bEnviar = d.findViewById<MaterialButton>(R.id.escanerEnviar)
+        val bRecibir = d.findViewById<MaterialButton>(R.id.escanerRecibir)
+        fun pintarModo() {
+            val claro = 0xFFF4F4F1.toInt()
+            listOf(bEnviar to !escaneoRecibir, bRecibir to escaneoRecibir).forEach { (b, on) ->
+                b.backgroundTintList = android.content.res.ColorStateList.valueOf(if (on) claro else Color.TRANSPARENT)
+                b.setTextColor(if (on) Color.BLACK else claro)
+            }
+            aviso.text = if (escaneoRecibir) "Escanea el marcador del que envía" else "Apunta al marcador de la otra pantalla"
+        }
+        pintarModo()
+        bRecibir.setOnClickListener { escaneoRecibir = true; ultimoCodigo = -1; aciertos = 0; pintarModo() }
+        bEnviar.setOnClickListener {
+            if (linkValido() == null) { aviso.text = "Primero pega o elige qué enviar en la pestaña Enviar"; return@setOnClickListener }
+            escaneoRecibir = false; ultimoCodigo = -1; aciertos = 0; pintarModo()
+        }
         d.findViewById<View>(R.id.escanerCerrar).setOnClickListener { detenerCamara() }
         d.setOnDismissListener { if (escaner === d) { escaner = null; escaneando = false; proveedor?.unbindAll() } }      // también con el botón Atrás
         escaner = d

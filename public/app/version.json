@@ -1,7 +1,7 @@
 {
-  "versionCode": 27,
-  "versionName": "0.27",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.27/OID-release.apk",
-  "sha256": "f0b2ccea10a9bedf390298bd353125d7367c2355444e79f0709ab2efd1bcc591",
-  "notas": "Lee el marcador musical Surco de ONX: pregunta antes de abrir la canción o el enlace compartido en ONX."
+  "versionCode": 28,
+  "versionName": "0.28",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.28/OID-release.apk",
+  "sha256": "8a73c8fdd02139cc9aa19125e743572ae2d8f6f3dfc5d6a845a2b9024570bf83",
+  "notas": "Menú reorganizado: botón central Escanear para enviar, recibir y marcadores musicales de ONX; el código se escribe ahora en Enviar."
 }

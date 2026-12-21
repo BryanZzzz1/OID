@@ -29,6 +29,58 @@
         android:textColor="#F4F4F1"
         android:textSize="14sp" />
 
+    <!-- Qué hacer con un marcador OID: enviar lo preparado o recibir. Los marcadores musicales de ONX se reconocen solos. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="92dp"
+        android:layout_marginEnd="18dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/escanerEnviar"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Enviar"
+                app:cornerRadius="0dp"
+                app:strokeColor="#F4F4F1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/escanerRecibir"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="-1dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Recibir"
+                app:cornerRadius="0dp"
+                app:strokeColor="#F4F4F1" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/escanerSub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="También lee los marcadores de canciones de ONX"
+            android:textColor="#B8B8B3"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/escanerCerrar"
         style="@style/Widget.Material3.Button.OutlinedButton"

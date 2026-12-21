@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="0dp"
-        android:text="Enviar con código" />
+        android:text="Ofrecer a otro móvil o PC" />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/ofrecerCarga"
@@ -25,12 +25,64 @@
         app:trackColor="?attr/oidLinea"
         app:trackCornerRadius="0dp" />
 
-    <TextView
-        android:id="@+id/ofrecerQue"
+    <LinearLayout
+        android:id="@+id/ofrecerPaso1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="?attr/oidAcento"
-        android:textSize="14sp" />
+        android:orientation="vertical">
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/ofrecerLayout"
+            style="@style/Campo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Escribe o pega un texto"
+            app:counterEnabled="true"
+            app:counterMaxLength="2000">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/ofrecerTexto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:inputType="textMultiLine|textCapSentences"
+                android:maxLines="6"
+                android:minLines="3" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:id="@+id/ofrecerArchivo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_dialogo"
+            android:padding="12dp"
+            android:textColor="?attr/oidAcento"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/ofrecerElegir"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:text="Elegir un archivo"
+            android:textColor="?attr/oidAcento"
+            app:cornerRadius="0dp"
+            app:strokeColor="?attr/oidLinea" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/ofrecerEscanear"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:text="Enviar escaneando un marcador"
+            android:textColor="?attr/oidAcento"
+            app:cornerRadius="0dp"
+            app:strokeColor="?attr/oidLinea" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/ofrecerCodigo"

@@ -1,7 +1,7 @@
 {
-  "versionCode": 19,
-  "versionName": "0.19",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.19/OID-release.apk",
-  "sha256": "95e60d3c3a6fcba4595b5cff964d795aab5782bb23cff8648e6553e59545befd",
-  "notas": "Móvil a móvil: Ofrecer (código de 10 caracteres) y Recibir con marcador propio."
+  "versionCode": 20,
+  "versionName": "0.20",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.20/OID-release.apk",
+  "sha256": "3caf195e5636cd46a23494f85587fe08d8c451e1e844807ec12f377c2c4486ce",
+  "notas": "Ofrecer con su propia ventana: texto o archivo, y enviar con código o escaneando un marcador."
 }

@@ -87,7 +87,27 @@ class MainActivity : AppCompatActivity() {
     private class Elegido(val uri: Uri, val nombre: String, val tam: Long, val tipo: String, val modificado: Long)
     private var archivo: Elegido? = null
     private var tipoPedido: Array<String> = arrayOf("*/*")
-    private val elegirArchivo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) fijarArchivo(uri) }
+    private var destinoArchivo: ((Uri) -> Unit)? = null      // si una ventana pide el archivo, lo recibe ella en vez de la pantalla principal
+    private val elegirArchivo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val destino = destinoArchivo; destinoArchivo = null
+        if (uri != null) { if (destino != null) destino(uri) else fijarArchivo(uri) }
+    }
+    private val EJECUTABLES = Regex("\\.(apk|apks|xapk|aab|exe|msi|msix|dmg|pkg|deb|rpm|jar|bat|cmd|com|scr|ps1|vbs|sh|dll|lnk|reg|appimage)$", RegexOption.IGNORE_CASE)
+
+    /** Nombre, tamaño, tipo y fecha de un archivo elegido con el selector de Android. */
+    private fun describirUri(uri: Uri): Elegido {
+        var nombre = "archivo"; var tam = -1L; var modificado = 0L
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    c.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { nombre = c.getString(it) ?: nombre }
+                    c.getColumnIndex(OpenableColumns.SIZE).takeIf { it >= 0 && !c.isNull(it) }?.let { tam = c.getLong(it) }
+                }
+            }
+        }
+        runCatching { contentResolver.query(uri, arrayOf("last_modified"), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) modificado = c.getLong(0) } }
+        return Elegido(uri, nombre, tam, contentResolver.getType(uri) ?: "application/octet-stream", modificado)
+    }
     private enum class Pestana { ESCANEAR, CODIGO, AJUSTES }
     private lateinit var paginaEnviar: View
     private lateinit var paginaAjustes: View
@@ -554,6 +574,17 @@ class MainActivity : AppCompatActivity() {
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(linkInput, InputMethodManager.SHOW_IMPLICIT)
     }
 
+    private fun fijarTexto(t: String) {
+        quitarArchivo()
+        modo = Modo.TEXTO
+        linkInput.setText(t)
+        linkLayout.hint = "Texto (toca para editar)"
+        linkInput.isFocusable = false
+        linkInput.isFocusableInTouchMode = false
+        linkInput.setOnClickListener { if (modo == Modo.TEXTO) dialogoTexto() }
+        estado("Texto listo. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+    }
+
     /** Ventana flotante para escribir el texto con comodidad (contador de 2.000 caracteres). */
     private fun dialogoTexto() {
         val d = dialogoTema()
@@ -574,14 +605,7 @@ class MainActivity : AppCompatActivity() {
             val t = campo.text.toString().trim()
             if (t.isEmpty()) { capa.error = "Escribe algo para enviar"; return@setOnClickListener }
             if (t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return@setOnClickListener }
-            quitarArchivo()
-            modo = Modo.TEXTO
-            linkInput.setText(t)
-            linkLayout.hint = "Texto (toca para editar)"
-            linkInput.isFocusable = false
-            linkInput.isFocusableInTouchMode = false
-            linkInput.setOnClickListener { if (modo == Modo.TEXTO) dialogoTexto() }
-            estado("Texto listo. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+            fijarTexto(t)
             d.dismiss()
         }
         d.show()
@@ -814,7 +838,7 @@ class MainActivity : AppCompatActivity() {
         d.show()
     }
 
-    /** Móvil -> otro móvil o PC: cifra lo elegido con un código de 10 caracteres, lo deja en el servidor 2 minutos y enseña el código. */
+    /** Móvil -> otro móvil o PC: se escribe un texto o se elige un archivo, se cifra con un código de 10 caracteres y se deja 2 minutos en el servidor. */
     private fun dialogoOfrecer() {
         val d = dialogoTema()
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -822,48 +846,77 @@ class MainActivity : AppCompatActivity() {
         d.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
             setDimAmount(0.8f)
         }
-        val que = d.findViewById<TextView>(R.id.ofrecerQue)
+        val paso1 = d.findViewById<View>(R.id.ofrecerPaso1)
+        val capa = d.findViewById<TextInputLayout>(R.id.ofrecerLayout)
+        val campo = d.findViewById<TextInputEditText>(R.id.ofrecerTexto)
+        val chip = d.findViewById<TextView>(R.id.ofrecerArchivo)
+        val elegir = d.findViewById<MaterialButton>(R.id.ofrecerElegir)
         val codigoVista = d.findViewById<TextView>(R.id.ofrecerCodigo)
-        val carga = d.findViewById<View>(R.id.ofrecerCarga)
-        val msg = d.findViewById<TextView>(R.id.ofrecerMsg)
-        val ir = d.findViewById<MaterialButton>(R.id.ofrecerIr)
-        val elegido = archivo
-        val contenido = linkInput.text.toString().trim()
+        val p = Panel(d, d.findViewById(R.id.ofrecerCarga), TextView(this), d.findViewById(R.id.ofrecerMsg), d.findViewById(R.id.ofrecerIr))
+        p.ir.text = "Generar código"
+
+        var elegido: Elegido? = archivo                      // lo que ya había elegido en la pantalla principal se aprovecha
+        if (elegido == null) campo.setText(linkInput.text)
         var idOferta: String? = null
         var vivo = false
-        var accion: (() -> Unit)? = null
-        fun ocupado(si: Boolean) = runOnUiThread { carga.visibility = if (si) View.VISIBLE else View.INVISIBLE; ir.isEnabled = !si }
-        fun aviso(t: String, error: Boolean = false) = runOnUiThread {
-            msg.text = t; msg.setTextColor(if (error) colorAttr(R.attr.oidError) else colorAttr(R.attr.oidSuave)); msg.visibility = View.VISIBLE
+
+        fun mostrarArchivo() {
+            val e = elegido
+            chip.visibility = if (e == null) View.GONE else View.VISIBLE
+            if (e != null) chip.text = e.nombre + (if (e.tam >= 0) " · ${formatoTam(e.tam)}" else "") + "   (toca para quitar)"
+            campo.isEnabled = e == null
+            elegir.text = if (e == null) "Elegir un archivo" else "Cambiar de archivo"
         }
-        que.text = when {
-            elegido != null -> "Se enviará el archivo ${elegido.nombre}" + (if (elegido.tam >= 0) " (${formatoTam(elegido.tam)})" else "")
-            contenido.isNotEmpty() -> if (esLink(contenido)) "Se enviará el link: $contenido" else "Se enviará el texto (${contenido.codePointCount(0, contenido.length)} caracteres)"
-            else -> "No hay nada elegido. Cierra esta ventana y elige con el + de la pantalla principal (link, texto, imagen, PDF u otro archivo)."
+        mostrarArchivo()
+        chip.setOnClickListener { elegido = null; mostrarArchivo() }
+        elegir.setOnClickListener {
+            destinoArchivo = { uri ->
+                val e = describirUri(uri)
+                if (EJECUTABLES.containsMatchIn(e.nombre)) { capa.error = "No se envían programas (APK, EXE…). Elige un documento, una imagen o un texto." }
+                else { capa.error = null; elegido = e; mostrarArchivo() }
+            }
+            elegirArchivo.launch(arrayOf("*/*"))
         }
-        if (elegido == null && contenido.isEmpty()) ir.isEnabled = false
         d.setOnDismissListener {
             val id = idOferta
             if (vivo && id != null) Thread { runCatching { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) } }.start()   // cerrar cancela: se borra del servidor
-            vivo = false
+            vivo = false; destinoArchivo = null
         }
         d.findViewById<View>(R.id.ofrecerCerrar).setOnClickListener { d.dismiss() }
 
+        // Alternativa al código: pasar lo elegido a la pantalla de escaneo para enviarlo al marcador del otro móvil
+        d.findViewById<View>(R.id.ofrecerEscanear).setOnClickListener {
+            val e = elegido
+            val t = campo.text.toString().trim()
+            if (e == null && t.isEmpty()) { capa.error = "Escribe un texto o elige un archivo"; return@setOnClickListener }
+            if (e == null && t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return@setOnClickListener }
+            d.dismiss()
+            if (e != null) fijarArchivo(e.uri) else fijarTexto(t)
+            irA(Pestana.ESCANEAR, avisar = false)
+        }
+
         fun generar() {
-            ocupado(true); msg.visibility = View.GONE
+            val archivoElegido = elegido
+            val texto = campo.text.toString().trim()
+            if (archivoElegido == null && texto.isEmpty()) { capa.error = "Escribe un texto o elige un archivo"; return }
+            if (archivoElegido == null && texto.codePointCount(0, texto.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return }
+            capa.error = null
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(campo.windowToken, 0)
+            p.ocupado(true); p.msg.visibility = View.GONE
             Thread {
                 try {
                     val lim = runCatching { JSONObject(http("GET", "/api/limites").cuerpo) }.getOrNull()
                     val limite = lim?.optInt("archivo", 1_000_000) ?: 1_000_000
                     val grande = lim?.optLong("grande", 0L) ?: 0L
                     var datos = ByteArray(0)
-                    val meta: JSONObject = if (elegido != null) {
-                        if (!elegido.tipo.startsWith("image/") && grande > 0 && (elegido.tam < 0 || elegido.tam > limite)) subirGrande(elegido, null, grande) { aviso(it) }
-                        else { aviso("Preparando el archivo…"); prepararArchivo(elegido, limite).also { datos = it.second }.first }
-                    } else JSONObject().put("k", "text").put("v", contenido)
-                    aviso("Cifrando…")
+                    val meta: JSONObject = if (archivoElegido != null) {
+                        if (!archivoElegido.tipo.startsWith("image/") && grande > 0 && (archivoElegido.tam < 0 || archivoElegido.tam > limite)) subirGrande(archivoElegido, null, grande) { p.aviso(it) }
+                        else { p.aviso("Preparando el archivo…"); prepararArchivo(archivoElegido, limite).also { datos = it.second }.first }
+                    } else JSONObject().put("k", "text").put("v", texto)
+                    p.aviso("Cifrando…")
                     var codigo = ""; var sobre: Cifrado.Sobre2? = null
                     for (intento in 0 until 3) {
                         codigo = Cifrado.codigoNuevo()
@@ -877,26 +930,27 @@ class MainActivity : AppCompatActivity() {
                     idOferta = s.id; vivo = true
                     val fin = System.currentTimeMillis() + 118_000
                     runOnUiThread {
+                        paso1.visibility = View.GONE
                         codigoVista.text = Cifrado.formatoCodigo(codigo); codigoVista.visibility = View.VISIBLE
-                        ir.text = "Copiar código"
-                        accion = {
+                        p.ir.text = "Copiar código"
+                        p.accion = {
                             (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OID", codigo))
-                            ir.text = "¡Copiado!"
+                            p.ir.text = "¡Copiado!"
                         }
                     }
-                    ocupado(false)
+                    p.ocupado(false)
                     while (vivo) {
                         val resta = ((fin - System.currentTimeMillis()) / 1000).toInt()
-                        if (resta <= 0) { vivo = false; aviso("El código caducó. Cierra y genera otro.", true); break }
+                        if (resta <= 0) { vivo = false; p.aviso("El código caducó. Cierra y genera otro.", true); break }
                         val r = runCatching { http("GET", "/api/oferta?id=${s.id}&existe=1") }.getOrNull()
-                        if (r != null && r.codigo == 404 && fin - System.currentTimeMillis() > 3000) { vivo = false; aviso("Entregado: ya lo descargaron. Se borró del servidor."); break }
-                        if (r != null && r.codigo == 200) aviso("En el otro móvil abre Recibir y escribe el código (o en la web, Recibir con código). Caduca en $resta s.")
+                        if (r != null && r.codigo == 404 && fin - System.currentTimeMillis() > 3000) { vivo = false; p.aviso("Entregado: ya lo descargaron. Se borró del servidor."); break }
+                        if (r != null && r.codigo == 200) p.aviso("En el otro móvil abre Recibir y escribe el código (o en la web, Recibir con código). Caduca en $resta s.")
                         Thread.sleep(2000)
                     }
-                } catch (e: Exception) { aviso(e.message ?: "No se pudo preparar el envío.", true); ocupado(false) }
+                } catch (e: Exception) { p.aviso(e.message ?: "No se pudo preparar el envío.", true); p.ocupado(false) }
             }.start()
         }
-        ir.setOnClickListener { val a = accion; if (a != null) a() else generar() }
+        p.ir.setOnClickListener { val a = p.accion; if (a != null) a() else generar() }
         d.show()
     }
 
@@ -947,7 +1001,7 @@ class MainActivity : AppCompatActivity() {
             contentResolver.query(uri, arrayOf("last_modified"), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) modificado = c.getLong(0) }
         }
         // No se envían programas: pesan mucho y gastan el servicio gratuito. Documentos, imágenes y texto sí.
-        if (Regex("\\.(apk|apks|xapk|aab|exe|msi|msix|dmg|pkg|deb|rpm|jar|bat|cmd|com|scr|ps1|vbs|sh|dll|lnk|reg|appimage)$", RegexOption.IGNORE_CASE).containsMatchIn(nombre)) {
+        if (EJECUTABLES.containsMatchIn(nombre)) {
             quitarArchivo()
             return estado("No se envían programas (APK, EXE…). Elige un documento, una imagen o un texto.", Tipo.ERROR)
         }

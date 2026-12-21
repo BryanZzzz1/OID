@@ -1,7 +1,1 @@
-{
-  "versionCode": 4,
-  "versionName": "0.4",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.4/OID-release.apk",
-  "sha256": "8e19266d199bd1f403e999ed3c5c4333f78e27dccd083ca317beae7c3eda54f3",
-  "notas": "Pantalla completa, sin scroll y sin ajustes de servidor."
-}
+{"versionCode":5,"versionName":"0.5","apkUrl":"https://github.com/BryanZzzz1/OID/releases/download/v0.5/OID-release.apk","sha256":"095c6d51f095668c0e4a418bb8b4cb2e8912eb779836fcbd4c3e733742586a4b","notas":"Seis estilos de marcador (A-F): la app lee todos."}

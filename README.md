@@ -93,12 +93,12 @@ La base visual compartida de la web está en [`public/oid.css`](public/oid.css).
 
 | | |
 |---|---|
-| **Estructura** | Marco oscuro redondeado, hueco blanco y rejilla de 7×7 celdas redondeadas |
+| **Estructura** | Silueta oscura (cuadrada o circular) sobre zona blanca y rejilla de 7×7 celdas (o 3 anillos en el estilo Sello) |
 | **Identificador** | 25 bits → 33.554.432 códigos |
-| **Orientación** | Tres esquinas negras y una blanca: se lee **girado en cualquier ángulo** |
+| **Orientación** | Tres esquinas con tinta y una vacía: se lee **girado en cualquier ángulo** |
 | **Versión** | 4 bits (formato actual: 2) |
 | **Integridad** | CRC-16/CCITT-FALSE: descarta lecturas erróneas |
-| **Firma visual** | Punto blanco en la celda ancla |
+| **Estilos** | 6 (A Bloque, B Cinta, C Terminal, D Barras, E Sello, F Cruces), con el **mismo dato**; la web elige uno distinto en cada sesión y no se puede escoger a mano |
 
 </td>
 </tr>
@@ -108,8 +108,8 @@ La base visual compartida de la web está en [`public/oid.css`](public/oid.css).
 
 1. La cámara captura un fotograma y OpenCV lo pasa a blanco y negro.
 2. Busca cuadriláteros y corrige la perspectiva.
-3. Lee cada celda comparándola con el marco y el hueco blanco que la rodean, no con un umbral global, así aguanta mejor los reflejos de pantalla.
-4. Prueba las 4 rotaciones y comprueba orientación, versión y CRC.
+3. Lee cada celda comparándola con el marco que la rodea, no con un umbral global (tinta oscura en el estilo D, clara sobre fondo oscuro en A, B, C y F), así aguanta mejor los reflejos de pantalla. El estilo E se lee por anillos.
+4. Prueba las 4 rotaciones (en el sello, todos los giros) y comprueba orientación, versión y CRC.
 5. Devuelve el identificador. En la app, debe salir igual en dos fotogramas seguidos.
 
 La especificación exacta del formato está en [`public/oid.js`](public/oid.js).
@@ -234,7 +234,7 @@ pip install opencv-python numpy pillow
 python tools/test_oid.py <carpeta_de_salida>
 ```
 
-Comprueban que el generador y el detector coinciden, que se lee en las 4 rotaciones, que una celda corrupta se rechaza (nunca se lee como otro código) y cómo responde la lectura a degradaciones simuladas.
+Para los 6 estilos: [`tools/test_estilos.py`](tools/test_estilos.py) (degradaciones tipo cámara) y [`tools/limites_estilos.py`](tools/limites_estilos.py) (tamaño, inclinación y desenfoque máximos). Con imágenes simuladas, los 6 se leen al 100 % en las 9 degradaciones salvo D con reflejo fuerte (97 %), con 0 falsos positivos; el tamaño mínimo ronda 40 px (50 px en B) y el sello tolera menos inclinación. Las pruebas generales comprueban que el generador y el detector coinciden, que se lee en las 4 rotaciones, que una celda corrupta se rechaza (nunca se lee como otro código) y cómo responde la lectura a degradaciones simuladas.
 
 ## Límites
 

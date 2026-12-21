@@ -88,7 +88,7 @@
 
 <main>
   <section class="bloque marco">
-    <div class="etq"><span>OID / Marcador</span><span>Rev. 02</span></div>
+    <div class="etq"><span>OID / Marcador</span><span id="etq-estilo">Rev. 02</span></div>
     <div class="qrbox"><div><div id="qr" role="img" aria-label="Marcador OID para enviar un link a esta pantalla"></div></div></div>
     <div class="pie"><span class="barras"></span><b>ID · 25 BIT</b></div>
   </section>
@@ -132,12 +132,22 @@
 <script>
   var $ = function (i) { return document.getElementById(i); };
   var code, token, timer, born, fallos = 0, cargando = false;
+  var estilo = "A";    // estilo del marcador (A-F): solo cambia el dibujo, el dato es el mismo. Se elige solo en cada sesión nueva.
+  function elegirEstilo() {
+    var k = Object.keys(OID_ESTILOS), otros = k.filter(function (x) { return x !== estilo; });
+    estilo = otros[Math.floor(Math.random() * otros.length)];   // distinto del anterior, para que se note el cambio
+  }
   var VIDA = 110000;   // el servidor guarda 120 s: el marcador se renueva antes
   var ESPERA = 2600;   // ms de barra de carga antes de abrir el link (debe coincidir con --duracion)
 
   function estado(txt, clase) {
     $("s").textContent = txt;
     $("estado").className = "estado" + (clase ? " " + clase : "");
+  }
+
+  function dibujar() {
+    if (code !== undefined) $("qr").innerHTML = generarOidSvg(code, estilo);
+    $("etq-estilo").textContent = "Rev. 02 · " + OID_ESTILOS[estilo];
   }
 
   // Cada sesión pide al servidor un código de 25 bits (va dentro del marcador) y un token privado.
@@ -147,8 +157,9 @@
     fetch("/api/session", { method: "POST", cache: "no-store" })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
+        elegirEstilo();
         code = d.code; token = d.token; born = Date.now(); fallos = 0;
-        $("qr").innerHTML = generarOidSvg(code);
+        dibujar();
         $("num").textContent = String(code).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
         estado("Esperando tu link…");
       })
@@ -187,6 +198,7 @@
     setTimeout(function () { b.classList.remove("gira"); }, 500);
   };
 
+  dibujar();
   nueva();
   timer = setInterval(mirar, 1500);
 </script>

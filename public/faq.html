@@ -129,9 +129,23 @@
     <summary><span class="q">¿Cómo está construido?</span></summary>
     <div class="resp">
       <ul>
-        <li>Un marco oscuro redondeado, un hueco blanco y una rejilla de 7×7 celdas redondeadas; la celda ancla lleva un punto blanco.</li>
-        <li><b>Tres esquinas negras y una blanca</b> indican hacia dónde está girado, así que se lee en cualquier ángulo.</li>
+        <li>Una silueta oscura (cuadrada o, en el estilo Sello, circular) sobre una zona blanca, con una rejilla de 7×7 celdas dentro.</li>
+        <li><b>Tres esquinas con tinta y una vacía</b> indican hacia dónde está girado, así que se lee en cualquier ángulo.</li>
         <li>Lleva 4 bits de versión, 25 bits de identificador y un <b>CRC-16</b> que detecta lecturas erróneas.</li>
+      </ul>
+    </div>
+  </details>
+        <details>
+    <summary><span class="q">¿Qué estilos de marcador hay?</span></summary>
+    <div class="resp">
+      <p>Seis. <b>Se elige solo</b>: cada marcador nuevo sale con un estilo distinto y no se puede escoger a mano. <b>Todos llevan exactamente el mismo dato</b>: solo cambia el dibujo, y la app lee cualquiera.</p>
+      <ul>
+        <li><b>A · Bloque</b>: celdas claras con una esquina cortada sobre un bloque negro.</li>
+        <li><b>B · Cinta</b>: campo negro rodeado por una cinta de advertencia.</li>
+        <li><b>C · Terminal</b>: rejilla visible con coordenadas A–G y 1–7.</li>
+        <li><b>D · Barras</b>: celdas unidas en barras, negro sobre blanco hueso.</li>
+        <li><b>E · Sello</b>: tres anillos de segmentos dentro de un aro de advertencia.</li>
+        <li><b>F · Cruces</b>: cada celda es una cruz de registro.</li>
       </ul>
     </div>
   </details>
@@ -255,8 +269,8 @@
     <div class="resp">
       <ul>
         <li>Un <b>reflejo fuerte</b> sobre la pantalla.</li>
-        <li>Un marcador muy pequeño en la imagen: en pruebas con imágenes simuladas, desde unos 40 px de lado se lee bien.</li>
-        <li>Una inclinación extrema o una imagen movida.</li>
+        <li>Un marcador muy pequeño en la imagen: en pruebas con imágenes simuladas, desde unos 40 px de lado se lee bien (50 px en el estilo Cinta).</li>
+        <li>Una inclinación extrema o una imagen movida. El estilo Sello es el que peor tolera mirarlo muy de lado: conviene apuntar de frente.</li>
       </ul>
       <p>Ayuda bajar el brillo de la pantalla, mantener el móvil firme y ponerlo a unos 20–40 cm.</p>
     </div>

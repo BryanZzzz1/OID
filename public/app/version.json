@@ -1,7 +1,7 @@
 {
-  "versionCode": 38,
-  "versionName": "0.38",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.38/OID-release.apk",
-  "sha256": "498b91f823fe0c68eb6570d936e1d537e0aed16d01c03a8a7aab3e7bd9041066",
-  "notas": "Nuevo tutorial paso a paso y preguntas frecuentes interactivas dentro de la app (Ajustes → Ayuda)."
+  "versionCode": 39,
+  "versionName": "0.39",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.39/OID-release.apk",
+  "sha256": "f01643e5a45c949b20e9eed04b3ee275a5653e25c382a7f3451d10b1753652c2",
+  "notas": "El tutorial ahora tiene demostraciones gráficas animadas en cada paso."
 }

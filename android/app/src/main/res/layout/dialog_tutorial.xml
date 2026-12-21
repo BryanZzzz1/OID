@@ -23,6 +23,13 @@
         android:textColor="?attr/oidAcento"
         android:textSize="21sp" />
 
+    <com.qrlink.app.TutorialDemoView
+        android:id="@+id/tuDemo"
+        android:layout_width="match_parent"
+        android:layout_height="150dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_menu" />
+
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"

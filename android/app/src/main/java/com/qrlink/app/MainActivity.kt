@@ -1365,12 +1365,13 @@ class MainActivity : AppCompatActivity() {
         d.setContentView(R.layout.dialog_tutorial)
         d.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), (resources.displayMetrics.heightPixels * 0.78).toInt())
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), (resources.displayMetrics.heightPixels * 0.88).toInt())
             setDimAmount(0.8f)
         }
         val contador = d.findViewById<TextView>(R.id.tuContador)
         val titulo = d.findViewById<TextView>(R.id.tuTitulo)
         val texto = d.findViewById<TextView>(R.id.tuTexto)
+        val demo = d.findViewById<TutorialDemoView>(R.id.tuDemo)
         val probar = d.findViewById<MaterialButton>(R.id.tuProbar)
         val ant = d.findViewById<MaterialButton>(R.id.tuAnterior)
         val sig = d.findViewById<MaterialButton>(R.id.tuSiguiente)
@@ -1378,6 +1379,7 @@ class MainActivity : AppCompatActivity() {
             val p = pasos[i]
             contador.text = "Tutorial · ${i + 1} de ${pasos.size}  " + pasos.indices.joinToString("") { if (it == i) "●" else "○" }
             titulo.text = p.titulo
+            demo.escena = i
             texto.text = p.texto
             probar.visibility = if (p.ir != null) View.VISIBLE else View.GONE
             probar.text = p.boton ?: ""

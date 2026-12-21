@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Preguntas frecuentes · OID</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+  :root{ --texto:#f5f7fb; --suave:rgba(226,232,240,.62); --acento:#7cb4ff; --borde:rgba(255,255,255,.14); --linea:rgba(255,255,255,.12);
+         --ok:#6ee7b7; --okbg:rgba(16,185,129,.18); --mid:#fcd34d; --midbg:rgba(245,158,11,.18); --plan:#cbd5e1; --planbg:rgba(148,163,184,.2); }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#000;color:var(--texto);line-height:1.6;min-height:100vh;
+       padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) 3rem max(1rem,env(safe-area-inset-left))}
+  .fondo{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1020 0%,#000 60%)}
+  .fondo::before,.fondo::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.5}
+  .fondo::before{width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:radial-gradient(circle,#2563eb 0%,transparent 65%)}
+  .fondo::after{width:40vmax;height:40vmax;right:-12vmax;bottom:-14vmax;background:radial-gradient(circle,#7c3aed 0%,transparent 65%)}
+  main{max-width:760px;margin:0 auto}
+  header{display:flex;align-items:center;gap:.7rem;margin:1rem 0 .4rem}
+  header img{width:56px;height:56px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  h1{font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.2;margin:.4rem 0 .5rem}
+  .intro{color:var(--suave);margin:0 0 1.2rem}
+  .volver{display:inline-block;margin:.2rem 0 1rem;color:var(--acento);text-decoration:none;font-weight:600}
+  .volver:hover{text-decoration:underline}
+  h2{font-size:1.05rem;margin:2rem 0 .7rem;padding-bottom:.4rem;border-bottom:1px solid var(--linea);color:#dbe7ff}
+  details{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.03));border:1px solid var(--borde);border-radius:18px;margin:.55rem 0;overflow:hidden;
+          box-shadow:0 12px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ details{background:rgba(22,24,32,.92)} }
+  summary{cursor:pointer;padding:.9rem 1rem;font-weight:600;list-style:none;display:flex;align-items:center;gap:.6rem}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"+";flex:none;width:1.4rem;height:1.4rem;border-radius:50%;display:grid;place-items:center;
+                  background:rgba(255,255,255,.12);color:var(--texto);font-weight:700;font-size:1rem;line-height:1}
+  details[open] summary::before{content:"–"}
+  summary:focus-visible{outline:3px solid var(--acento);outline-offset:-3px}
+  summary span.q{flex:1}
+  .etq{flex:none;font-size:.72rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;letter-spacing:.02em}
+  .ok{color:var(--ok);background:var(--okbg)} .mid{color:var(--mid);background:var(--midbg)} .plan{color:var(--plan);background:var(--planbg)}
+  .resp{padding:0 1rem 1rem 3.2rem;color:#e6ecf7}
+  .resp p{margin:.4rem 0} .resp ul{margin:.4rem 0;padding-left:1.1rem}
+  code{background:rgba(255,255,255,.1);padding:.05rem .35rem;border-radius:5px;font-size:.88em}
+  .leyenda{display:flex;flex-wrap:wrap;gap:.5rem 1rem;font-size:.85rem;color:var(--suave);margin:.6rem 0 0}
+  footer{margin-top:2.5rem;color:var(--suave);font-size:.85rem}
+  @media (max-width:520px){ .resp{padding-left:1rem} summary{flex-wrap:wrap} }
+</style>
+</head>
+<body>
+<div class="fondo" aria-hidden="true"></div>
+<main>
+  <header><img src="/logo.svg" alt="OID"></header>
+  <a class="volver" href="/">← Volver al marcador</a>
+  <h1>Preguntas frecuentes</h1>
+  <p class="intro">Qué es el marcador OID, qué podía hacer en su proyecto original y qué hace en esta web. Cada capacidad indica si está realmente en el código o solo en el informe del proyecto.</p>
+  <div class="leyenda">
+    <span><span class="etq ok">Implementado</span> está en el código</span>
+    <span><span class="etq mid">Parcial</span> existe con límites</span>
+    <span><span class="etq plan">Planeado</span> aún no existe</span>
+  </div>
+
+  <h2>Lo básico</h2>
+
+  <details open>
+    <summary><span class="q">¿Qué es un marcador OID?</span></summary>
+    <div class="resp">
+      <p>Un marcador visual propio para identificar un objeto o, aquí, una sesión. <b>No es un QR</b> ni usa su estándar: solo lo leen las apps que conocen su formato.</p>
+      <p>La versión original (v1) es una rejilla de 6×6 celdas que el proyecto llama <i>telar</i>: 3 bits de ancla (<code>101</code>), 25 bits de identificador y 8 bits de checksum. Con 25 bits hay <b>33.554.432</b> identificadores posibles.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Cómo se lee?</span><span class="etq ok">Implementado</span></summary>
+    <div class="resp">
+      <p>La cámara captura un fotograma y OpenCV hace esto, todo en el dispositivo y sin internet:</p>
+      <ul>
+        <li>Lo pasa a blanco y negro y busca cuadriláteros.</li>
+        <li>Corrige la perspectiva a un cuadrado de 160 px y lee las 36 celdas.</li>
+        <li>Comprueba el ancla <code>101</code> y el checksum (<code>ID % 255</code>).</li>
+        <li>Si todo cuadra, devuelve el identificador.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Qué cambió en la versión 2 (la de esta web)?</span></summary>
+    <div class="resp">
+      <ul>
+        <li>Rejilla de 7×7 con <b>tres esquinas negras y una blanca</b>: el detector sabe cómo está girado, así que se lee en cualquier ángulo. La v1 solo se leía en una orientación.</li>
+        <li><b>Versión + CRC-16</b> en lugar del checksum de 8 bits: los falsos positivos bajan mucho.</li>
+        <li>Cada celda se compara con el marco y el hueco blanco que la rodean, no con un umbral global: aguanta mejor los reflejos de pantalla.</li>
+        <li>Se conserva el aspecto del telar (marco redondeado, celdas redondeadas, punto en la celda ancla), con esquinas algo menos redondeadas porque las muy redondeadas desplazan la lectura.</li>
+      </ul>
+      <p>La v1 y la v2 <b>no son compatibles</b> entre sí.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Qué hace OID en esta web?</span></summary>
+    <div class="resp">
+      <p>Cada pantalla muestra un marcador v2 que lleva un código de sesión de 25 bits. La app lo lee y envía el link a esa sesión; la pantalla lo recibe y lo abre. No hay cuentas: el link espera como máximo 2 minutos y se borra al entregarse.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Puedo escribir el código a mano?</span></summary>
+    <div class="resp">
+      <p>Sí. Debajo del marcador aparece el código en números, y la app tiene la opción <b>Código</b> para escribirlo cuando no se puede escanear.</p>
+    </div>
+  </details>
+
+  <h2>Qué se podía hacer con un OID (proyecto original)</h2>
+
+  <details>
+    <summary><span class="q">¿Qué datos se asocian a un OID?</span><span class="etq ok">Implementado</span></summary>
+    <div class="resp">
+      <p>Un serial (por ejemplo <code>OID-X1</code>), una designación o nombre, notas de telemetría y hasta <b>5 atributos personalizados</b>, todo ligado al código numérico de 25 bits.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Cómo se crea un OID?</span><span class="etq ok">Implementado</span></summary>
+    <div class="resp">
+      <p>Con la función <i>Forjar OID</i>: se escriben serial y nombre, se elige un código al azar entre 1 y 33.554.430 y se dibuja el marcador en SVG. El SVG se puede generar en el propio móvil, sin red, guardarlo en el almacenamiento interno y exportarlo a Descargas; también existe una función en la nube (<code>generar-oid</code>) que lo forja y lo guarda.</p>
+      <p>Al ser al azar, no vi en el código ninguna comprobación de que el código no esté repetido.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Dónde se guardan los datos?</span><span class="etq ok">Implementado</span></summary>
+    <div class="resp">
+      <p>En uno de dos sitios, que se elige con un interruptor de Configuración (<i>Destino del inventario</i>): la nube (Supabase) o una bóveda local en el móvil (SQLite).</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Funciona sin internet?</span><span class="etq mid">Parcial</span></summary>
+    <div class="resp">
+      <p>Leer el marcador sí, porque OpenCV corre en el móvil. Al buscar el objeto prueba primero la nube y, si falla o no lo encuentra, usa la bóveda local, marcándolo como <code>[MODO OFFLINE]</code>.</p>
+      <p>Límites: lo guardado solo en un móvil no existe en los demás, y no hay sincronización automática.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Se pueden leer también QR y texto?</span><span class="etq ok">Implementado</span></summary>
+    <div class="resp">
+      <p>Sí. El escáner tiene tres modos que se cambian con un botón:</p>
+      <ul>
+        <li><b>OID</b>: OpenCV.</li>
+        <li><b>QR</b> y códigos de barras: ML Kit.</li>
+        <li><b>OCR</b>: PaddleOCR, para leer texto.</li>
+      </ul>
+      <p>Además genera códigos QR en PNG (512 px) y los guarda en Descargas.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Para qué sirve el modo OCR?</span><span class="etq ok">Implementado</span></summary>
+    <div class="resp">
+      <p>Lee el texto de una placa metálica o una etiqueta dañada, donde un código óptico falla, y busca ese texto como identificador. Corre en el móvil con modelos PaddleOCR que vienen incluidos en el proyecto.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Qué es la Bóveda?</span><span class="etq ok">Implementado</span></summary>
+    <div class="resp">
+      <p>La pantalla con el inventario guardado, tanto el local como el de la nube, con etiquetas como <code>OID LOCAL</code>, <code>OID WEB</code> y <code>NUBE WEB</code>.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Qué es el ledger?</span><span class="etq mid">Parcial</span></summary>
+    <div class="resp">
+      <p>Un registro de eventos por OID (código, evento y metadatos) que se guarda en la nube. El código registra dos eventos:</p>
+      <ul>
+        <li><code>ACTIVO_FORJADO</code> cuando se crea un OID.</li>
+        <li><code>ESCANEADO_EN_TERRENO</code> cuando se lee, con el modelo del dispositivo, el motor de visión y la hora.</li>
+      </ul>
+      <p>El informe del proyecto también cita <code>SIGHTING</code>, <code>TRANSFER</code> y <code>AUDIT</code>, pero hoy no se usan.</p>
+    </div>
+  </details>
+
+  <h2>Límites y lo que falta</h2>
+
+  <details>
+    <summary><span class="q">¿Se puede falsificar un marcador?</span></summary>
+    <div class="resp">
+      <p>Sí. El checksum (v1) o el CRC (v2) detecta errores de lectura, pero <b>no es una firma</b>: cualquiera puede dibujar un marcador válido para cualquier código. Para garantizar autenticidad habría que validar el código contra un servidor o añadir una firma.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Los registros del ledger son inmutables?</span><span class="etq mid">Parcial</span></summary>
+    <div class="resp">
+      <p>El informe lo afirma, pero depende de las reglas de acceso de Supabase, que no están en el repositorio. Además, si no hay red, el evento se pierde: no existe una cola que lo reenvíe después.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Qué estaba previsto y aún no existe?</span><span class="etq plan">Planeado</span></summary>
+    <div class="resp">
+      <ul>
+        <li>Sincronización automática de los registros locales con WorkManager.</li>
+        <li>Superponer la información del objeto sobre la cámara (realidad aumentada).</li>
+        <li>Cifrar la base local con SQLCipher.</li>
+        <li>Un modelo YOLOv8 para manuscritos viene en los recursos del proyecto, pero ningún código lo usa todavía.</li>
+      </ul>
+    </div>
+  </details>
+
+  <footer>Fuente: el proyecto original del marcador OID (código e informe). Las capacidades marcadas se contrastaron con el código; no se probaron en un dispositivo.</footer>
+</main>
+</body>
+</html>

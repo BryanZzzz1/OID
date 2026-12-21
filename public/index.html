@@ -3,104 +3,140 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>OID</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<title>QR-LINK</title>
 <style>
   :root{
-    --bg:#f1f5f9; --card:#fff; --text:#0f172a; --muted:#64748b; --accent:#2563eb; --ok:#059669; --err:#dc2626; --line:#e2e8f0;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#60a5fa; --ok:#34d399; --err:#f87171; --line:#334155; }
+    --texto:#f5f7fb; --suave:rgba(226,232,240,.62); --acento:#7cb4ff; --ok:#4ade80; --err:#fb7185;
+    --vidrio:rgba(255,255,255,.065); --vidrio-fuerte:rgba(255,255,255,.11); --borde:rgba(255,255,255,.14);
+    --duracion:2600ms; /* tiempo de la barra de carga antes de abrir el link */
   }
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
   body{
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-    background:var(--bg); color:var(--text);
-    min-height:100vh; min-height:100dvh;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--texto);
+    background:#000; min-height:100vh; min-height:100dvh; overflow-x:hidden;
     display:grid; place-items:center;
     padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));
   }
-  main{
-    width:100%; max-width:960px;
-    display:grid; gap:clamp(1.2rem,4vw,3rem);
-    grid-template-columns:1fr; align-items:center; justify-items:center;
+  /* Luces de fondo: dan algo que desenfocar detrás del vidrio */
+  .fondo{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1020 0%,#000 60%)}
+  .fondo::before,.fondo::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+  .fondo::before{width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:radial-gradient(circle,#2563eb 0%,transparent 65%);animation:flota 18s ease-in-out infinite alternate}
+  .fondo::after{width:40vmax;height:40vmax;right:-12vmax;bottom:-14vmax;background:radial-gradient(circle,#7c3aed 0%,transparent 65%);animation:flota 22s ease-in-out infinite alternate-reverse}
+  @keyframes flota{to{transform:translate3d(6vmax,4vmax,0) scale(1.12)}}
+
+  /* Vidrio */
+  .panel{
+    background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+    border:1px solid var(--borde); border-radius:28px;
+    box-shadow:0 24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.16);
+    -webkit-backdrop-filter:blur(26px) saturate(150%); backdrop-filter:blur(26px) saturate(150%);
   }
-  /* Pantallas anchas: QR a la izquierda, pasos a la derecha */
-  @media (min-width:760px){
-    main{ grid-template-columns:auto 1fr; justify-items:start; }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .panel{background:rgba(22,24,32,.92)}
   }
 
-  .qrbox{
-    background:#fff; padding:7%; border-radius:20px;
-    box-shadow:0 10px 30px rgba(15,23,42,.15);
-    width:min(78vw,60vh,440px); aspect-ratio:1; position:relative;
-  }
-  @media (min-width:760px){ .qrbox{ width:min(40vw,72vh,440px); } }
+  main{width:100%;max-width:980px;display:grid;gap:clamp(1rem,3.5vw,2.2rem);grid-template-columns:1fr;align-items:center;justify-items:center}
+  @media (min-width:780px){ main{grid-template-columns:auto 1fr;justify-items:stretch} }
+
+  .marco{padding:clamp(.7rem,2vw,1rem);justify-self:center}
+  /* El marcador siempre va sobre blanco: así se lee bien con la cámara */
+  .qrbox{background:#fff;padding:7%;border-radius:20px;width:min(76vw,56vh,420px);aspect-ratio:1}
+  @media (min-width:780px){ .qrbox{width:min(38vw,66vh,420px)} }
   #qr,#qr svg{width:100%;height:100%;display:block}
 
-  .info{ width:100%; max-width:480px; text-align:left }
-  @media (max-width:759px){ .info{ text-align:center } .marca{ justify-content:center } }
-  .marca{display:flex;align-items:center;gap:.6rem;font-size:1.25rem;margin:0 0 .8rem;font-weight:700;letter-spacing:.04em;color:var(--accent)}
-  h1{font-size:clamp(1.4rem,4.5vw,2rem);line-height:1.2;margin:0 0 .6rem}
-  ol{padding-left:1.2rem;margin:1rem 0;color:var(--muted);line-height:1.6;font-size:clamp(.95rem,2.6vw,1.05rem)}
-  @media (max-width:759px){ ol{ text-align:left; display:inline-block } }
-  ol b{color:var(--text)}
+  .info{padding:clamp(1.3rem,3.5vw,2.2rem);width:100%;max-width:520px}
+  @media (max-width:779px){ .info{text-align:center} .info .marca{justify-content:center} }
+  .marca{display:flex;align-items:center;gap:.6rem;margin:0 0 1rem}
+  .marca img{width:52px;height:52px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+  h1{font-size:clamp(1.5rem,4.6vw,2.1rem);line-height:1.15;margin:0 0 .8rem;letter-spacing:-.01em}
+  ol{padding-left:1.2rem;margin:0 0 1.1rem;color:var(--suave);line-height:1.7;font-size:clamp(.95rem,2.6vw,1.05rem)}
+  @media (max-width:779px){ ol{display:inline-block;text-align:left} }
+  ol b{color:var(--texto)}
+  .codigo{margin:.1rem 0 1.2rem;color:var(--suave);font-size:.95rem}
+  .codigo b{display:inline-block;margin-left:.3rem;padding:.2rem .65rem;border-radius:10px;background:rgba(0,0,0,.45);border:1px solid var(--borde);
+            color:var(--texto);letter-spacing:.1em;font-variant-numeric:tabular-nums;font-size:1.05rem}
 
-  .estado{
-    display:inline-flex; align-items:center; gap:.55rem;
-    padding:.5rem .9rem; border:1px solid var(--line); border-radius:999px;
-    background:var(--card); font-size:.95rem; color:var(--muted);
-  }
-  .dot{width:.65rem;height:.65rem;border-radius:50%;background:var(--accent);animation:pulso 1.4s ease-in-out infinite}
-  .estado.ok .dot{background:var(--ok);animation:none}
-  .estado.err .dot{background:var(--err);animation:none}
-  @keyframes pulso{50%{opacity:.25}}
-  @media (prefers-reduced-motion:reduce){ .dot{animation:none} }
+  .acciones{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+  @media (max-width:779px){ .acciones{justify-content:center} }
+  .estado{display:inline-flex;align-items:center;gap:.55rem;padding:.55rem 1rem;border-radius:999px;font-size:.93rem;color:var(--suave);
+          background:var(--vidrio);border:1px solid var(--borde);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .dot{width:.62rem;height:.62rem;border-radius:50%;background:var(--acento);box-shadow:0 0 12px var(--acento);animation:pulso 1.4s ease-in-out infinite}
+  .estado.err .dot{background:var(--err);box-shadow:0 0 12px var(--err);animation:none}
+  @keyframes pulso{50%{opacity:.3}}
 
-  .codigo{margin:.2rem 0 1rem;color:var(--muted);font-size:.95rem}
-  .codigo b{color:var(--text);letter-spacing:.08em;font-variant-numeric:tabular-nums}
-  .acciones{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:.4rem}
-  @media (max-width:759px){ .acciones{justify-content:center} }
-  .recargar{
-    display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
-    min-height:44px;padding:.55rem 1.1rem;border-radius:999px;cursor:pointer;
-    border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-weight:600;font-size:.95rem;
-  }
-  .recargar:hover{border-color:var(--accent);color:var(--accent)}
-  .recargar:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .recargar{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:.55rem 1.15rem;border-radius:999px;cursor:pointer;
+            color:var(--texto);font:inherit;font-weight:600;font-size:.95rem;background:var(--vidrio-fuerte);border:1px solid var(--borde);
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transition:transform .15s,box-shadow .2s,border-color .2s}
+  .recargar:hover{border-color:rgba(124,180,255,.6);box-shadow:0 0 22px rgba(124,180,255,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+  .recargar:active{transform:scale(.97)}
+  .recargar:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(--acento);outline-offset:3px}
   .recargar svg{width:1.1em;height:1.1em;transition:transform .5s}
   .recargar.gira svg{transform:rotate(360deg)}
-  @media (prefers-reduced-motion:reduce){ .recargar svg{transition:none} }
-  @media (max-width:759px){ .recargar{width:100%;max-width:320px} }
+  @media (max-width:779px){ .recargar{width:100%;max-width:320px} }
 
-  /* Vista "link recibido" */
-  #recibido{ display:none; text-align:center; max-width:560px }
-  #recibido h1{ color:var(--ok) }
-  #recibido a{ color:var(--accent); word-break:break-all; font-size:1.05rem }
-  body.recibido main{ display:none }
-  body.recibido #recibido{ display:block }
-  .btn{
-    display:inline-block; margin-top:1.2rem; padding:.85rem 1.4rem; border-radius:12px;
-    background:var(--accent); color:#fff; font-weight:600; text-decoration:none;
+  .mas{margin:1.2rem 0 0;font-size:.95rem}
+  .mas a{color:var(--acento);text-decoration:none;font-weight:600}
+  .mas a:hover{text-decoration:underline}
+
+  /* ---------- Pantalla "Link recibido" ---------- */
+  #recibido{display:none;width:100%;max-width:560px;padding:clamp(1.5rem,4vw,2.4rem);text-align:center}
+  body.recibido main{display:none}
+  body.recibido #recibido{display:block;animation:entra .5s cubic-bezier(.2,.8,.2,1)}
+  @keyframes entra{from{opacity:0;transform:translateY(14px) scale(.98)}}
+  .check{width:64px;height:64px;margin:0 auto 1rem;border-radius:50%;display:grid;place-items:center;color:var(--ok);
+         background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.45);box-shadow:0 0 34px rgba(74,222,128,.3)}
+  .check svg{width:32px;height:32px;stroke-dasharray:30;stroke-dashoffset:30;animation:trazo .6s .2s ease forwards}
+  @keyframes trazo{to{stroke-dashoffset:0}}
+  #recibido h1{margin:0 0 .3rem}
+  .destino{margin:0;color:var(--suave);font-size:.95rem}
+  .enlace{margin:.8rem 0 0;padding:.7rem .9rem;border-radius:14px;background:rgba(0,0,0,.45);border:1px solid var(--borde);word-break:break-all;font-size:.92rem;text-align:left}
+  .enlace a{color:var(--acento);text-decoration:none}
+
+  /* Barra de carga con aspecto de carretera: asfalto, línea central discontinua en movimiento y avance iluminado */
+  .carretera{margin:1.6rem 0 .6rem}
+  .asfalto{position:relative;height:22px;border-radius:999px;overflow:hidden;background:#07080b;border:1px solid var(--borde);box-shadow:inset 0 2px 8px rgba(0,0,0,.8)}
+  .asfalto::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);opacity:.5;
+    background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 30px);animation:linea 0.9s linear infinite}
+  @keyframes linea{to{background-position:30px 0}}
+  .avance{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;
+          background:linear-gradient(90deg,rgba(37,99,235,.15),#3b82f6 60%,#93c5fd);box-shadow:0 0 22px rgba(96,165,250,.8)}
+  .avance::after{content:"";position:absolute;right:0;top:50%;width:14px;height:14px;transform:translate(35%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 14px 4px rgba(147,197,253,.9)}
+  body.recibido .avance{animation:llenar var(--duracion) cubic-bezier(.35,.1,.25,1) forwards}
+  @keyframes llenar{to{width:100%}}
+  #r-msg{margin:.5rem 0 0;color:var(--suave);font-size:.95rem}
+  .btn{display:inline-block;margin-top:1.1rem;padding:.8rem 1.5rem;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-weight:700;text-decoration:none;
+       box-shadow:0 10px 30px rgba(37,99,235,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+  .btn:hover{filter:brightness(1.1)}
+
+  @media (prefers-reduced-motion:reduce){
+    .fondo::before,.fondo::after,.dot,.asfalto::before{animation:none}
+    body.recibido .avance{animation:none;width:100%}
+    .check svg{animation:none;stroke-dashoffset:0}
+    body.recibido #recibido{animation:none}
   }
-  #recibido a.btn{ color:#fff }
 </style>
 </head>
 <body>
+<div class="fondo" aria-hidden="true"></div>
+
 <main>
-  <div class="qrbox"><div id="qr" role="img" aria-label="Marcador QR-LINK para enviar un link a esta pantalla"></div></div>
-  <section class="info">
-    <p class="marca"><img src="/logo.svg" alt="" width="34" height="34"><span>QR-LINK</span></p>
+  <section class="panel marco">
+    <div class="qrbox"><div id="qr" role="img" aria-label="Marcador OID para enviar un link a esta pantalla"></div></div>
+  </section>
+
+  <section class="panel info">
+    <p class="marca"><img src="/logo.svg" alt="OID" width="52" height="52"></p>
     <h1>Envía un link a esta pantalla</h1>
     <ol>
       <li>Abre la app en tu móvil.</li>
       <li>Pega o comparte el <b>link</b> que quieres abrir aquí.</li>
       <li>Pulsa <b>Escanear</b> y apunta al marcador.</li>
     </ol>
-    <p class="codigo">Código: <b id="num">…</b></p>
+    <p class="codigo">Código<b id="num">…</b></p>
     <div class="acciones">
       <div class="estado" id="estado" aria-live="polite"><span class="dot"></span><span id="s">Esperando tu link…</span></div>
       <button class="recargar" id="recargar" type="button" aria-label="Generar un marcador nuevo">
@@ -108,13 +144,19 @@
         Nuevo código
       </button>
     </div>
+    <p class="mas"><a href="/faq.html">Preguntas frecuentes sobre OID →</a></p>
   </section>
 </main>
 
-<section id="recibido" aria-live="polite">
+<section id="recibido" class="panel" aria-live="polite">
+  <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1>Link recibido</h1>
+  <p class="destino" id="r-host"></p>
+  <p class="enlace"><a id="r-link"></a></p>
+  <div class="carretera" role="progressbar" aria-label="Abriendo el link" aria-valuemin="0" aria-valuemax="100">
+    <div class="asfalto"><div class="avance"></div></div>
+  </div>
   <p id="r-msg">Abriendo…</p>
-  <p><a id="r-link"></a></p>
   <a id="r-btn" class="btn">Abrir ahora</a>
 </section>
 
@@ -122,7 +164,8 @@
 <script>
   var $ = function (i) { return document.getElementById(i); };
   var code, token, timer, born, fallos = 0, cargando = false;
-  var VIDA = 110000; // el servidor guarda 120 s: el marcador se renueva antes
+  var VIDA = 110000;   // el servidor guarda 120 s: el marcador se renueva antes
+  var ESPERA = 2600;   // ms de barra de carga antes de abrir el link (debe coincidir con --duracion)
 
   function estado(txt, clase) {
     $("s").textContent = txt;
@@ -147,10 +190,14 @@
 
   function recibido(url) {
     clearInterval(timer);
-    document.body.classList.add("recibido");
+    var host = "";
+    try { host = new URL(url).hostname; } catch (e) {}
+    $("r-host").textContent = host ? "Abriendo " + host : "";
     $("r-link").href = url; $("r-link").textContent = url;
     $("r-btn").href = url;
-    setTimeout(function () { location.href = url; }, 1200);
+    var reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.body.classList.add("recibido");
+    setTimeout(function () { location.href = url; }, reducido ? 1200 : ESPERA);
   }
 
   function mirar() {

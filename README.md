@@ -136,8 +136,9 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 - Recibe el link desde **Compartir** de Chrome (y de cualquier app que comparta texto) o con el botón **Pegar**.
 - Pestaña **Escanear**: cámara con visor y línea de escaneo. Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
 - Pestaña **Código**: escribir a mano los números que aparecen bajo el marcador.
-- Pestaña **Ajustes**: servidor (por defecto `https://oid-marker.vercel.app`) y actualizaciones de la app.
+- Pestaña **Ajustes**: actualizaciones de la app y acceso a las preguntas frecuentes. La app siempre usa el servidor de OID (`https://oid-marker.vercel.app`); la dirección va fija y se explica en el FAQ.
 - Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado.
+- **Pantalla completa:** las barras de estado y de navegación de Android son transparentes y dejan ver el fondo de la app.
 - **Menú inferior** con las tres pestañas; la activa es un bloque blanco. Se esconde mientras el teclado está abierto.
 - **Actualizador integrado**: se actualiza sin desinstalar (ver más abajo).
 - Diseño negro de bloques rectos y microtexto técnico, con la misma línea visual que la web.
@@ -164,7 +165,7 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 - El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
 - La lectura con la cámara de un móvil real se probó en una versión anterior de la app; el diseño actual (menú inferior), el actualizador y el cargador de carretera todavía no se han probado en un móvil, porque aquí no hay emulador.
 
-**APK ya compilado:** versión 0.3 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
+**APK ya compilado:** versión 0.4 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
 
 ```bash
 cd android

@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +17,8 @@ import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
@@ -45,6 +48,10 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+
+    companion object {
+        const val SERVIDOR = "https://oid-marker.vercel.app"
+    }
 
     private enum class Tipo { INFO, OK, ERROR }
 
@@ -82,8 +89,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var iconoEstado: ImageView
     private lateinit var estadoTexto: TextView
     private lateinit var progreso: CarreteraView
-    private lateinit var tarjetaServidor: MaterialCardView
-    private lateinit var servidorInput: TextInputEditText
 
     private val analisis: ExecutorService = Executors.newSingleThreadExecutor()
     private val hilo: ExecutorService = Executors.newSingleThreadExecutor()   // red y actualizaciones
@@ -99,7 +104,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Pantalla completa: las barras de Android son transparentes y dejan ver el fondo de la app
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         setContentView(R.layout.activity_main)
         openCvListo = OpenCVLoader.initLocal()
         enlazarVistas()
@@ -114,6 +123,7 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(barras.left, barras.top, barras.right, if (tecladoAbierto) teclado else 0)
             // Con el teclado abierto el menú se esconde para no quitar espacio
             menu.visibility = if (tecladoAbierto) View.GONE else View.VISIBLE
+            findViewById<View>(R.id.cabecera).visibility = if (tecladoAbierto) View.GONE else View.VISIBLE
             menu.setPadding(menu.paddingLeft, 0, menu.paddingRight, barras.bottom + (8 * resources.displayMetrics.density).toInt())
             insets
         }
@@ -173,15 +183,12 @@ class MainActivity : AppCompatActivity() {
         iconoEstado = findViewById(R.id.iconoEstado)
         estadoTexto = findViewById(R.id.estado)
         progreso = findViewById(R.id.progreso)
-        tarjetaServidor = findViewById(R.id.tarjetaServidor)
-        servidorInput = findViewById(R.id.servidorInput)
         versionTitulo = findViewById(R.id.versionTitulo)
         actualizarTexto = findViewById(R.id.actualizarTexto)
         progresoActualizar = findViewById(R.id.progresoActualizar)
         btnActualizar = findViewById(R.id.btnActualizar)
 
         vista.implementationMode = PreviewView.ImplementationMode.COMPATIBLE   // permite bordes redondeados
-        servidorInput.setText(getPreferences(MODE_PRIVATE).getString("servidor", "https://oid-marker.vercel.app"))
         estado("Pega o comparte un link y elige cómo conectar.", Tipo.INFO)
     }
 
@@ -196,6 +203,9 @@ class MainActivity : AppCompatActivity() {
         navEscanear.setOnClickListener { irA(Pestana.ESCANEAR) }
         navCodigo.setOnClickListener { irA(Pestana.CODIGO) }
         navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
+        findViewById<View>(R.id.btnFaq).setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SERVIDOR/faq.html")))
+        }
 
         btnEscanear.setOnClickListener { if (escaneando) detenerCamara() else empezar() }
         btnEnviarCodigo.setOnClickListener { enviarPorCodigo() }
@@ -252,8 +262,8 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Actualizaciones ----------
 
-    private fun servidorBase() = servidorInput.text.toString().trim().trimEnd('/')
-        .ifEmpty { "https://oid-marker.vercel.app" }
+    // La app siempre habla con el servidor de OID, el mismo que muestra el marcador en la otra pantalla
+    private fun servidorBase() = SERVIDOR
 
     private fun textoActualizar(texto: String, boton: String? = null, cargando: Boolean = false) = runOnUiThread {
         actualizarTexto.text = texto
@@ -474,10 +484,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- Envío ----------
 
     private fun enviar(codigo: Int, origen: String) {
-        var base = servidorInput.text.toString().trim().trimEnd('/')
-        if (base.isEmpty()) return estado("Escribe la dirección del servidor en Ajustes.", Tipo.ERROR)
-        if (!base.startsWith("http")) base = "https://$base"
-        getPreferences(MODE_PRIVATE).edit().putString("servidor", base).apply()
+        val base = SERVIDOR
         val link = linkInput.text.toString().trim()
         if (link.isEmpty()) return estado("Primero pega o comparte el link.", Tipo.ERROR)
         estado("$origen ($codigo). Enviando…", Tipo.INFO, cargando = true)

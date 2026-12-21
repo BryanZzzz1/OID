@@ -1,7 +1,7 @@
 {
-  "versionCode": 3,
-  "versionName": "0.3",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.3/OID-release.apk",
-  "sha256": "84ce87178a000199511185167a1b9e3192e462bb425cb87b991ea8e5cee43ef4",
-  "notas": "Nuevo diseño en negro, menú inferior y nuevo logo."
+  "versionCode": 4,
+  "versionName": "0.4",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.4/OID-release.apk",
+  "sha256": "8e19266d199bd1f403e999ed3c5c4333f78e27dccd083ca317beae7c3eda54f3",
+  "notas": "Pantalla completa, sin scroll y sin ajustes de servidor."
 }

@@ -72,7 +72,20 @@ async function oidPrepararGrande(datos, nombre, tipo) {
   try { var c = await oidFlujo(datos, new CompressionStream("deflate-raw")); if (c.length < datos.length * 0.95) return { z: 1, carga: c }; } catch (e) {}
   return { z: 0, carga: datos };
 }
-async function oidDescomprimir(u8) { return oidFlujo(u8, new DecompressionStream("deflate-raw")); }
+// Descomprime con tope de tamaño: una "bomba" (pocos MB que se expanden a GB) se corta en cuanto pasa del límite.
+async function oidDescomprimir(u8, tope) {
+  var lector = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), partes = [], total = 0;
+  for (;;) {
+    var r = await lector.read();
+    if (r.done) break;
+    total += r.value.length;
+    if (total > tope) { lector.cancel().catch(function () {}); throw new Error("tamaño"); }
+    partes.push(r.value);
+  }
+  var sal = new Uint8Array(total), pos = 0;
+  partes.forEach(function (p) { sal.set(p, pos); pos += p.length; });
+  return sal;
+}
 async function oidLlaveTrozos(raw) { return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]); }
 async function oidCifrarTrozo(llave, id, i, bytes) {
   var iv = oidAleatorio(12);
@@ -94,7 +107,10 @@ async function oidRecibirGrande(m, descargar, progreso) {
   }
   var todo = new Uint8Array(total), pos = 0;
   partes.forEach(function (p) { todo.set(p, pos); pos += p.length; });
-  return m.z ? await oidDescomprimir(todo) : todo;
+  var declarado = Number(m.s), tope = declarado > 0 && declarado <= 52000000 ? declarado : 52000000;   // nunca más de lo que el emisor declaró (ni de 52 MB)
+  var sal = m.z ? await oidDescomprimir(todo, tope) : todo;
+  if (sal.length > tope) throw new Error("tamaño");
+  return sal;
 }
 
 // ---------- Web -> móvil: código largo ----------
@@ -137,5 +153,5 @@ async function oidDescifrarOferta(codigo, sobre) {
   return { meta: JSON.parse(new TextDecoder().decode(pt.subarray(4, 4 + n))), datos: pt.subarray(4 + n) };
 }
 
-if (typeof module !== "undefined") module.exports = { oidPrepararGrande: oidPrepararGrande, oidLlaveTrozos: oidLlaveTrozos, oidCifrarTrozo: oidCifrarTrozo, oidRecibirGrande: oidRecibirGrande, oidAleatorio: oidAleatorio, oidHex: oidHex, OID_TROZO: OID_TROZO, oidCodigoLargo: oidCodigoLargo, oidNormalizaCodigo: oidNormalizaCodigo, oidCodigoValido: oidCodigoValido, oidDerivaOferta: oidDerivaOferta, oidCifrarOferta: oidCifrarOferta, oidEmpaqueta: oidEmpaqueta, oidDescifrarOferta: oidDescifrarOferta, oidNuevaClave: oidNuevaClave, oidDescifrar: oidDescifrar, oidB64: oidB64, oidDeB64: oidDeB64, oidUne: oidUne, oidDerivar: oidDerivar, OID_TXT: OID_TXT };
+if (typeof module !== "undefined") module.exports = { oidPrepararGrande: oidPrepararGrande, oidLlaveTrozos: oidLlaveTrozos, oidCifrarTrozo: oidCifrarTrozo, oidRecibirGrande: oidRecibirGrande, oidDescomprimir: oidDescomprimir, oidAleatorio: oidAleatorio, oidHex: oidHex, OID_TROZO: OID_TROZO, oidCodigoLargo: oidCodigoLargo, oidNormalizaCodigo: oidNormalizaCodigo, oidCodigoValido: oidCodigoValido, oidDerivaOferta: oidDerivaOferta, oidCifrarOferta: oidCifrarOferta, oidEmpaqueta: oidEmpaqueta, oidDescifrarOferta: oidDescifrarOferta, oidNuevaClave: oidNuevaClave, oidDescifrar: oidDescifrar, oidB64: oidB64, oidDeB64: oidDeB64, oidUne: oidUne, oidDerivar: oidDerivar, OID_TXT: OID_TXT };
 

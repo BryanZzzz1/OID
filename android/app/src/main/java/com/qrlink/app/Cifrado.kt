@@ -248,7 +248,7 @@ object Grande {
 
     /** Descarga y descifra los [n] trozos en orden, descomprime si hace falta, escribe en [salida] y devuelve el SHA-256 de lo escrito. */
     fun recibirFlujo(n: Int, id: String, clave: ByteArray, comprimido: Boolean, descargar: (Int) -> Pair<String, String>,
-                     salida: OutputStream, progreso: (Int, Int) -> Unit = { _, _ -> }): Pair<String, Long> {
+                     tope: Long, salida: OutputStream, progreso: (Int, Int) -> Unit = { _, _ -> }): Pair<String, Long> {
         require(n in 1..40 && Regex("^[0-9a-f]{32}$").matches(id)) { "manifiesto" }
         val sha = MessageDigest.getInstance("SHA-256"); var total = 0L
         val inf = Inflater(true); val sal = ByteArray(65536)
@@ -257,10 +257,10 @@ object Grande {
                 progreso(i, n)
                 val (iv, ct) = descargar(i)
                 val p = descifrarTrozo(clave, id, i, iv, ct)
-                if (!comprimido) { salida.write(p); sha.update(p); total += p.size }
+                if (!comprimido) { total += p.size; if (total > tope) throw java.io.IOException("El archivo es más grande de lo que declaró quien lo envía"); salida.write(p); sha.update(p) }
                 else {
                     inf.setInput(p)
-                    while (!inf.needsInput() && !inf.finished()) { val k = inf.inflate(sal); if (k > 0) { salida.write(sal, 0, k); sha.update(sal, 0, k); total += k } }
+                    while (!inf.needsInput() && !inf.finished()) { val k = inf.inflate(sal); if (k > 0) { total += k; if (total > tope) throw java.io.IOException("El archivo se expande más de lo que declaró quien lo envía"); salida.write(sal, 0, k); sha.update(sal, 0, k) } }
                 }
             }
         } finally { inf.end() }

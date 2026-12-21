@@ -29,7 +29,7 @@ fun main(args: Array<String>) {
         fun txt(j: String, k: String) = Regex("\"$k\":\"([^\"]+)\"").find(j)!!.groupValues[1]
         fun num(j: String, k: String) = Regex("\"$k\":(\\d+)").find(j)!!.groupValues[1].toInt()
         val (sha, total) = File(args[2]).outputStream().use { o ->
-            Grande.recibirFlujo(num(mj, "c"), txt(mj, "g"), java.util.Base64.getDecoder().decode(txt(mj, "y")), num(mj, "z") == 1, { i -> val j = File(dir, "trozo_$i.json").readText(); Pair(txt(j, "iv"), txt(j, "ct")) }, o)
+            Grande.recibirFlujo(num(mj, "c"), txt(mj, "g"), java.util.Base64.getDecoder().decode(txt(mj, "y")), num(mj, "z") == 1, { i -> val j = File(dir, "trozo_$i.json").readText(); Pair(txt(j, "iv"), txt(j, "ct")) }, 52_000_000L, o)
         }
         println("sha=$sha bytes=$total")
         return

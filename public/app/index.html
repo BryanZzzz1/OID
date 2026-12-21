@@ -28,48 +28,8 @@
 <body>
 <main>
   <h1 class="marca"><img src="/logo.svg" alt="" width="34" height="34"><span>OID</span></h1>
-
-  <label for="url">Link a enviar</label>
-  <div class="row">
-    <input id="url" type="url" inputmode="url" placeholder="https://..." autocomplete="off">
-    <button class="sec" id="paste" type="button">Pegar</button>
-  </div>
-
-  <label for="code">Código que muestra la pantalla</label>
-  <input id="code" inputmode="numeric" placeholder="Ej. 1 234 567" autocomplete="off">
-
-  <button class="primary" id="scan" type="button">Enviar</button>
-
-  <div id="msg"></div>
-  <small>Versión de pruebas: la app nativa leerá el marcador con la cámara. El link pasa por el servidor un instante y se borra al llegar. No se guarda nada.</small>
+  <p>Esta página de pruebas ya no envía nada: enviaba el link sin cifrar.</p>
+  <p>Para enviar a una pantalla usa la <strong>app OID para Android</strong>. Se descarga en <a href="/" style="color:#93c5fd">la página principal</a>.</p>
 </main>
-
-<script>
-  var $ = function (i) { return document.getElementById(i); };
-  var msg = function (t, ok) { $("msg").textContent = t; $("msg").className = ok ? "ok" : "err"; };
-
-  // Datos de entrada: ?url / ?text (si llegó desde "Compartir")
-  var q = new URLSearchParams(location.search);
-  var compartido = q.get("url") || (q.get("text") || "").match(/https?:\/\/\S+/);
-  if (compartido) $("url").value = Array.isArray(compartido) ? compartido[0] : compartido;
-
-  $("paste").onclick = function () {
-    navigator.clipboard.readText().then(function (t) { $("url").value = t.trim(); })
-      .catch(function () { msg("No pude leer el portapapeles, pega a mano.", false); });
-  };
-
-  $("scan").onclick = function () {
-    var code = Number($("code").value.replace(/\s/g, ""));
-    if (!$("url").value.trim()) return msg("Primero pega el link que quieres enviar.", false);
-    if (!Number.isInteger(code) || code < 0 || code >= 33554432) return msg("Código no válido", false);
-    msg("Enviando…", true);
-    fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code, url: $("url").value }) })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (x) { msg(x.ok ? "Enviado. Mira la pantalla." : (x.d.error || "Error"), x.ok); })
-      .catch(function () { msg("Sin conexión", false); });
-  };
-
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/sw.js");
-</script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 // La web pregunta aquí si llegó un link a su sesión. Exige el token privado. Se entrega una sola vez.
-const { take, peek, ack, tokenOk, subiendo } = require("./_store");
+const { peek, ack, tokenOk, subiendo } = require("./_store");
+const { fallo } = require("./_limite");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -10,12 +11,10 @@ module.exports = async (req, res) => {
     if (!(await tokenOk(code, token))) return res.status(410).json({ error: "Sesión caducada" });
     // ?ack=1: la pantalla confirma que recibió y descifró; ahora sí se borra
     if (q.get("ack") === "1") { await ack(code); return res.json({ ok: true }); }
-    // Lo cifrado se lee sin borrar (se borra con ack); lo demás (apps antiguas, en claro) se entrega y borra como siempre
-    let v = await peek(code);
-    if (v && !v.startsWith("e:")) v = await take(code);
-    if (!v) return res.json({ url: null, subiendo: await subiendo(code) });   // subiendo: el móvil está subiendo un archivo grande a esta sesión
-    if (v.startsWith("t:")) return res.json({ text: v.slice(2) });
-    if (v.startsWith("e:")) { const o = JSON.parse(v.slice(2)); return res.json({ enc: { pub: o.p, iv: o.i, ct: o.c } }); }
-    res.json({ url: v.startsWith("u:") ? v.slice(2) : v });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+    // Solo se entregan sobres cifrados; se leen sin borrar y se borran con ack
+    const v = await peek(code);
+    if (!v || !v.startsWith("e:")) return res.json({ url: null, subiendo: await subiendo(code) });   // subiendo: el móvil está subiendo un archivo grande a esta sesión
+    const o = JSON.parse(v.slice(2));
+    res.json({ enc: { pub: o.p, iv: o.i, ct: o.c } });
+  } catch (e) { fallo(res, e); }
 };

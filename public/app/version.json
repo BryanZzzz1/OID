@@ -1,7 +1,7 @@
 {
-  "versionCode": 25,
-  "versionName": "0.25",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.25/OID-release.apk",
-  "sha256": "810dcd9e1732636c3b6f74354a7671d925305789379196a7fb08ddb9b470c6f1",
-  "notas": "Recibir es una página completa, con código o sin código (escaneando o mostrando el marcador)."
+  "versionCode": 26,
+  "versionName": "0.26",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.26/OID-release.apk",
+  "sha256": "1878bc6d74a68074351659feb70d3621ccb7ad473dd7b43809c7530330dc9349",
+  "notas": "Revisión de seguridad: los links ya no se abren solos, se rechazan ejecutables al recibir y el actualizador es más estricto."
 }

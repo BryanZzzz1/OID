@@ -1,6 +1,7 @@
-// La app del móvil llama aquí tras leer el marcador: entrega un sobre cifrado (link, texto o archivo pequeño) a esa sesión. El texto o link en claro se mantiene solo por compatibilidad con apps antiguas.
+// La app del móvil llama aquí tras leer el marcador: entrega un sobre cifrado (link, texto o archivo pequeño) a esa sesión. Solo se aceptan sobres cifrados.
 const { put } = require("./_store");
-const { MAX_TEXTO, MAX_ARCHIVO, MAX_SOBRE } = require("./_limites");
+const { MAX_ARCHIVO, MAX_SOBRE } = require("./_limites");
+const { limitar, fallo } = require("./_limite");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -18,30 +19,12 @@ module.exports = async (req, res) => {
     if (!pubOk || !ivOk || !ct || !b64.test(e.pub) || !b64.test(e.iv)) return res.status(400).json({ error: "Sobre cifrado no válido" });
     if (ct.length > MAX_SOBRE) return res.status(413).json({ error: `Es muy grande (máximo ${(MAX_ARCHIVO / 1e6).toFixed(1)} MB)` });
     try {
+      if (!(await limitar(req, res, "snd", 30, 60))) return;
       if (!(await put(code, "e:" + JSON.stringify({ p: e.pub, i: e.iv, c: ct })))) return res.status(404).json({ error: "Esa pantalla ya no está esperando" });
       return res.json({ ok: true });
-    } catch (err) { return res.status(500).json({ error: err.message }); }
+    } catch (err) { return fallo(res, err); }
   }
 
-  // Texto: se entrega tal cual (hasta MAX_TEXTO caracteres). La pantalla lo muestra, nunca lo abre.
-  const texto = req.body && typeof req.body.text === "string" ? req.body.text : "";
-  if (texto) {
-    if (texto.trim() === "") return res.status(400).json({ error: "El texto está vacío" });
-    if ([...texto].length > MAX_TEXTO) return res.status(413).json({ error: `El texto es muy largo (máximo ${MAX_TEXTO} caracteres)` });
-    try {
-      if (!(await put(code, "t:" + texto))) return res.status(404).json({ error: "Esa pantalla ya no está esperando" });
-      return res.json({ ok: true });
-    } catch (e) { return res.status(500).json({ error: e.message }); }
-  }
-
-  let url = String((req.body && req.body.url) || "").trim();
-  if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = "https://" + url;
-  let u;
-  try { u = new URL(url); } catch { return res.status(400).json({ error: "Link no válido" }); }
-  if (!["http:", "https:"].includes(u.protocol)) return res.status(400).json({ error: "Solo http o https" });
-
-  try {
-    if (!(await put(code, "u:" + u.href))) return res.status(404).json({ error: "Esa pantalla ya no está esperando" });
-    res.json({ ok: true });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  // Texto o link en claro: ya no se aceptan (el servidor no debe ver contenido). Las apps antiguas deben actualizarse.
+  return res.status(400).json({ error: "Esta versión de la app envía sin cifrar. Actualiza la app OID." });
 };

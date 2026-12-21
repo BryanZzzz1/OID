@@ -1,6 +1,7 @@
 // La web pide aquí una sesión: un código de 25 bits (va en el marcador) y un token privado (solo lo tiene esa pantalla).
 const crypto = require("crypto");
 const { crear } = require("./_store");
+const { limitar, fallo } = require("./_limite");
 
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -12,11 +13,12 @@ module.exports = async (req, res) => {
     if (raw.length !== 65 || raw[0] !== 4 || raw.toString("base64") !== pub) return res.status(400).json({ error: "Clave no válida" });
   }
   try {
+    if (!(await limitar(req, res, "ses", 30, 60))) return;
     for (let i = 0; i < 10; i++) {
       const code = crypto.randomInt(0, 2 ** 25);
       const token = crypto.randomBytes(16).toString("hex");
       if (await crear(code, token, pub)) return res.json({ code, token });
     }
     res.status(503).json({ error: "Intenta de nuevo" });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { fallo(res, e); }
 };

@@ -134,6 +134,7 @@
   @keyframes llenar{to{width:100%}}
   #r-msg{margin:.3rem 0 0;font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g1)}
   #r-btn{margin-top:1.1rem}
+  #r-no{margin:1.1rem 0 0 .6rem;background:transparent;color:var(--blanco);border:1px solid var(--linea)}
 
   @media (prefers-reduced-motion:reduce){
     .avance{animation:none}
@@ -185,12 +186,10 @@
   <div class="check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1>Link<br>recibido</h1>
   <p class="destino" id="r-host"></p>
-  <p class="enlace"><a id="r-link"></a></p>
-  <div class="carretera" role="progressbar" aria-label="Abriendo el link" aria-valuemin="0" aria-valuemax="100">
-    <div class="asfalto"><div class="avance"></div></div>
-  </div>
-  <p id="r-msg">Abriendo…</p>
-  <a id="r-btn" class="boton">Abrir ahora</a>
+  <p class="enlace"><span id="r-link"></span></p>
+  <p id="r-msg">Revisa la dirección antes de abrirla. Si no esperabas este link, ciérralo.</p>
+  <a id="r-btn" class="boton" rel="noopener noreferrer">Abrir enlace</a>
+  <button id="r-no" class="boton secundario" type="button">Descartar</button>
 </section>
 
 
@@ -280,7 +279,6 @@
     estilo = otros[Math.floor(Math.random() * otros.length)];   // distinto del anterior, para que se note el cambio
   }
   var VIDA = 110000;   // el servidor guarda 120 s: el marcador se renueva antes
-  var ESPERA = 2600;   // ms de barra de carga antes de abrir el link (debe coincidir con --duracion)
 
   function barra(id, on) { $(id).hidden = !on; }       // franjas de carga dentro de una ventana
   function estado(txt, clase) {
@@ -321,12 +319,10 @@
     clearInterval(timer);
     var host = "";
     try { host = new URL(url).hostname; } catch (e) {}
-    $("r-host").textContent = host ? "Abriendo " + host : "";
-    $("r-link").href = url; $("r-link").textContent = url;
-    $("r-btn").href = url;
-    var reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    $("r-host").textContent = host ? "Destino: " + host : "";
+    $("r-link").textContent = url;
+    $("r-btn").href = url;          // nunca se abre solo: lo decide quien está frente a la pantalla
     document.body.classList.add("recibido");
-    setTimeout(function () { location.href = url; }, reducido ? 1200 : ESPERA);
   }
 
   // ---------- Texto recibido (modal) ----------
@@ -340,6 +336,7 @@
     $("texto").classList.add("abierto");
     $("texto-copiar").focus();
   }
+  $("r-no").onclick = function () { document.body.classList.remove("recibido"); $("r-link").textContent = ""; $("r-btn").removeAttribute("href"); reanudar(); };
   function reanudar() {             // esa sesión ya se entregó: pide un marcador nuevo y vuelve a escuchar
     procesando = false; code = undefined;
     clearInterval(timer);
@@ -494,8 +491,7 @@
             if (r.meta && r.meta.k === "big") return recibirGrande(r);
             try { entrega(r); } catch (e) { estado("No se pudo mostrar lo recibido", "err"); setTimeout(reanudar, 2500); }
           }, function () { confirmar(); estado("No se pudo descifrar lo recibido", "err"); setTimeout(reanudar, 2500); });
-        } else if (d.text) mostrarTexto(d.text);        // compatibilidad con apps antiguas: llegan sin cifrar
-        else if (d.url) recibido(d.url);
+        }
       })
       .catch(function (e) { if (e === 1) return; fallos++; estado("Sin conexión, reintentando…", "err"); });
   }

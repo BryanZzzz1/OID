@@ -92,6 +92,19 @@ class MainActivity : AppCompatActivity() {
         val destino = destinoArchivo; destinoArchivo = null
         if (uri != null) { if (destino != null) destino(uri) else fijarArchivo(uri) }
     }
+    private val TIPOS_PELIGROSOS = Regex("(?i)application/(vnd\\.android\\.package-archive|x-msdownload|x-msdos-program|x-sh|x-shellscript|x-executable|x-dosexec|java-archive|x-apple-diskimage|x-msi|vnd\\.microsoft\\.portable-executable)")
+    private val TOPE_GRANDE = 52_000_000L
+    /** Tipos que la app acepta abrir con otra app (por extensión): documentos y texto; fotos solo para verlas. El resto se guarda y no se abre desde aquí. */
+    private fun tipoPorExtension(nombre: String): String? = when (nombre.substringAfterLast('.', "").lowercase()) {
+        "pdf" -> "application/pdf"
+        "doc" -> "application/msword"
+        "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        "xls" -> "application/vnd.ms-excel"
+        "xlsx" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "txt" -> "text/plain"; "csv" -> "text/csv"
+        "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"; "webp" -> "image/webp"; "gif" -> "image/gif"
+        else -> null
+    }
     private val EJECUTABLES = Regex("\\.(apk|apks|xapk|aab|exe|msi|msix|dmg|pkg|deb|rpm|jar|bat|cmd|com|scr|ps1|vbs|sh|dll|lnk|reg|appimage)$", RegexOption.IGNORE_CASE)
 
     /** Nombre, tamaño, tipo y fecha de un archivo elegido con el selector de Android. */
@@ -498,6 +511,8 @@ class MainActivity : AppCompatActivity() {
         @Suppress("DEPRECATION")
         val compartido: Uri? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra(Intent.EXTRA_STREAM)
         if (compartido != null) {
+            // Solo archivos que otra app comparte de verdad (content://). Nunca file:// ni los del propio proveedor de esta app.
+            if (compartido.scheme != "content" || compartido.authority == "$packageName.fileprovider") return
             fijarArchivo(compartido)
             irA(Pestana.ESCANEAR, avisar = false)
             return
@@ -647,7 +662,14 @@ class MainActivity : AppCompatActivity() {
         }
         if (k != "file" && k != "big") { p.aviso("Llegó algo que esta versión no entiende. Actualiza la app.", true); return p.ocupado(false) }
         val nombre = nombreSeguro(meta.optString("n", "archivo"))
-        val tipo = meta.optString("t", "application/octet-stream")
+        val tipoDeclarado = meta.optString("t", "application/octet-stream")
+        if (EJECUTABLES.containsMatchIn(nombre.trimEnd('.', ' ')) || TIPOS_PELIGROSOS.matches(tipoDeclarado)) {
+            p.aviso("Llegó un programa o archivo ejecutable ($nombre). Por seguridad la app no lo guarda ni lo abre.", true)
+            alTerminar()   // se borra del servidor igualmente
+            return p.ocupado(false)
+        }
+        if (k == "big" && meta.optLong("s") !in 1..TOPE_GRANDE) { p.aviso("El archivo declara un tamaño no válido. No se descargó.", true); return p.ocupado(false) }
+        val tipo = tipoPorExtension(nombre) ?: "application/octet-stream"   // el tipo lo decide esta app por la extensión, no el remitente
         val tam = if (k == "big") meta.optLong("s") else datos.size.toLong()
         runOnUiThread {
             p.resultado.text = "$nombre\n$tipo · ${formatoTam(tam)}" + (if (k == "big" && meta.optInt("z") == 1) "\nViaja comprimido y se descomprime al guardarlo" else "")
@@ -670,10 +692,11 @@ class MainActivity : AppCompatActivity() {
                                     val rt = http("GET", "/api/trozo?id=${meta.getString("g")}&i=$i", espera = 60000)
                                     if (rt.codigo != 200) throw java.io.IOException(mensajeDe(rt))
                                     val j = JSONObject(rt.cuerpo); Pair(j.getString("iv"), j.getString("ct"))
-                                }, out) { i, n -> p.aviso("Descargando ${i + 1} de $n…") }
+                                }, meta.getLong("s"), out) { i, n -> p.aviso("Descargando ${i + 1} de $n…") }
                         }
                     }
                     val esperado = meta.optString("h")
+                    if (k == "big" && escritos != meta.getLong("s")) { salida.borrar(); p.aviso("El archivo llegó incompleto. No se guardó.", true); return@execute p.ocupado(false) }
                     if (esperado.isNotEmpty() && esperado != sha) { salida.borrar(); p.aviso("El archivo llegó dañado (la huella no coincide). No se guardó.", true); return@execute p.ocupado(false) }
                     runCatching {
                         if (k == "big") http("POST", "/api/trozo", """{"id":"${meta.getString("g")}","n":${meta.getInt("c")},"ack":true}""".toByteArray())
@@ -681,8 +704,8 @@ class MainActivity : AppCompatActivity() {
                     }
                     p.aviso("Guardado en ${salida.donde}: $nombre (${formatoTam(escritos)}). Huella SHA-256 verificada.")
                     val uri = salida.uri
-                    p.boton(if (uri != null) "Abrir" else "Listo") {
-                        if (uri == null) p.cerrar() else try {
+                    p.boton(if (uri != null && tipo != "application/octet-stream") "Abrir" else "Listo") {
+                        if (uri == null || tipo == "application/octet-stream") p.cerrar() else try {
                             startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
                         } catch (e: Exception) { p.aviso("No hay una app para abrir este tipo de archivo. Búscalo en Descargas/OID.", true) }
                     }
@@ -718,6 +741,8 @@ class MainActivity : AppCompatActivity() {
         web.layoutParams = web.layoutParams.apply { width = lado; height = lado }
         web.settings.javaScriptEnabled = true      // solo ejecuta el dibujo local (oid.js); no carga nada de la red
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false
+        web.settings.blockNetworkLoads = true
+        web.webViewClient = object : android.webkit.WebViewClient() { override fun shouldOverrideUrlLoading(v: android.webkit.WebView?, r: android.webkit.WebResourceRequest?) = true }   // no navega a ningún sitio
         web.setBackgroundColor(Color.WHITE)
         web.isVerticalScrollBarEnabled = false; web.isHorizontalScrollBarEnabled = false
         web.overScrollMode = View.OVER_SCROLL_NEVER
@@ -1034,7 +1059,9 @@ class MainActivity : AppCompatActivity() {
                         codigoVista.text = Cifrado.formatoCodigo(codigo); codigoVista.visibility = View.VISIBLE
                         accion.visibility = View.VISIBLE; accion.text = "Copiar código"
                         p.accion = {
-                            (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OID", codigo))
+                            val clip = android.content.ClipData.newPlainText("OID", codigo)
+                            clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }   // Android 13+: no muestra el código en la vista previa
+                            (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(clip)
                             accion.text = "¡Copiado!"
                         }
                     }
@@ -1403,8 +1430,7 @@ class MainActivity : AppCompatActivity() {
                     sas = s.sas
                     cuerpo = """{"code":$codigo,"enc":{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}"}}""".toByteArray()
                 } else {
-                    if (tipoEnvio == "file") return@Thread estado("Esa pantalla es de una versión antigua que no cifra. Recarga la web e inténtalo de nuevo.", Tipo.ERROR)
-                    cuerpo = JSONObject().put("code", codigo).put(if (tipoEnvio == "url") "url" else "text", meta.getString("v")).toString().toByteArray()
+                    return@Thread estado("Esa pantalla es de una versión antigua que no cifra. Recarga la web e inténtalo de nuevo.", Tipo.ERROR)
                 }
                 estado("Subiendo ${formatoTam(cuerpo.size.toLong())}…", Tipo.INFO, cargando = true)
                 val r = http("POST", "/api/send", cuerpo, espera = 60000)

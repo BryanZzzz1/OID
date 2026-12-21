@@ -1,6 +1,6 @@
 # OID — avance del proyecto
 
-Estado a **21 de diciembre de 2026**. App **0.25**, web en <https://oid-marker.vercel.app>, repositorio `BryanZzzz1/OID` (rama de trabajo `android`, `master` es la que despliega Vercel).
+Estado a **21 de diciembre de 2026**. App **0.26**, web en <https://oid-marker.vercel.app>, repositorio `BryanZzzz1/OID` (rama de trabajo `android`, `master` es la que despliega Vercel).
 
 > Pensado para decidir cómo reutilizar OID como función dentro de otros proyectos. La parte de integración está al final.
 
@@ -25,9 +25,9 @@ Un sistema para pasar **texto, links y documentos** entre dispositivos sin cuent
 - **Cifrado**: ECDH P-256 + HKDF-SHA256 + AES-256-GCM con verificación de 4 dígitos (marcador); PBKDF2 (200 000 iteraciones) + AES-256-GCM con código de 10 caracteres (ofertas). Verificado de forma cruzada web ↔ Kotlin en las dos direcciones.
 - **Archivos**: hasta 10 MB, compresión deflate si conviene, trozos cifrados de 2 MB (hasta 40), sin programas (APK, EXE…). En Ofrecer solo texto, links y PDF/Word/Excel.
 - **App Android** (Kotlin, CameraX, OpenCV): pestañas Escanear, Código, Ofrecer, Recibir y Ajustes; escáner a pantalla completa; 20 temas; actualizador integrado (GitHub Releases + `version.json`).
-- **Móvil a móvil** (versiones 0.19–0.25): Ofrecer y Recibir como páginas completas; marcador propio dibujado con `oid.js` en un WebView; flujo inverso (el que recibe escanea el marcador del que envía) sin cambios en el servidor.
+- **Móvil a móvil** (versiones 0.19–0.25; la 0.26 es de seguridad): Ofrecer y Recibir como páginas completas; marcador propio dibujado con `oid.js` en un WebView; flujo inverso (el que recibe escanea el marcador del que envía) sin cambios en el servidor.
 
-Historial reciente de la app: 0.19 móvil a móvil · 0.20 Ofrecer con ventana propia · 0.21 Ofrecer como página, flujo inverso con marcador · 0.22 marcador grande y fijo, menos texto · 0.23 escáner a pantalla completa · 0.24 Recibir más claro · 0.25 Recibir como página.
+Historial reciente de la app: 0.19 móvil a móvil · 0.20 Ofrecer con ventana propia · 0.21 Ofrecer como página, flujo inverso con marcador · 0.22 marcador grande y fijo, menos texto · 0.23 escáner a pantalla completa · 0.24 Recibir más claro · 0.25 Recibir como página. · 0.26 revisión de seguridad
 
 ## 3. Qué está probado y qué no
 
@@ -49,9 +49,9 @@ Historial reciente de la app: 0.19 móvil a móvil · 0.20 Ofrecer con ventana p
 ## 4. Pendiente
 
 **Seguridad**
-- Limitar intentos en `/api/send` (se pueden probar códigos de 25 bits).
-- En el flujo web, pedir confirmación antes de abrir un link recibido (hoy se abre tras una barra de carga).
-- En el flujo inverso, quien recibe escanea y quien envía confirma con la verificación de 4 dígitos; un tercero que vea el marcador podría pedir recibir antes, por eso la confirmación es obligatoria. Conviene limitar también `/api/clave`.
+- Hecho en la 0.26 tras la revisión de seguridad: límites por IP (incluido `/api/send` y `/api/clave`), links que ya no se abren solos, fin del envío sin cifrar, ejecutables rechazados al recibir, tope a la descompresión, actualizador estricto y cabeceras (CSP). Queda por probar en un móvil real y en Chrome con la CSP (vista previa de PDF).
+- En el flujo inverso, quien recibe escanea y quien envía confirma con la verificación de 4 dígitos; un tercero que vea el marcador podría pedir recibir antes, por eso la confirmación es obligatoria.
+- Sin R8 ni verificación de dependencias de Gradle (riesgo aceptado: no se pudo probar en un dispositivo).
 - El CRC no es una firma: cualquiera puede dibujar un marcador válido.
 
 **Producto**

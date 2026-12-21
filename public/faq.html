@@ -154,9 +154,9 @@
         <details>
     <summary><span class="q">¿Puedo enviar texto, no solo links?</span></summary>
     <div class="resp">
-      <p>Sí. En la app pega o escribe lo que quieras en el mismo campo: si es un link, la pantalla lo abre; si es texto, <b>lo muestra en una ventana</b> con un botón para copiarlo.</p>
+      <p>Sí. En la app pega o escribe lo que quieras en el mismo campo: si es un link, la pantalla <b>te lo enseña con su dirección y un botón Abrir</b> (nunca se abre solo); si es texto, <b>lo muestra en una ventana</b> con un botón para copiarlo.</p>
       <ul>
-        <li>El texto <b>nunca se abre ni se ejecuta</b>: solo se muestra.</li>
+        <li>El texto <b>nunca se abre ni se ejecuta</b>: solo se muestra. Los links tampoco se abren solos: la pantalla muestra el destino y tú decides si pulsas <b>Abrir</b> o <b>Descartar</b>. Así nadie que haya visto tu marcador puede mandarte a una web sin que tú lo apruebes.</li>
         <li>Máximo <b>2.000 caracteres</b>. Admite saltos de línea, acentos y emojis.</li>
         <li>Como los links, espera como máximo 2 minutos y se borra al entregarse.</li>
         <li>Con el botón <b>+</b> de la app eliges si es link o texto. <b>Texto</b> abre una ventana flotante con contador de caracteres, cómoda para escribir o pegar. Si escribes directamente en el campo, la app decide sola: sin espacios y con forma de dirección (<code>algo.com</code>, <code>https://…</code>) es un link; el resto, texto.</li>
@@ -172,7 +172,7 @@
         <li>Hasta 3 MB viaja en un solo bloque; lo más grande se comprime (si conviene) y se parte en trozos cifrados de 2 MB. Imágenes, vídeos, ZIP, APK y PDF ya vienen comprimidos, así que ahí no se ahorra; en texto, CSV, JSON o documentos sin comprimir el envío puede ser mucho menor.</li>
         <li><b>Las imágenes se convierten a WebP</b> si no caben: se reducen y comprimen hasta ajustarse, aunque la foto original pese decenas de MB. Al convertir se pierden los metadatos de la foto (incluida la ubicación).</li>
         <li>La pantalla enseña el nombre, el tipo, el tamaño, la fecha y la huella SHA-256, y comprueba que el archivo llegó íntegro (más detalle en «¿Cómo se ve lo que llega a la pantalla?»).</li>
-        <li><b>Nunca se abre nada solo</b>: solo se descarga si pulsas Descargar. Los tipos que pueden ejecutar código (EXE, APK, BAT, HTML…) llevan un aviso.</li>
+        <li><b>Nunca se abre nada solo</b>: solo se descarga si pulsas Descargar. Al <b>recibir</b>, la app <b>rechaza los programas</b> (APK, EXE, instaladores, scripts) aunque el remitente los haya mandado, y solo ofrece «Abrir» para PDF, Word, Excel, texto e imágenes; el tipo lo decide la app por la extensión, no quien envía. En la web, los tipos que pueden ejecutar código llevan un aviso.</li>
       </ul>
     </div>
   </details>
@@ -184,7 +184,21 @@
         <li>Un cambio de un solo bit en el mensaje se detecta y se rechaza.</li>
         <li>Tras enviar, la app y la pantalla muestran un <b>código de verificación de 4 cifras</b>. Si coincide, nadie se interpuso.</li>
         <li><b>Límite honesto:</b> el marcador solo lleva 25 bits, así que no puede garantizar por sí solo que la clave de la pantalla es la correcta. Un servidor malicioso podría sustituirla; el código de verificación lo delata si lo comparas.</li>
-        <li>Si la pantalla es de una versión antigua que no cifra, la app lo avisa y solo permite enviar texto o links.</li>
+        <li>Ya <b>no existe el envío sin cifrar</b>: si la pantalla es de una versión antigua que no cifra, la app no envía nada y te pide recargar la web; y el servidor rechaza cualquier envío sin cifrar.</li>
+      </ul>
+    </div>
+  </details>
+        <details>
+    <summary><span class="q">¿Qué protecciones y qué límites tiene?</span></summary>
+    <div class="resp">
+      <p>Revisamos la web, el servidor y la app con la metodología de auditoría de seguridad de Cloudflare. Lo que se corrigió y lo que sigue siendo un límite:</p>
+      <ul>
+        <li><b>Límite de peticiones:</b> el servidor limita cuántas veces por minuto y cuántos megabytes por hora puede usar una misma conexión. Si ves «Demasiadas peticiones», espera un minuto.</li>
+        <li><b>Archivos comprimidos con trampa:</b> la app y la web cortan la descompresión si el archivo se expande más de lo que declaró quien lo envía (máximo 52 MB), para que nadie te llene el móvil.</li>
+        <li><b>Actualizaciones de la app:</b> solo se descargan de los lanzamientos oficiales en GitHub y solo se instalan si la huella SHA-256 coincide; además Android exige que esté firmada con la misma clave.</li>
+        <li><b>Cabeceras de la web:</b> la web no se puede incrustar en otra página y solo carga sus propios recursos.</li>
+        <li><b>Otras apps:</b> la app ignora archivos compartidos que no sean de verdad de otra app, y el código de 10 caracteres se copia marcado como sensible.</li>
+        <li><b>Límites que siguen existiendo:</b> el marcador lleva 25 bits, así que quien lo vea durante sus 2 minutos podría intentar mandarte algo (por eso nada se abre solo y debes comparar el código de verificación). El servidor, que es un tercero, podría sustituir la clave de la pantalla; solo lo detecta el código de verificación de 4 cifras si lo comparas.</li>
       </ul>
     </div>
   </details>
@@ -258,7 +272,7 @@
         <details>
     <summary><span class="q">¿Qué hace OID en esta web?</span></summary>
     <div class="resp">
-      <p>Cada pantalla muestra un marcador con un código de sesión de 25 bits. La app lo lee y envía el link a esa sesión; la pantalla lo recibe y lo abre. No hay cuentas: el link espera como máximo 2 minutos y se borra al entregarse.</p>
+      <p>Cada pantalla muestra un marcador con un código de sesión de 25 bits. La app lo lee y envía el link a esa sesión; la pantalla lo recibe y te lo muestra. No hay cuentas: el link espera como máximo 2 minutos y se borra al entregarse.</p>
     </div>
   </details>
         <details>

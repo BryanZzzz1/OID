@@ -26,6 +26,8 @@ if (process.env.LOCAL_MOCK === "1") {
   exports.ofrecer = async (id, v) => { if (vivo(ofertas, id)) return false; ofertas.set(id, { v, exp: exp() }); return true; };
   exports.ver = async (id) => { const o = vivo(ofertas, id); return o ? o.v : null; };
   exports.borrar = async (id) => { ofertas.delete(id); return true; };
+  const cuentas = new Map();   // limitador: contador con caducidad
+  exports.contar = async (k, ventana, peso) => { let c = vivo(cuentas, k); if (!c) { c = { v: 0, exp: Date.now() + ventana * 1000 }; cuentas.set(k, c); } c.v += peso; return c.v; };
   return;
 }
 
@@ -72,6 +74,13 @@ exports.take = async (code) => {
 exports.ofrecer = async (id, v) => (await cmd(["SET", `o:${id}`, v, "NX", "EX", TTL])) === "OK";
 exports.ver = async (id) => (await call(`/get/o:${id}`)) || null;
 exports.borrar = async (id) => { await call(`/del/o:${id}`); return true; };
+
+// Limitador: suma "peso" a un contador que caduca a los "ventana" segundos y devuelve el total.
+exports.contar = async (k, ventana, peso) => {
+  const n = await cmd(["INCRBY", `r:${k}`, peso]);
+  if (n === peso) await cmd(["EXPIRE", `r:${k}`, ventana]);
+  return n;
+};
 
 // Trozos cifrados de archivos grandes (ids de 128 bits al azar: no se pueden adivinar; el contenido va cifrado de extremo a extremo)
 exports.trozoPut = async (id, i, v) => (await cmd(["SET", `g:${id}:${i}`, v, "NX", "EX", TTL_TROZO])) === "OK";

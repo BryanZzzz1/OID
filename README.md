@@ -58,7 +58,7 @@ La interfaz sigue una línea de **diseño gráfico en negro**, inspirada en el e
 
 - **Bloques de bordes duros** con dos esquinas cortadas, en lugar de tarjetas redondeadas.
 - **Tipografía pesada en mayúsculas** para los títulos, y **microtexto técnico** en monoespaciada para etiquetas, contadores y estados (`EN ESCUCHA`, `SESIÓN 120 S`, `REV. 02`).
-- **Rayas de advertencia** en movimiento: son la barra de carga mientras se abre el link.
+- **Rayas de advertencia** como motivo gráfico (la barra de carga de antes ya no existe: los links ya no se abren solos).
 - **Fondo vivo:** rejilla que se desplaza despacio, ruido fino y una barra de escaneo que baja por la pantalla. Se detiene si el sistema pide "reducir movimiento".
 - **Botones de bloque blanco** con una esquina cortada.
 - **Código de barras decorativo** y numeración (`01`, `02`, `03`) en los pasos y en las preguntas.
@@ -172,7 +172,7 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 - El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
 - La lectura con la cámara de un móvil real se probó en una versión anterior de la app. Las pantallas nuevas (Ofrecer, Recibir, escáner a pantalla completa, marcador propio), el cifrado móvil a móvil en un teléfono real y el actualizador no se han ejecutado en un dispositivo desde aquí (no hay emulador). El cifrado y las llamadas al servidor sí se probaron en el PC. Detalle en [`docs/AVANCE.md`](docs/AVANCE.md).
 
-**APK ya compilado:** versión 0.25 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
+**APK ya compilado:** versión 0.26 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
 
 ```bash
 cd android
@@ -271,11 +271,17 @@ Estas cifras salen de **imágenes simuladas**, no de cámaras reales.
 - **El CRC no es una firma.** Detecta errores de lectura, pero cualquiera puede dibujar un marcador válido para cualquier código.
 - Un historial de eventos no es inmutable por sí mismo: depende de las reglas de acceso del servidor, y sin red el evento no se guarda.
 
-**Pendiente de seguridad:**
+**Seguridad (revisión de diciembre de 2026):** se revisó la web, la API y la app con la metodología de auditoría de Cloudflare (`security-audit-skill`). Corregido en la 0.26:
 
-- Limitar intentos en `/api/send` (hoy se pueden probar códigos de 25 bits).
-- Pedir confirmación en la pantalla antes de abrir el link (hoy se abre solo tras una barra de carga de 2,6 s).
-- Revisar la caducidad y el tamaño máximo de los links.
+- La web **ya no abre sola** los links recibidos: muestra el destino y hay que pulsar *Abrir*.
+- **Límites por IP** en todas las rutas de escritura (peticiones por minuto y megabytes por hora) y errores genéricos en vez de detalles internos.
+- **Se eliminó el envío sin cifrar**: el servidor solo acepta sobres cifrados (las apps anteriores a la 0.26 deben actualizarse).
+- La app **rechaza ejecutables al recibir**, decide el tipo al abrir por la extensión y solo ofrece *Abrir* para PDF, Office, texto e imágenes.
+- **Tope a la descompresión** (app y web) contra archivos que se expanden de más.
+- El actualizador exige SHA-256, solo descarga de los lanzamientos oficiales de GitHub y limita el tamaño.
+- Cabeceras de seguridad (CSP, `nosniff`, sin incrustación) en `vercel.json`; la app ignora `file://` en *Compartir*, marca el código copiado como sensible y el WebView del marcador no navega ni usa la red.
+
+Límites que se mantienen: el código de sesión es de 25 bits (por eso nada se abre solo y hay verificación de 4 cifras), el servidor puede sustituir la clave de la pantalla (solo lo detecta esa verificación), y la app no está ofuscada (sin R8). Sin probar en un teléfono real ni en Chrome con la CSP (la vista previa de PDF e imágenes depende de ello).
 
 ## Estructura
 

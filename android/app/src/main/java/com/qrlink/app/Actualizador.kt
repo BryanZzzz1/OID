@@ -37,7 +37,7 @@ object Actualizador {
             con.readTimeout = 8000
             con.useCaches = false
             if (con.responseCode != 200) throw IllegalStateException("El servidor respondió ${con.responseCode}")
-            val j = JSONObject(con.inputStream.bufferedReader().readText())
+            val j = JSONObject(con.inputStream.use { it.readNBytes(64 * 1024) }.toString(Charsets.UTF_8))   // version.json es diminuto: tope de 64 KB
             val v = Version(
                 j.getLong("versionCode"),
                 j.optString("versionName", "?"),
@@ -45,12 +45,16 @@ object Actualizador {
                 j.optString("sha256", "").lowercase(),
                 j.optString("notas", "")
             )
-            if (!v.url.startsWith("https://")) throw IllegalStateException("La descarga no es https")
+            if (!v.url.startsWith(ORIGEN_APK)) throw IllegalStateException("La descarga no viene de los lanzamientos oficiales")
+            if (!Regex("^[0-9a-f]{64}$").matches(v.sha256)) throw IllegalStateException("La versión publicada no trae huella SHA-256")
             return if (v.codigo > instalada(ctx).first) v else null
         } finally {
             con.disconnect()
         }
     }
+
+    private const val ORIGEN_APK = "https://github.com/BryanZzzz1/OID/releases/download/"   // solo los lanzamientos oficiales
+    private const val TOPE_APK = 150L * 1024 * 1024
 
     private fun carpeta(ctx: Context) = File(ctx.cacheDir, "updates").apply { mkdirs() }
 
@@ -80,16 +84,15 @@ object Actualizador {
                         salida.write(buf, 0, n)
                         hash.update(buf, 0, n)
                         leido += n
+                        if (leido > TOPE_APK) { destino.delete(); throw IllegalStateException("La descarga es más grande de lo esperado") }
                         val p = if (total > 0) (leido * 100 / total).toInt() else -1
                         if (p != ultimo) { ultimo = p; progreso(p) }
                     }
                 }
             }
             if (total > 0 && leido != total) { destino.delete(); throw IllegalStateException("La descarga quedó incompleta") }
-            if (v.sha256.isNotEmpty()) {
-                val real = hash.digest().joinToString("") { "%02x".format(it) }
-                if (real != v.sha256) { destino.delete(); throw IllegalStateException("El archivo descargado no coincide con el publicado") }
-            }
+            val real = hash.digest().joinToString("") { "%02x".format(it) }
+            if (real != v.sha256) { destino.delete(); throw IllegalStateException("El archivo descargado no coincide con el publicado") }
             return destino
         } finally {
             con.disconnect()

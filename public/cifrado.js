@@ -56,4 +56,45 @@ async function oidDescifrar(claves, codigo, sobre) {
   return { meta: JSON.parse(new TextDecoder().decode(pt.subarray(4, 4 + n))), datos: pt.subarray(4 + n), sas: d.sas };
 }
 
-if (typeof module !== "undefined") module.exports = { oidNuevaClave: oidNuevaClave, oidDescifrar: oidDescifrar, oidB64: oidB64, oidDeB64: oidDeB64, oidUne: oidUne, oidDerivar: oidDerivar, OID_TXT: OID_TXT };
+// ---------- Web -> móvil: código largo ----------
+//  El código (10 caracteres de un alfabeto de 32, 50 bits) es la contraseña de ese envío.
+//  PBKDF2-HMAC-SHA256(código, sal "OID-oferta", 200000 vueltas, 48 bytes): los 16 primeros son el identificador que ve el servidor
+//  (32 hex); los 32 siguientes, la clave AES-256-GCM. IV de 12 bytes, datos adicionales = "OID-oferta".
+//  El servidor nunca recibe el código ni la clave; las 200000 vueltas encarecen adivinarlo a partir del identificador.
+var OID_ALFABETO = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+function oidCodigoLargo() {
+  var r = crypto.getRandomValues(new Uint8Array(10)), c = "";
+  for (var i = 0; i < 10; i++) c += OID_ALFABETO.charAt(r[i] & 31);
+  return c;
+}
+function oidNormalizaCodigo(t) { return String(t || "").toUpperCase().replace(/[\s-]/g, ""); }
+function oidCodigoValido(c) { return /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{10}$/.test(c); }
+function oidFormatoCodigo(c) { return c.slice(0, 5) + "-" + c.slice(5); }
+async function oidDerivaOferta(codigo) {
+  var base = await crypto.subtle.importKey("raw", OID_TXT.encode(codigo), "PBKDF2", false, ["deriveBits"]);
+  var bits = new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: OID_TXT.encode("OID-oferta"), iterations: 200000 }, base, 384));
+  var id = ""; for (var i = 0; i < 16; i++) id += ("0" + bits[i].toString(16)).slice(-2);
+  var llave = await crypto.subtle.importKey("raw", bits.subarray(16, 48), "AES-GCM", false, ["encrypt", "decrypt"]);
+  return { id: id, llave: llave };
+}
+// plano = oidEmpaqueta(meta, datos). Devuelve { id, iv, ct } listo para POST /api/oferta.
+async function oidCifrarOferta(codigo, plano) {
+  var d = await oidDerivaOferta(codigo), iv = crypto.getRandomValues(new Uint8Array(12));
+  var ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: OID_TXT.encode("OID-oferta"), tagLength: 128 }, d.llave, plano));
+  return { id: d.id, iv: oidB64(iv), ct: oidB64(ct) };
+}
+function oidEmpaqueta(meta, datos) {
+  var m = OID_TXT.encode(JSON.stringify(meta)), cab = new Uint8Array(4);
+  new DataView(cab.buffer).setUint32(0, m.length);
+  return oidUne(cab, m, datos || new Uint8Array(0));
+}
+async function oidDescifrarOferta(codigo, sobre) {
+  var d = await oidDerivaOferta(codigo);
+  var pt = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: oidDeB64(sobre.iv), additionalData: OID_TXT.encode("OID-oferta"), tagLength: 128 }, d.llave, oidDeB64(sobre.ct)));
+  var n = new DataView(pt.buffer, pt.byteOffset, pt.byteLength).getUint32(0);
+  if (n > pt.length - 4) throw new Error("formato");
+  return { meta: JSON.parse(new TextDecoder().decode(pt.subarray(4, 4 + n))), datos: pt.subarray(4 + n) };
+}
+
+if (typeof module !== "undefined") module.exports = { oidCodigoLargo: oidCodigoLargo, oidNormalizaCodigo: oidNormalizaCodigo, oidCodigoValido: oidCodigoValido, oidDerivaOferta: oidDerivaOferta, oidCifrarOferta: oidCifrarOferta, oidEmpaqueta: oidEmpaqueta, oidDescifrarOferta: oidDescifrarOferta, oidNuevaClave: oidNuevaClave, oidDescifrar: oidDescifrar, oidB64: oidB64, oidDeB64: oidDeB64, oidUne: oidUne, oidDerivar: oidDerivar, OID_TXT: OID_TXT };
+

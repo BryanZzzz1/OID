@@ -226,6 +226,7 @@ class MainActivity : AppCompatActivity() {
         navEscanear.setOnClickListener { irA(Pestana.ESCANEAR) }
         navCodigo.setOnClickListener { irA(Pestana.CODIGO) }
         navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
+        findViewById<View>(R.id.navRecibir).setOnClickListener { dialogoRecibir() }
         findViewById<View>(R.id.btnFaq).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SERVIDOR/faq.html")))
         }
@@ -500,6 +501,87 @@ class MainActivity : AppCompatActivity() {
             d.dismiss()
         }
         d.show()
+    }
+
+    /** Web -> móvil: se escribe el código largo que enseña la web; la app descarga el sobre, lo descifra y lo muestra o lo guarda en Descargas. */
+    private fun dialogoRecibir() {
+        val d = Dialog(this)
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_recibir)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            setDimAmount(0.8f)
+        }
+        val capa = d.findViewById<TextInputLayout>(R.id.recibirLayout)
+        val campo = d.findViewById<TextInputEditText>(R.id.recibirCodigo)
+        val carga = d.findViewById<View>(R.id.recibirCarga)
+        val resultado = d.findViewById<TextView>(R.id.recibirResultado)
+        val msg = d.findViewById<TextView>(R.id.recibirMsg)
+        val ir = d.findViewById<MaterialButton>(R.id.recibirIr)
+        d.findViewById<View>(R.id.recibirCerrar).setOnClickListener { d.dismiss() }
+        ir.setOnClickListener {
+            val codigo = Cifrado.normalizarCodigo(campo.text.toString())
+            if (codigo == null) { capa.error = "Son 10 letras y números (sin O, I, 0 ni 1)"; return@setOnClickListener }
+            capa.error = null; resultado.visibility = View.GONE; msg.visibility = View.GONE
+            ir.isEnabled = false; carga.visibility = View.VISIBLE
+            fun fin(t: String, error: Boolean) = runOnUiThread {
+                carga.visibility = View.INVISIBLE; ir.isEnabled = true
+                msg.text = t; msg.setTextColor(ContextCompat.getColor(this, if (error) R.color.error else R.color.suave)); msg.visibility = View.VISIBLE
+            }
+            hilo.execute {
+                try {
+                    runOnUiThread { msg.text = "Derivando la clave…"; msg.visibility = View.VISIBLE }
+                    val of = Cifrado.derivarOferta(codigo)
+                    runOnUiThread { msg.text = "Descargando…" }
+                    val r = http("GET", "/api/oferta?id=${of.id}", espera = 60000)
+                    if (r.codigo == 404) return@execute fin("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.", true)
+                    if (r.codigo != 200) return@execute fin(mensajeDe(r), true)
+                    val o = JSONObject(r.cuerpo)
+                    runOnUiThread { msg.text = "Descifrando…" }
+                    val rec = try { Cifrado.descifrarOferta(of, o.getString("iv"), o.getString("ct")) }
+                    catch (e: Exception) { return@execute fin("No se pudo descifrar: el código no corresponde o el envío fue alterado.", true) }
+                    val meta = JSONObject(String(rec.meta))
+                    if (meta.optString("k") == "text") {
+                        val t = meta.getString("v")
+                        runOnUiThread { resultado.text = t; resultado.visibility = View.VISIBLE }
+                        http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray())
+                        return@execute fin("Texto recibido (${t.codePointCount(0, t.length)} caracteres). Mantén pulsado para copiar.", false)
+                    }
+                    val nombre = nombreSeguro(meta.optString("n", "archivo"))
+                    val esperado = meta.optString("h")
+                    if (esperado.isNotEmpty() && esperado != sha256(rec.datos)) return@execute fin("El archivo llegó dañado (la huella no coincide). No se guardó.", true)
+                    val donde = guardarEnDescargas(nombre, meta.optString("t", "application/octet-stream"), rec.datos)
+                    http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray())     // ya está en el móvil: se borra del servidor
+                    fin("Guardado en $donde: $nombre (${formatoTam(rec.datos.size.toLong())}). Huella SHA-256 verificada.", false)
+                } catch (e: Exception) { fin("Error: ${e.message}", true) }
+            }
+        }
+        d.show()
+    }
+
+    /** Solo el nombre (sin rutas ni caracteres raros), para que el archivo no pueda escribirse fuera de Descargas. */
+    private fun nombreSeguro(n: String): String {
+        val limpio = n.substringAfterLast('/').substringAfterLast('\\').filter { it.code >= 32 && it !in "<>:\"|?*" }.trim().trimStart('.')
+        return limpio.take(120).ifEmpty { "archivo" }
+    }
+
+    /** Descargas/OID con MediaStore (Android 10+). En versiones anteriores, la carpeta propia de la app. Devuelve dónde quedó. */
+    private fun guardarEnDescargas(nombre: String, tipo: String, datos: ByteArray): String {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val v = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nombre)
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, tipo)
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/OID")
+            }
+            val u = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, v) ?: throw java.io.IOException("No se pudo crear el archivo")
+            contentResolver.openOutputStream(u)?.use { it.write(datos) } ?: throw java.io.IOException("No se pudo escribir")
+            return "Descargas/OID"
+        }
+        val dir = File(getExternalFilesDir(null), "recibidos").apply { mkdirs() }
+        File(dir, nombre).writeBytes(datos)
+        return "Android/data/$packageName/files/recibidos"
     }
 
     private fun pedirArchivo(tipos: Array<String>) { tipoPedido = tipos; elegirArchivo.launch(tipos) }

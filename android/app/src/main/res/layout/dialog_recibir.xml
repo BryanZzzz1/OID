@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialogo"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <TextView
+        style="@style/Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="0dp"
+        android:text="Recibir desde la web" />
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/recibirCarga"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:indeterminate="true"
+        android:visibility="invisible"
+        app:indicatorColor="@color/texto"
+        app:trackColor="@color/linea"
+        app:trackCornerRadius="0dp" />
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/recibirLayout"
+        style="@style/Campo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Código de 10 caracteres">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/recibirCodigo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:inputType="textCapCharacters|textNoSuggestions|textVisiblePassword"
+            android:maxLength="11"
+            android:singleLine="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <TextView
+        android:id="@+id/recibirResultado"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_dialogo"
+        android:maxLines="8"
+        android:padding="12dp"
+        android:scrollbars="vertical"
+        android:textColor="@color/texto"
+        android:textIsSelectable="true"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/recibirMsg"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:fontFamily="monospace"
+        android:textColor="@color/suave"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/recibirCerrar"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:text="Cerrar"
+            android:textColor="@color/texto"
+            app:cornerRadius="0dp"
+            app:strokeColor="@color/linea" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/recibirIr"
+            style="@style/BotonOid"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:text="Recibir" />
+    </LinearLayout>
+</LinearLayout>

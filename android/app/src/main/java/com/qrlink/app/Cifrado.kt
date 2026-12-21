@@ -14,7 +14,9 @@ import java.util.Base64
 import javax.crypto.Cipher
 import javax.crypto.KeyAgreement
 import javax.crypto.Mac
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
@@ -75,5 +77,37 @@ object Cifrado {
         }
         val e = Base64.getEncoder()
         return Sobre(e.encodeToString(pubApp), e.encodeToString(iv), e.encodeToString(cifra.doFinal(plano)), sas)
+    }
+
+    // ---------- Web -> móvil (código largo). Debe coincidir con public/cifrado.js ----------
+    const val ALFABETO = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+
+    /** Quita espacios y guiones y pasa a mayúsculas. Devuelve null si no es un código válido (10 caracteres del alfabeto). */
+    fun normalizarCodigo(t: String): String? {
+        val c = t.uppercase().filter { !it.isWhitespace() && it != '-' }
+        return if (c.length == 10 && c.all { it in ALFABETO }) c else null
+    }
+
+    class Oferta(val id: String, val llave: ByteArray)
+
+    /** PBKDF2-HMAC-SHA256(código, "OID-oferta", 200000, 48 bytes): 16 de identificador (hex) + 32 de clave AES. */
+    fun derivarOferta(codigo: String): Oferta {
+        val b = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(codigo.toCharArray(), "OID-oferta".toByteArray(), 200000, 384)).encoded
+        return Oferta(b.copyOfRange(0, 16).joinToString("") { "%02x".format(it) }, b.copyOfRange(16, 48))
+    }
+
+    class Recibido(val meta: ByteArray, val datos: ByteArray)
+
+    /** Descifra un sobre de la web. Lanza excepción si el código no es el correcto o el sobre fue manipulado. */
+    fun descifrarOferta(oferta: Oferta, ivB64: String, ctB64: String): Recibido {
+        val d = Base64.getDecoder()
+        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.DECRYPT_MODE, SecretKeySpec(oferta.llave, "AES"), GCMParameterSpec(128, d.decode(ivB64)))
+            updateAAD("OID-oferta".toByteArray())
+        }
+        val pt = cifra.doFinal(d.decode(ctB64))
+        val n = ((pt[0].toInt() and 0xFF) shl 24) or ((pt[1].toInt() and 0xFF) shl 16) or ((pt[2].toInt() and 0xFF) shl 8) or (pt[3].toInt() and 0xFF)
+        require(n >= 0 && n <= pt.size - 4) { "formato" }
+        return Recibido(pt.copyOfRange(4, 4 + n), pt.copyOfRange(4 + n, pt.size))
     }
 }

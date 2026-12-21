@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versionName": "0.10",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.10/OID-release.apk",
-  "sha256": "9cbfcd8400aacdc77cbb50d4be12520221b543d50d7c33934b64c25aeb6703d4",
-  "notas": "Ventana flotante para escribir texto, avisos de progreso al enviar y mejoras en la recepción de archivos."
+  "versionCode": 11,
+  "versionName": "0.11",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.11/OID-release.apk",
+  "sha256": "1806fb86c1674f85f42151180251f905649f43fa15e954246e45f89f75725c77",
+  "notas": "Nueva pestaña Recibir: descarga en el móvil lo que envías desde la web con un código."
 }

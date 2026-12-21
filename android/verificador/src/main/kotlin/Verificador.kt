@@ -13,6 +13,17 @@ fun main(args: Array<String>) {
         println("cifrado OK, verificación ${s.sas}")
         return
     }
+    // Modo "oferta <código> <sobre.json {id,iv,ct}> <salida.bin>": descifra como la app lo que dejó la web
+    if (args.firstOrNull() == "oferta") {
+        val j = File(args[2]).readText()
+        fun campo(k: String) = Regex("\"$k\":\"([^\"]+)\"").find(j)!!.groupValues[1]
+        val o = Cifrado.derivarOferta(Cifrado.normalizarCodigo(args[1])!!)
+        println("id ${o.id} (web: ${campo("id")}) coincide=${o.id == campo("id")}")
+        val r = Cifrado.descifrarOferta(o, campo("iv"), campo("ct"))
+        File(args[3]).writeBytes(r.datos)
+        println("meta=" + String(r.meta) + " datos=${r.datos.size}")
+        return
+    }
     nu.pattern.OpenCV.loadLocally()
     val salida = StringBuilder()
     File(args[0]).listFiles { f -> f.extension == "png" }!!.sortedBy { it.name }.forEach { f ->

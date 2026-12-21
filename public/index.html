@@ -78,6 +78,16 @@
   @media (prefers-reduced-motion:reduce){ .modal.abierto{animation:none} }
 
   .modal .bloque{overflow:auto}
+  .modal .carga{height:12px;flex:none;background:repeating-linear-gradient(-45deg,var(--blanco) 0 8px,#000 8px 16px);animation:cinta 1.1s linear infinite}
+  .modal .carga[hidden]{display:none}
+  @media (prefers-reduced-motion:reduce){ .modal .carga{animation:none} }
+  #of-texto{width:100%;min-height:7rem;resize:vertical;padding:.9rem 1rem;background:#000;border:1px solid var(--linea);color:var(--blanco);font:1rem/1.5 inherit;font-family:inherit}
+  #of-texto:focus{outline:2px solid var(--blanco);outline-offset:2px}
+  #of-chip{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .9rem;border:1px solid var(--linea);font-size:.9rem;overflow-wrap:anywhere}
+  #of-chip[hidden],#of-paso2[hidden],#of-paso1[hidden]{display:none}
+  #of-codigo{margin:0;padding:1rem;text-align:center;background:#000;border:1px solid var(--blanco);font-family:var(--mono);font-weight:700;font-size:clamp(1.7rem,7vw,2.5rem);letter-spacing:.14em;user-select:text}
+  #of-msg{margin:0;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1);line-height:1.5}
+  #of-error{margin:0;color:#ffb3b3;font-size:.9rem}
   #arch-vista{display:grid;place-items:center;min-height:7rem;max-height:34vh;background:#000;border:1px solid var(--linea);overflow:hidden}
   #arch-vista img{display:block;max-width:100%;max-height:34vh;object-fit:contain}
   #arch-vista .ext{font-family:var(--titulo);font-size:2.4rem;letter-spacing:.04em;padding:1.2rem 1.6rem;border:2px solid var(--blanco);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
@@ -125,14 +135,10 @@
     .check svg{animation:none;stroke-dashoffset:0}
     body.recibido #recibido{animation:none}
   }
-  #carga{position:fixed;left:0;right:0;top:0;height:12px;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s;background:repeating-linear-gradient(-45deg,var(--blanco) 0 8px,#000 8px 16px);animation:cinta 1.1s linear infinite}
-  body.ocupado #carga{opacity:1}
-  @media (prefers-reduced-motion:reduce){#carga{animation:none}}
 </style>
 </head>
 <body>
 <div class="fondo" aria-hidden="true"></div>
-<div id="carga" role="progressbar" aria-label="Cargando" aria-hidden="true"></div>
 
 <main>
   <section class="bloque marco">
@@ -154,6 +160,7 @@
     <p class="codigo"><span class="mono">Código</span><b id="num">…</b></p>
     <div class="acciones">
       <div class="estado" id="estado" aria-live="polite"><span id="s">Esperando</span></div>
+      <button class="boton recargar secundario" id="ofrecer" type="button">Enviar al móvil</button>
       <button class="boton recargar" id="recargar" type="button" aria-label="Generar un marcador nuevo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         Nuevo código
@@ -195,6 +202,7 @@
   <div class="bloque">
     <div class="etq"><span>Archivo recibido</span><span>OID</span></div>
     <h2 id="archivo-t">Archivo<br>recibido</h2>
+    <div class="carga" id="arch-carga" hidden></div>
     <div id="arch-vista"></div>
     <p id="arch-aviso" hidden></p>
     <dl id="arch-datos"></dl>
@@ -204,6 +212,34 @@
       <button type="button" class="boton secundario" id="arch-abrir" hidden>Abrir</button>
       <button type="button" class="boton secundario" id="arch-zip" hidden>Empaquetar en ZIP</button>
       <button type="button" class="boton secundario" id="arch-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="oferta" class="modal" role="dialog" aria-modal="true" aria-labelledby="oferta-t">
+  <div class="bloque">
+    <div class="etq"><span>Web a móvil</span><span>OID</span></div>
+    <h2 id="oferta-t">Enviar<br>al móvil</h2>
+    <div class="carga" id="of-carga" hidden></div>
+    <div id="of-paso1">
+      <textarea id="of-texto" maxlength="2000" placeholder="Escribe o pega un texto (máx. 2.000 caracteres)…" aria-label="Texto a enviar"></textarea>
+      <div id="of-chip" hidden><span id="of-chip-n"></span><button type="button" class="boton secundario" id="of-quitar">Quitar</button></div>
+      <input type="file" id="of-archivo" hidden>
+      <div class="meta"><span id="of-limite">Texto o un archivo</span><span>Cifrado en tu navegador</span></div>
+      <p id="of-error" hidden></p>
+      <div class="acciones">
+        <button type="button" class="boton" id="of-generar">Generar código</button>
+        <button type="button" class="boton secundario" id="of-elegir">Elegir archivo</button>
+        <button type="button" class="boton secundario" id="of-cancelar">Cancelar</button>
+      </div>
+    </div>
+    <div id="of-paso2" hidden>
+      <p id="of-codigo"></p>
+      <p id="of-msg"></p>
+      <div class="acciones">
+        <button type="button" class="boton" id="of-copiar">Copiar código</button>
+        <button type="button" class="boton secundario" id="of-cerrar">Cerrar</button>
+      </div>
     </div>
   </div>
 </div>
@@ -223,8 +259,7 @@
   var VIDA = 110000;   // el servidor guarda 120 s: el marcador se renueva antes
   var ESPERA = 2600;   // ms de barra de carga antes de abrir el link (debe coincidir con --duracion)
 
-  var tareas = 0;       // operaciones en curso: la barra de arriba se ve mientras haya alguna
-  function ocupado(delta) { tareas = Math.max(0, tareas + delta); document.body.classList.toggle("ocupado", tareas > 0); }
+  function barra(id, on) { $(id).hidden = !on; }       // franjas de carga dentro de una ventana
   function estado(txt, clase) {
     $("s").textContent = txt;
     $("estado").className = "estado" + (clase ? " " + clase : "");
@@ -241,7 +276,7 @@
   // Cada sesión pide al servidor un código de 25 bits (va dentro del marcador) y un token privado.
   function nueva() {
     if (cargando) return;
-    cargando = true; ocupado(1);
+    cargando = true;
     (oidSoportaCifrado() ? oidNuevaClave(false) : Promise.resolve(null))      // par de claves nuevo por sesión; la privada no sale del navegador
       .then(function (k) {
         claves = k;
@@ -256,7 +291,7 @@
         estado("Esperando");
       })
       .catch(function () { estado("Sin conexión, reintentando…", "err"); })
-      .then(function () { cargando = false; ocupado(-1); });
+      .then(function () { cargando = false; });
   }
 
   function recibido(url) {
@@ -383,13 +418,13 @@
   $("arch-zip").onclick = function () {          // RAR es un formato propietario que no se puede crear desde el navegador; ZIP lo abre cualquier sistema
     var b = this, a = archivoActual;
     if (!a) return;
-    b.disabled = true; b.textContent = "Empaquetando…"; ocupado(1);
+    b.disabled = true; b.textContent = "Empaquetando…"; barra("arch-carga", true);
     oidZip(a.nombre, a.bytes, a.modificado).then(function (z) {
       var u = URL.createObjectURL(new Blob([z], { type: "application/octet-stream" }));
       var l = document.createElement("a"); l.href = u; l.download = a.nombre + ".zip"; document.body.appendChild(l); l.click(); document.body.removeChild(l);
       setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-      b.textContent = "ZIP descargado · " + tam(z.length); b.disabled = false; ocupado(-1);
-    }, function () { b.textContent = "No se pudo empaquetar"; b.disabled = false; ocupado(-1); });
+      b.textContent = "ZIP descargado · " + tam(z.length); b.disabled = false; barra("arch-carga", false);
+    }, function () { b.textContent = "No se pudo empaquetar"; b.disabled = false; barra("arch-carga", false); });
   };
   $("arch-abrir").onclick = function () {
     if (!archivoActual) return;
@@ -427,17 +462,90 @@
         if (fallos) { fallos = 0; estado("Esperando"); }
         if (d.enc) {
           if (procesando) return;               // ya se está descifrando: no repetir
-          procesando = true; clearInterval(timer); ocupado(1); estado("Descifrando…");
-          if (!claves) { ocupado(-1); estado("Este navegador no puede descifrar", "err"); confirmar(); return setTimeout(reanudar, 2500); }
+          procesando = true; clearInterval(timer); estado("Descifrando…");
+          if (!claves) { estado("Este navegador no puede descifrar", "err"); confirmar(); return setTimeout(reanudar, 2500); }
           oidDescifrar(claves, code, d.enc).then(function (r) {
-            ocupado(-1); confirmar();                        // ya está descifrado: el servidor puede borrarlo
+            confirmar();                        // ya está descifrado: el servidor puede borrarlo
             try { entrega(r); } catch (e) { estado("No se pudo mostrar lo recibido", "err"); setTimeout(reanudar, 2500); }
-          }, function () { ocupado(-1); confirmar(); estado("No se pudo descifrar lo recibido", "err"); setTimeout(reanudar, 2500); });
+          }, function () { confirmar(); estado("No se pudo descifrar lo recibido", "err"); setTimeout(reanudar, 2500); });
         } else if (d.text) mostrarTexto(d.text);        // compatibilidad con apps antiguas: llegan sin cifrar
         else if (d.url) recibido(d.url);
       })
       .catch(function (e) { if (e === 1) return; fallos++; estado("Sin conexión, reintentando…", "err"); });
   }
+
+  // ---------- Web -> móvil: el archivo o texto se cifra aquí con un código largo y el móvil lo descarga con ese código ----------
+  var of = { archivo: null, id: null, timer: null, fin: 0, limites: { texto: 2000, archivo: 3000000 } };
+  fetch("/api/limites", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (l) {
+    of.limites = l; $("of-limite").textContent = "Texto o archivo de hasta " + tam(l.archivo);
+    $("of-texto").maxLength = l.texto;
+  }).catch(function () {});
+  function ofError(t) { $("of-error").textContent = t || ""; $("of-error").hidden = !t; }
+  function ofReinicia() {
+    clearInterval(of.timer); of.archivo = null; of.id = null;
+    $("of-texto").value = ""; $("of-archivo").value = ""; $("of-chip").hidden = true; $("of-texto").hidden = false;
+    $("of-paso1").hidden = false; $("of-paso2").hidden = true; ofError(""); barra("of-carga", false);
+    $("of-generar").disabled = false; $("of-copiar").textContent = "Copiar código";
+  }
+  function ofCerrar() {
+    var id = of.id, vivo = !$("of-paso2").hidden;
+    if (id && vivo) fetch("/api/oferta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, ack: true }) }).catch(function () {});   // cerrar cancela: se borra del servidor
+    $("oferta").classList.remove("abierto"); ofReinicia();
+  }
+  $("ofrecer").onclick = function () { ofReinicia(); $("oferta").classList.add("abierto"); $("of-texto").focus(); };
+  $("of-cancelar").onclick = $("of-cerrar").onclick = ofCerrar;
+  $("of-elegir").onclick = function () { $("of-archivo").click(); };
+  $("of-archivo").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    if (f.size > of.limites.archivo) { this.value = ""; return ofError("Es muy grande: máximo " + tam(of.limites.archivo) + " (este tiene " + tam(f.size) + "). Para archivos grandes usa otro servicio."); }
+    ofError(""); of.archivo = f; $("of-chip-n").textContent = f.name + " · " + tam(f.size); $("of-chip").hidden = false; $("of-texto").hidden = true;
+  };
+  $("of-quitar").onclick = function () { of.archivo = null; $("of-archivo").value = ""; $("of-chip").hidden = true; $("of-texto").hidden = false; };
+  function ofEspera() {
+    clearInterval(of.timer);
+    of.timer = setInterval(function () {
+      var resta = Math.max(0, Math.ceil((of.fin - Date.now()) / 1000));
+      if (resta <= 0) { clearInterval(of.timer); $("of-msg").textContent = "El código caducó. Cierra y genera otro."; return; }
+      fetch("/api/oferta?id=" + of.id + "&existe=1", { cache: "no-store" }).then(function (r) {
+        if (r.status === 404 && of.fin - Date.now() > 3000) { clearInterval(of.timer); $("of-msg").textContent = "Entregado: el móvil ya lo descargó. Se borró del servidor."; return; }
+        if (r.ok) $("of-msg").textContent = "En la app abre Recibir y escribe el código. Caduca en " + resta + " s.";
+      }).catch(function () {});
+    }, 2000);
+  }
+  $("of-generar").onclick = async function () {
+    ofError("");
+    var texto = $("of-texto").value.trim();
+    if (!of.archivo && !texto) return ofError("Escribe un texto o elige un archivo.");
+    if (!oidSoportaCifrado()) return ofError("Este navegador no puede cifrar. Abre la web con https en uno actualizado.");
+    this.disabled = true; barra("of-carga", true);
+    try {
+      var meta, datos;
+      if (of.archivo) {
+        datos = new Uint8Array(await of.archivo.arrayBuffer());
+        var h = new Uint8Array(await crypto.subtle.digest("SHA-256", datos)), hex = "";
+        for (var i = 0; i < h.length; i++) hex += ("0" + h[i].toString(16)).slice(-2);
+        meta = { k: "file", n: of.archivo.name, t: of.archivo.type || "application/octet-stream", m: of.archivo.lastModified || 0, h: hex };
+      } else { meta = { k: "text", v: texto }; datos = new Uint8Array(0); }
+      var env = null, codigo = null;
+      for (var intento = 0; intento < 3; intento++) {
+        codigo = oidCodigoLargo();
+        env = await oidCifrarOferta(codigo, oidEmpaqueta(meta, datos));
+        var r = await fetch("/api/oferta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(env) });
+        if (r.status === 409) continue;                       // código ya usado: casi imposible, se prueba otro
+        if (!r.ok) { var e = await r.json().catch(function () { return {}; }); throw new Error(e.error || "No se pudo subir"); }
+        break;
+      }
+      of.id = env.id; of.fin = Date.now() + 118000;
+      $("of-codigo").textContent = oidFormatoCodigo(codigo);
+      $("of-paso1").hidden = true; $("of-paso2").hidden = false; $("of-msg").textContent = "En la app abre Recibir y escribe el código.";
+      ofEspera();
+    } catch (e) { ofError(e && e.message ? e.message : "No se pudo preparar el envío"); this.disabled = false; }
+    barra("of-carga", false);
+  };
+  $("of-copiar").onclick = function () {
+    var b = this, t = $("of-codigo").textContent;
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { b.textContent = "¡Copiado!"; }, function () { b.textContent = "No se pudo copiar"; });
+  };
 
   $("recargar").onclick = function () {
     var b = this;

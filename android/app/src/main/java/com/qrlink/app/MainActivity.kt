@@ -135,9 +135,9 @@ class MainActivity : AppCompatActivity() {
         Triple("Blanco y púrpura", 0xFFC9A0FF.toInt(), R.style.Theme_QRLink_BPurpura), Triple("Blanco y limón", 0xFFD8FF3D.toInt(), R.style.Theme_QRLink_BLimon),
         Triple("Blanco y cian", 0xFF5CEBFF.toInt(), R.style.Theme_QRLink_BCian), Triple("Blanco y naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_BNaranja),
         Triple("Claro", 0xFF0B0B0E.toInt(), R.style.Theme_QRLink_Claro),             // colores invertidos: fondo blanco y letras negras
-        Triple("Claro rosa", 0xFFC2185B.toInt(), R.style.Theme_QRLink_ClaroRosa), Triple("Claro rojo", 0xFFC62828.toInt(), R.style.Theme_QRLink_ClaroRojo),
-        Triple("Claro púrpura", 0xFF6D28D9.toInt(), R.style.Theme_QRLink_ClaroPurpura), Triple("Claro limón", 0xFF5F7A00.toInt(), R.style.Theme_QRLink_ClaroLimon),
-        Triple("Claro cian", 0xFF0E7490.toInt(), R.style.Theme_QRLink_ClaroCian), Triple("Claro naranja", 0xFFC2410C.toInt(), R.style.Theme_QRLink_ClaroNaranja))
+        Triple("Claro rosa", 0xFFFF6FB5.toInt(), R.style.Theme_QRLink_ClaroRosa), Triple("Claro rojo", 0xFFFF7A70.toInt(), R.style.Theme_QRLink_ClaroRojo),
+        Triple("Claro púrpura", 0xFFC9A0FF.toInt(), R.style.Theme_QRLink_ClaroPurpura), Triple("Claro limón", 0xFFD8FF3D.toInt(), R.style.Theme_QRLink_ClaroLimon),
+        Triple("Claro cian", 0xFF5CEBFF.toInt(), R.style.Theme_QRLink_ClaroCian), Triple("Claro naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_ClaroNaranja))
     private fun esDuo(i: Int) = i in 7..12
     private fun esClaro(i: Int) = i >= 13
     /** Muestra de un tema: un color, blanco+color (acento) o blanco+tono oscuro (temas claros). */
@@ -166,7 +166,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dialogoColores() {
-        val d = Dialog(this)
+        val d = dialogoTema()
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val dp = resources.displayMetrics.density
         val raiz = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_dialogo); setPadding((18 * dp).toInt(), (18 * dp).toInt(), (18 * dp).toInt(), (8 * dp).toInt()) }
@@ -194,6 +194,9 @@ class MainActivity : AppCompatActivity() {
         }
         d.show()
     }
+
+    /** Ventana flotante con el mismo tema de color que la pantalla (si no, usaría el tema de diálogo por defecto y los colores no coincidirían). */
+    private fun dialogoTema(): Dialog = Dialog(this, temas[temaGuardado()].third).apply { window?.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND) }
 
     private fun temaGuardado() = getSharedPreferences("oid", Context.MODE_PRIVATE).getInt("tema", 0).coerceIn(0, temas.size - 1)
 
@@ -551,7 +554,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Ventana flotante para escribir el texto con comodidad (contador de 2.000 caracteres). */
     private fun dialogoTexto() {
-        val d = Dialog(this)
+        val d = dialogoTema()
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         d.setContentView(R.layout.dialog_texto)
         d.window?.apply {
@@ -584,7 +587,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Web -> móvil: se escribe el código largo que enseña la web; la app descarga el envío, lo descifra y ofrece guardarlo en Descargas. */
     private fun dialogoRecibir() {
-        val d = Dialog(this)
+        val d = dialogoTema()
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         d.setContentView(R.layout.dialog_recibir)
         d.window?.apply {

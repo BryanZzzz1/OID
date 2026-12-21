@@ -7,13 +7,14 @@
         <item name="oidBorde">#66F4F4F1</item>
         <item name="oidSuave">#A6A6A6</item>
         <item name="oidFranja">?attr/oidAcento</item>
+        <item name="oidRelleno">?attr/oidAcento</item>
         <item name="oidFondoA">#16161A</item>
         <item name="oidFondoB">#050506</item>
         <item name="oidFondoC">#000000</item>
         <item name="oidPanel">#FF0A0A0B</item>
         <item name="oidTinta">#000000</item>
         <item name="oidError">#FF6B6B</item>
-        <item name="colorPrimary">?attr/oidAcento</item>
+        <item name="colorPrimary">?attr/oidRelleno</item>
         <item name="colorOnPrimary">?attr/oidTinta</item>
         <item name="colorPrimaryContainer">?attr/oidAcento</item>
         <item name="colorOnPrimaryContainer">?attr/oidTinta</item>
@@ -61,7 +62,7 @@
     <!-- Botón de bloque blanco, esquinas rectas y texto técnico -->
     <style name="BotonOid" parent="Widget.Material3.Button">
         <item name="cornerRadius">0dp</item>
-        <item name="backgroundTint">?attr/oidAcento</item>
+        <item name="backgroundTint">?attr/oidRelleno</item>
         <item name="android:textColor">?attr/oidTinta</item>
         <item name="android:fontFamily">monospace</item>
         <item name="android:textStyle">bold</item>
@@ -184,50 +185,62 @@
     </style>
 
     <style name="Theme.QRLink.ClaroRosa" parent="Theme.QRLink.Claro">
-        <item name="oidAcento">#C2185B</item>
-        <item name="oidLinea">#42C2185B</item>
-        <item name="oidCampo">#0DC2185B</item>
-        <item name="oidBorde">#66C2185B</item>
-        <item name="oidFranja">#C2185B</item>
+        <!-- Letras negras; el color brillante (el mismo del marcador) va en botones, franjas y líneas -->
+        <item name="oidRelleno">#FF6FB5</item>
+        <item name="oidTinta">#0B0B0E</item>
+        <item name="oidLinea">#99FF6FB5</item>
+        <item name="oidCampo">#26FF6FB5</item>
+        <item name="oidBorde">#CCFF6FB5</item>
+        <item name="oidFranja">#FF6FB5</item>
     </style>
 
     <style name="Theme.QRLink.ClaroRojo" parent="Theme.QRLink.Claro">
-        <item name="oidAcento">#C62828</item>
-        <item name="oidLinea">#42C62828</item>
-        <item name="oidCampo">#0DC62828</item>
-        <item name="oidBorde">#66C62828</item>
-        <item name="oidFranja">#C62828</item>
+        <!-- Letras negras; el color brillante (el mismo del marcador) va en botones, franjas y líneas -->
+        <item name="oidRelleno">#FF7A70</item>
+        <item name="oidTinta">#0B0B0E</item>
+        <item name="oidLinea">#99FF7A70</item>
+        <item name="oidCampo">#26FF7A70</item>
+        <item name="oidBorde">#CCFF7A70</item>
+        <item name="oidFranja">#FF7A70</item>
     </style>
 
     <style name="Theme.QRLink.ClaroPurpura" parent="Theme.QRLink.Claro">
-        <item name="oidAcento">#6D28D9</item>
-        <item name="oidLinea">#426D28D9</item>
-        <item name="oidCampo">#0D6D28D9</item>
-        <item name="oidBorde">#666D28D9</item>
-        <item name="oidFranja">#6D28D9</item>
+        <!-- Letras negras; el color brillante (el mismo del marcador) va en botones, franjas y líneas -->
+        <item name="oidRelleno">#C9A0FF</item>
+        <item name="oidTinta">#0B0B0E</item>
+        <item name="oidLinea">#99C9A0FF</item>
+        <item name="oidCampo">#26C9A0FF</item>
+        <item name="oidBorde">#CCC9A0FF</item>
+        <item name="oidFranja">#C9A0FF</item>
     </style>
 
     <style name="Theme.QRLink.ClaroLimon" parent="Theme.QRLink.Claro">
-        <item name="oidAcento">#5F7A00</item>
-        <item name="oidLinea">#425F7A00</item>
-        <item name="oidCampo">#0D5F7A00</item>
-        <item name="oidBorde">#665F7A00</item>
-        <item name="oidFranja">#5F7A00</item>
+        <!-- Letras negras; el color brillante (el mismo del marcador) va en botones, franjas y líneas -->
+        <item name="oidRelleno">#D8FF3D</item>
+        <item name="oidTinta">#0B0B0E</item>
+        <item name="oidLinea">#99D8FF3D</item>
+        <item name="oidCampo">#26D8FF3D</item>
+        <item name="oidBorde">#CCD8FF3D</item>
+        <item name="oidFranja">#D8FF3D</item>
     </style>
 
     <style name="Theme.QRLink.ClaroCian" parent="Theme.QRLink.Claro">
-        <item name="oidAcento">#0E7490</item>
-        <item name="oidLinea">#420E7490</item>
-        <item name="oidCampo">#0D0E7490</item>
-        <item name="oidBorde">#660E7490</item>
-        <item name="oidFranja">#0E7490</item>
+        <!-- Letras negras; el color brillante (el mismo del marcador) va en botones, franjas y líneas -->
+        <item name="oidRelleno">#5CEBFF</item>
+        <item name="oidTinta">#0B0B0E</item>
+        <item name="oidLinea">#995CEBFF</item>
+        <item name="oidCampo">#265CEBFF</item>
+        <item name="oidBorde">#CC5CEBFF</item>
+        <item name="oidFranja">#5CEBFF</item>
     </style>
 
     <style name="Theme.QRLink.ClaroNaranja" parent="Theme.QRLink.Claro">
-        <item name="oidAcento">#C2410C</item>
-        <item name="oidLinea">#42C2410C</item>
-        <item name="oidCampo">#0DC2410C</item>
-        <item name="oidBorde">#66C2410C</item>
-        <item name="oidFranja">#C2410C</item>
+        <!-- Letras negras; el color brillante (el mismo del marcador) va en botones, franjas y líneas -->
+        <item name="oidRelleno">#FFA94D</item>
+        <item name="oidTinta">#0B0B0E</item>
+        <item name="oidLinea">#99FFA94D</item>
+        <item name="oidCampo">#26FFA94D</item>
+        <item name="oidBorde">#CCFFA94D</item>
+        <item name="oidFranja">#FFA94D</item>
     </style>
 </resources>

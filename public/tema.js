@@ -17,15 +17,16 @@ var OID_TEMAS = [
   { id: "b-cian", nombre: "Blanco y cian", ac: "#F4F4F1", rgb: "255,255,255", sec: "#5CEBFF", secRgb: "92,235,255" },
   { id: "b-naranja", nombre: "Blanco y naranja", ac: "#F4F4F1", rgb: "255,255,255", sec: "#FFA94D", secRgb: "255,169,77" }
   ,
-  // Temas claros: toda la página con los colores invertidos (fondo blanco). "deep" es el tono que se ve; "ac" es su inverso, porque la página se invierte entera.
+  // Temas claros: toda la página con los colores invertidos (fondo blanco, letras negras). En los claros con color, el color brillante (el mismo del marcador)
+  // va en los rellenos (botones, franjas, líneas) y las letras siguen negras: "sec" y "fill" son su inverso porque la página se invierte entera.
   // El marcador no se invierte: mk es el color de su tinta (el mismo de los temas oscuros, ya probado con la detección).
   { id: "claro", nombre: "Claro", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#0B0B0E" },
-  { id: "c-rosa", nombre: "Claro rosa", ac: "#3DE7A4", rgb: "61,231,164", claro: true, deep: "#C2185B", mk: "#FF6FB5", ex: "BF" },
-  { id: "c-rojo", nombre: "Claro rojo", ac: "#39D7D7", rgb: "57,215,215", claro: true, deep: "#C62828", mk: "#FF7A70", ex: "BF" },
-  { id: "c-purpura", nombre: "Claro púrpura", ac: "#92D726", rgb: "146,215,38", claro: true, deep: "#6D28D9", mk: "#C9A0FF", ex: "B" },
-  { id: "c-limon", nombre: "Claro limón", ac: "#A085FF", rgb: "160,133,255", claro: true, deep: "#5F7A00", mk: "#D8FF3D" },
-  { id: "c-cian", nombre: "Claro cian", ac: "#F18B6F", rgb: "241,139,111", claro: true, deep: "#0E7490", mk: "#5CEBFF" },
-  { id: "c-naranja", nombre: "Claro naranja", ac: "#3DBEF3", rgb: "61,190,243", claro: true, deep: "#C2410C", mk: "#FFA94D", ex: "B" }
+  { id: "c-rosa", nombre: "Claro rosa", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#FF6FB5", mk: "#FF6FB5", sec: "#00904A", secRgb: "0,144,74", fill: "#00904A", onFill: "#FFFFFF", ex: "BF" },
+  { id: "c-rojo", nombre: "Claro rojo", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#FF7A70", mk: "#FF7A70", sec: "#00858F", secRgb: "0,133,143", fill: "#00858F", onFill: "#FFFFFF", ex: "BF" },
+  { id: "c-purpura", nombre: "Claro púrpura", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#C9A0FF", mk: "#C9A0FF", sec: "#365F00", secRgb: "54,95,0", fill: "#365F00", onFill: "#FFFFFF", ex: "B" },
+  { id: "c-limon", nombre: "Claro limón", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#D8FF3D", mk: "#D8FF3D", sec: "#2700C2", secRgb: "39,0,194", fill: "#2700C2", onFill: "#FFFFFF" },
+  { id: "c-cian", nombre: "Claro cian", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#5CEBFF", mk: "#5CEBFF", sec: "#A31400", secRgb: "163,20,0", fill: "#A31400", onFill: "#FFFFFF" },
+  { id: "c-naranja", nombre: "Claro naranja", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#FFA94D", mk: "#FFA94D", sec: "#0056B2", secRgb: "0,86,178", fill: "#0056B2", onFill: "#FFFFFF", ex: "B" }
 ];
 // Estilos de marcador permitidos con el tema actual
 function oidEstilosPermitidos(todos) {
@@ -39,6 +40,8 @@ function oidAplicaTema(id) {
   var r = document.documentElement.style;
   r.setProperty("--ac", t.ac); r.setProperty("--ac-rgb", t.rgb);
   r.setProperty("--sec", t.sec || t.ac); r.setProperty("--sec-rgb", t.secRgb || t.rgb);
+  r.setProperty("--fill", t.fill || t.ac); r.setProperty("--on-fill", t.onFill || "#000");
+  if (t.fill) r.setProperty("--g2", "rgba(" + t.rgb + ",.55)"); else r.removeProperty("--g2");     // etiquetas: con relleno de color siguen siendo neutras y legibles
   var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", "#000000");
   if (typeof oidColor === "function") oidColor(t.mk || t.ac, t.sec);
   if (t.claro) document.documentElement.setAttribute("data-claro", "1"); else document.documentElement.removeAttribute("data-claro");
@@ -54,7 +57,7 @@ function oidAplicaTema(id) {
 })();
 
 // Selector de color desplegable: un botón con el tema actual que abre un panel con las paletas agrupadas
-function oidMuestra(t) { return t.claro ? "linear-gradient(135deg,#ffffff 50%," + t.deep + " 50%)" : t.sec ? "linear-gradient(135deg," + t.ac + " 50%," + t.sec + " 50%)" : t.ac; }
+function oidMuestra(t) { return t.claro ? "linear-gradient(135deg,#ffffff 50%," + (t.mk || t.deep) + " 50%)" : t.sec ? "linear-gradient(135deg," + t.ac + " 50%," + t.sec + " 50%)" : t.ac; }
 function oidMontaTemas(contenedor) {
   var GRUPOS = [["Un color", function (t) { return !t.claro && !t.sec; }], ["Blanco y color", function (t) { return !!t.sec; }], ["Claros", function (t) { return !!t.claro; }]];
   var boton = document.createElement("button"), panel = document.createElement("div");

@@ -1,7 +1,7 @@
 /* OID · base visual "Graphic Realism" en negro: bloques de bordes duros con esquina cortada, tipografía pesada,
    microtextos técnicos, rejilla, ruido y rayas de advertencia. Lo usan index.html y faq.html */
 :root{
-  --negro:#000; --panel:#0a0a0b; --ac:#f4f4f1; --ac-rgb:255,255,255; --sec:var(--ac); --sec-rgb:var(--ac-rgb); --blanco:var(--ac); --g1:rgba(var(--ac-rgb),.66); --g2:rgba(var(--sec-rgb),.55); --linea:rgba(var(--sec-rgb),.3);
+  --negro:#000; --panel:#0a0a0b; --ac:#f4f4f1; --ac-rgb:255,255,255; --fill:var(--ac); --on-fill:#000; --sec:var(--ac); --sec-rgb:var(--ac-rgb); --blanco:var(--ac); --g1:rgba(var(--ac-rgb),.66); --g2:rgba(var(--sec-rgb),.55); --linea:rgba(var(--sec-rgb),.3);
   --texto:var(--blanco); --suave:var(--g1); --tinta:#000; --corte:18px;
   --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,Menlo,monospace;
   --titulo:"Arial Black","Archivo Black","Helvetica Neue",Arial,sans-serif;
@@ -42,9 +42,9 @@ body{margin:0;color:var(--texto);background:transparent;font-family:"Helvetica N
 
 /* Botón: bloque blanco con una esquina cortada */
 .boton{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:48px;padding:.8rem 1.4rem;cursor:pointer;border:0;text-decoration:none;
-  font-family:var(--mono);font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#000;background:var(--blanco);
+  font-family:var(--mono);font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--on-fill);background:var(--fill);
   clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);transition:background .15s,transform .15s}
-.boton:hover{background:var(--ac);transform:translate(-1px,-1px)}
+.boton:hover{filter:brightness(1.12);transform:translate(-1px,-1px)}
 .boton:active{transform:none}
 .boton:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 

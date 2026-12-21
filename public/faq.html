@@ -23,7 +23,7 @@
   .tema{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;text-align:left;font-family:var(--mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1);cursor:pointer;
         padding:.8rem .6rem;background:transparent;border:0;border-bottom:1px solid var(--linea);transition:background .15s,color .15s}
   .tema:hover{color:var(--ac);background:rgba(var(--ac-rgb),.06)}
-  .tema.on{color:#000;background:var(--blanco)}
+  .tema.on{color:var(--on-fill);background:var(--fill)}
   .tema .n{font-variant-numeric:tabular-nums;opacity:.7}
 
   /* Cabecera y buscador */
@@ -37,7 +37,7 @@
   .busca input{flex:1;min-width:0;height:48px;border:0;outline:0;background:transparent;color:var(--ac);font-family:var(--mono);font-size:.9rem;letter-spacing:.04em}
   .busca input::placeholder{color:var(--g2)}
   .busca input:focus-visible{outline:0}
-  kbd{font-family:var(--mono);font-size:.72rem;font-weight:700;color:#000;padding:.1rem .5rem;background:var(--blanco)}
+  kbd{font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--on-fill);padding:.1rem .5rem;background:var(--fill)}
   .texto{flex:none;font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g1);background:none;border:0;cursor:pointer;padding:.5rem .2rem}
   .texto:hover{color:var(--ac)}
 
@@ -45,7 +45,7 @@
   .grupo{margin-top:2rem;counter-reset:q}
   .grupo[hidden]{display:none}
   h2{display:flex;align-items:baseline;gap:.8rem;font-family:var(--mono);font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.2em;color:var(--blanco);margin:0 0 .7rem}
-  h2::before{content:"";width:.6rem;height:.6rem;background:var(--blanco);align-self:center}
+  h2::before{content:"";width:.6rem;height:.6rem;background:var(--fill);align-self:center}
   h2 .cuenta{margin-left:auto;font-weight:400;letter-spacing:.12em;color:var(--g2)}
   .lista{--corte:14px}
   details{counter-increment:q;border-top:1px solid var(--linea)}
@@ -66,7 +66,7 @@
   .resp p{margin:.4rem 0} .resp ul{margin:.4rem 0;padding-left:1.1rem} .resp li{margin:.25rem 0}
   .resp b{color:var(--ac)}
   code{font-family:var(--mono);background:rgba(var(--ac-rgb),.12);padding:.05rem .4rem;font-size:.86em}
-  mark{background:var(--blanco);color:#000;padding:0 .12em}
+  mark{background:var(--fill);color:var(--on-fill);padding:0 .12em}
   .vacio{margin:2.2rem 0;text-align:center;font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g1)}
   footer{margin-top:2.4rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--g2)}
 
@@ -208,7 +208,7 @@
   <details>
     <summary><span class="q">¿Puedo cambiar el color?</span></summary>
     <div class="resp">
-      <p>Sí. En la esquina superior derecha de la web hay un botón <b>Color</b> que despliega 20 paletas en tres grupos: <b>Un color</b> (blanco, rosa, rojo, púrpura, limón, cian y naranja), <b>Blanco y color</b> (el blanco como principal y un acento) y <b>Claros</b> (los colores invertidos: fondo blanco y letras negras o del color elegido). En la app está en <b>Ajustes → Color</b>, que abre una ventana con las mismas paletas. Solo cambia el tono: el diseño es el mismo.</p>
+      <p>Sí. En la esquina superior derecha de la web hay un botón <b>Color</b> que despliega 20 paletas en tres grupos: <b>Un color</b> (blanco, rosa, rojo, púrpura, limón, cian y naranja), <b>Blanco y color</b> (el blanco como principal y un acento) y <b>Claros</b> (los colores invertidos: fondo blanco y letras negras; en las de color, el color del marcador va en botones, franjas y líneas). En la app está en <b>Ajustes → Color</b>, que abre una ventana con las mismas paletas. Solo cambia el tono: el diseño es el mismo.</p>
       <ul>
         <li>En la web, el marcador también toma el color elegido. En las paletas con blanco principal el marcador sigue en blanco y el color acentúa líneas, etiquetas y franjas.</li>
         <li>Se probó la lectura de cada color con luz normal, poca luz, reflejos, inclinación y desenfoque. Con rosa y rojo, y con púrpura y naranja, se evitan los estilos del marcador que con poca luz fallaban (Cinta y Sello radial en rosa y rojo; Cinta en púrpura y naranja).</li>

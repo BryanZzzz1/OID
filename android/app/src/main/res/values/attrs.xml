@@ -13,4 +13,5 @@
     <attr name="oidPanel" format="color" />
     <attr name="oidTinta" format="color" />
     <attr name="oidError" format="color" />
+    <attr name="oidRelleno" format="color" />
 </resources>

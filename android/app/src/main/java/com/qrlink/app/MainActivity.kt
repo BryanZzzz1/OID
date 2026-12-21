@@ -206,6 +206,9 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.btnFaq).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SERVIDOR/faq.html")))
         }
+        findViewById<View>(R.id.btnWeb).setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)))
+        }
 
         btnEscanear.setOnClickListener { if (escaneando) detenerCamara() else empezar() }
         btnEnviarCodigo.setOnClickListener { enviarPorCodigo() }

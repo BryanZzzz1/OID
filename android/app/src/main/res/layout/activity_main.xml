@@ -356,18 +356,35 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Cómo funciona la conexión, a dónde se envían los links y qué datos se guardan."
+                    android:text="Cómo funciona la conexión, a dónde se envían los links y qué datos se guardan. Desde aquí también puedes abrir la web de OID."
                     android:textColor="@color/suave"
                     android:textSize="14sp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnFaq"
-                    style="@style/BotonOid"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="Preguntas frecuentes"
-                    android:textSize="15sp" />
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnFaq"
+                        style="@style/BotonOid"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_weight="1"
+                        android:text="Preguntas"
+                        android:textSize="15sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnWeb"
+                        style="@style/BotonOid"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:text="Abrir la web"
+                        android:textSize="15sp" />
+                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

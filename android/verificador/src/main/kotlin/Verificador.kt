@@ -34,6 +34,24 @@ fun main(args: Array<String>) {
         println("sha=$sha bytes=$total")
         return
     }
+    // Modo "sesion": la app como receptora. Un móvil cifra con Cifrado.cifrar (ya probado contra la web) y el receptor descifra
+    if (args.firstOrNull() == "sesion") {
+        val r = Cifrado.nuevoReceptor()
+        val plano = Cifrado.empaquetar("""{"k":"text","v":"hola ñ"}""".toByteArray(), byteArrayOf(1, 2, 3))
+        val s = Cifrado.cifrar(r.pub, 12345678, plano)
+        val d = Cifrado.descifrarSesion(r, 12345678, s.pub, s.iv, s.ct)
+        println("meta=" + String(d.meta) + " datos=" + d.datos.joinToString(",") + " sasEmisor=${s.sas} sasReceptor=${d.sas} coincide=${s.sas == d.sas}")
+        val malo = runCatching { Cifrado.descifrarSesion(r, 12345679, s.pub, s.iv, s.ct) }.isFailure
+        println("código distinto rechazado=$malo")
+        return
+    }
+    // Modo "oferta-cifrar <código> <entrada.bin> <salida.json>": cifra como la app una oferta, para que la web la descifre
+    if (args.firstOrNull() == "oferta-cifrar") {
+        val e = Cifrado.cifrarOferta(args[1], File(args[2]).readBytes())
+        File(args[3]).writeText("""{"id":"${e.id}","iv":"${e.iv}","ct":"${e.ct}"}""")
+        println("oferta cifrada id=${e.id}")
+        return
+    }
     // Modo "oferta <código> <sobre.json {id,iv,ct}> <salida.bin>": descifra como la app lo que dejó la web
     if (args.firstOrNull() == "oferta") {
         val j = File(args[2]).readText()

@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="0dp"
-        android:text="Recibir desde la web" />
+        android:text="Recibir con código" />
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/recibirCarga"
@@ -41,6 +41,15 @@
             android:maxLength="11"
             android:singleLine="true" />
     </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/recibirMarcador"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="O muestra tu marcador para que lo escanee otro móvil"
+        android:textColor="?attr/oidAcento"
+        android:textSize="12sp" />
 
     <TextView
         android:id="@+id/recibirResultado"

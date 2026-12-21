@@ -56,6 +56,46 @@ object Cifrado {
         return byteArrayOf((n ushr 24).toByte(), (n ushr 16).toByte(), (n ushr 8).toByte(), n.toByte()) + meta + datos
     }
 
+    /** HKDF-SHA256 del secreto ECDH: clave AES-256 y código de verificación de 4 dígitos. Igual en los dos extremos (public/cifrado.js oidDerivar). */
+    private fun derivar(secreto: ByteArray, pubWeb: ByteArray, pubApp: ByteArray): Pair<ByteArray, String> {
+        val prk = hmac(ByteArray(32), secreto)                                          // HKDF-extract (sal de 32 ceros)
+        val clave = hmac(prk, "OID-v1".toByteArray() + pubWeb + pubApp + byteArrayOf(1)) // HKDF-expand, 32 bytes
+        val sasB = hmac(prk, "OID-SAS".toByteArray() + pubWeb + pubApp + byteArrayOf(1))
+        val n = ((sasB[0].toLong() and 0xFF) shl 24) or ((sasB[1].toLong() and 0xFF) shl 16) or ((sasB[2].toLong() and 0xFF) shl 8) or (sasB[3].toLong() and 0xFF)
+        return Pair(clave, (n % 10000).toString().padStart(4, '0'))
+    }
+
+    private fun puntoPublico(raw: ByteArray) = KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(
+        ECPoint(BigInteger(1, raw.copyOfRange(1, 33)), BigInteger(1, raw.copyOfRange(33, 65))), curva))
+
+    // ---------- Móvil que muestra el marcador (recibe). Es el papel que hace la pantalla web ----------
+    class Receptor(val priv: java.security.PrivateKey, val pubRaw: ByteArray) { val pub: String get() = Base64.getEncoder().encodeToString(pubRaw) }
+    class RecibidoSesion(val meta: ByteArray, val datos: ByteArray, val sas: String)
+
+    /** Par de claves nuevo para una sesión; la privada no sale del teléfono. */
+    fun nuevoReceptor(): Receptor {
+        val par = KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        val w = (par.public as ECPublicKey).w
+        return Receptor(par.private, byteArrayOf(4) + fijo32(w.affineX) + fijo32(w.affineY))
+    }
+
+    /** Descifra el sobre que mandó otro móvil (o la web) a esta sesión. Lanza excepción si no autentica. */
+    fun descifrarSesion(r: Receptor, codigo: Int, pubAppB64: String, ivB64: String, ctB64: String): RecibidoSesion {
+        val d = Base64.getDecoder()
+        val pubApp = d.decode(pubAppB64)
+        require(pubApp.size == 65 && pubApp[0] == 4.toByte()) { "clave" }
+        val secreto = KeyAgreement.getInstance("ECDH").apply { init(r.priv); doPhase(puntoPublico(pubApp), true) }.generateSecret()
+        val (clave, sas) = derivar(secreto, r.pubRaw, pubApp)
+        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.DECRYPT_MODE, SecretKeySpec(clave, "AES"), GCMParameterSpec(128, d.decode(ivB64)))
+            updateAAD("OID$codigo".toByteArray())
+        }
+        val pt = cifra.doFinal(d.decode(ctB64))
+        val n = ((pt[0].toInt() and 0xFF) shl 24) or ((pt[1].toInt() and 0xFF) shl 16) or ((pt[2].toInt() and 0xFF) shl 8) or (pt[3].toInt() and 0xFF)
+        require(n >= 0 && n <= pt.size - 4) { "formato" }
+        return RecibidoSesion(pt.copyOfRange(4, 4 + n), pt.copyOfRange(4 + n, pt.size), sas)
+    }
+
     fun cifrar(pubWebB64: String, codigo: Int, plano: ByteArray, azar: SecureRandom = SecureRandom()): Sobre {
         val pubWeb = Base64.getDecoder().decode(pubWebB64)
         require(pubWeb.size == 65 && pubWeb[0] == 4.toByte()) { "Clave de la pantalla no válida" }
@@ -65,15 +105,10 @@ object Cifrado {
         val w = (par.public as ECPublicKey).w
         val pubApp = byteArrayOf(4) + fijo32(w.affineX) + fijo32(w.affineY)
 
-        val punto = ECPoint(BigInteger(1, pubWeb.copyOfRange(1, 33)), BigInteger(1, pubWeb.copyOfRange(33, 65)))
-        val par2 = KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(punto, curva))
+        val par2 = puntoPublico(pubWeb)
         val secreto = KeyAgreement.getInstance("ECDH").apply { init(par.private); doPhase(par2, true) }.generateSecret()
 
-        val prk = hmac(ByteArray(32), secreto)                                          // HKDF-extract (sal de 32 ceros)
-        val clave = hmac(prk, "OID-v1".toByteArray() + pubWeb + pubApp + byteArrayOf(1)) // HKDF-expand, 32 bytes
-        val sasB = hmac(prk, "OID-SAS".toByteArray() + pubWeb + pubApp + byteArrayOf(1))
-        val n = ((sasB[0].toLong() and 0xFF) shl 24) or ((sasB[1].toLong() and 0xFF) shl 16) or ((sasB[2].toLong() and 0xFF) shl 8) or (sasB[3].toLong() and 0xFF)
-        val sas = (n % 10000).toString().padStart(4, '0')
+        val (clave, sas) = derivar(secreto, pubWeb, pubApp)
 
         val iv = ByteArray(12).also { azar.nextBytes(it) }
         val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply {
@@ -99,6 +134,29 @@ object Cifrado {
     fun derivarOferta(codigo: String): Oferta {
         val b = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec(codigo.toCharArray(), "OID-oferta".toByteArray(), 200000, 384)).encoded
         return Oferta(b.copyOfRange(0, 16).joinToString("") { "%02x".format(it) }, b.copyOfRange(16, 48))
+    }
+
+    /** Código nuevo de 10 caracteres (50 bits) para ofrecer algo desde el móvil. */
+    fun codigoNuevo(azar: SecureRandom = SecureRandom()): String {
+        val r = ByteArray(10).also { azar.nextBytes(it) }
+        return String(CharArray(10) { ALFABETO[r[it].toInt() and 31] })
+    }
+
+    /** "ABCDE-FGHIJ" */
+    fun formatoCodigo(c: String) = c.take(5) + "-" + c.drop(5)
+
+    class Sobre2(val id: String, val iv: String, val ct: String)
+
+    /** Móvil -> web/móvil: cifra con la clave que sale del código largo (mismo esquema que public/cifrado.js oidCifrarOferta). */
+    fun cifrarOferta(codigo: String, plano: ByteArray, azar: SecureRandom = SecureRandom()): Sobre2 {
+        val of = derivarOferta(codigo)
+        val iv = ByteArray(12).also { azar.nextBytes(it) }
+        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(of.llave, "AES"), GCMParameterSpec(128, iv))
+            updateAAD("OID-oferta".toByteArray())
+        }
+        val e = Base64.getEncoder()
+        return Sobre2(of.id, e.encodeToString(iv), e.encodeToString(cifra.doFinal(plano)))
     }
 
     class Recibido(val meta: ByteArray, val datos: ByteArray)

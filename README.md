@@ -139,6 +139,7 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 - Recibe el link desde **Compartir** de Chrome (y de cualquier app que comparta texto) o con el botón **Pegar**.
 - Pestaña **Escanear**: cámara con visor y línea de escaneo. Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
 - Pestaña **Código**: escribir a mano los números que aparecen bajo el marcador.
+- **Móvil a móvil**: **Ofrecer** cifra lo elegido (link, texto o archivo de hasta 10 MB) con un código de 10 caracteres que se escribe en **Recibir** del otro móvil o de la web; y en **Recibir → Mostrar tu marcador** el móvil dibuja su propio marcador (con `oid.js` dentro de un WebView, los mismos 6 estilos y colores que la web) para que otro móvil lo escanee. Lo recibido se muestra con el código de verificación de 4 dígitos.
 - Pestaña **Ajustes**: actualizaciones de la app y acceso a las preguntas frecuentes. La app siempre usa el servidor de OID (`https://oid-marker.vercel.app`); la dirección va fija y se explica en el FAQ.
 - Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado.
 - **Pantalla completa:** las barras de estado y de navegación de Android son transparentes y dejan ver el fondo de la app.
@@ -285,4 +286,4 @@ dev.js      servidor local
 - Node serverless de Vercel con CommonJS, sin dependencias. Frontend HTML plano, sin build.
 - Almacén: Upstash Redis por REST (`api/_store.js`); con `LOCAL_MOCK=1` usa memoria.
 - Idioma de la interfaz: español.
-- Si cambias el formato del marcador, actualiza a la vez `public/oid.js`, `tools/oid_detector.py` y `android/.../OidDetector.kt`, y vuelve a correr las pruebas.
+- Si cambias el formato del marcador, actualiza a la vez `public/oid.js` (y su copia `android/app/src/main/assets/oid.js`, que la app usa para dibujar su propio marcador), `tools/oid_detector.py` y `android/.../OidDetector.kt`, y vuelve a correr las pruebas.

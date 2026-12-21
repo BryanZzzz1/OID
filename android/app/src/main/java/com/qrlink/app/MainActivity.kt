@@ -308,6 +308,7 @@ class MainActivity : AppCompatActivity() {
         navCodigo.setOnClickListener { irA(Pestana.CODIGO) }
         navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
         findViewById<View>(R.id.navRecibir).setOnClickListener { dialogoRecibir() }
+        findViewById<View>(R.id.navOfrecer).setOnClickListener { dialogoOfrecer() }
         findViewById<View>(R.id.btnFaq).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SERVIDOR/faq.html")))
         }
@@ -361,6 +362,7 @@ class MainActivity : AppCompatActivity() {
             (grupo.getChildAt(0) as ImageView).setColorFilter(if (on) activo else apagado)
             (grupo.getChildAt(1) as TextView).setTextColor(if (on) activo else apagado)
         }
+        findViewById<View>(R.id.navOfrecer).let { r -> val g = r as android.view.ViewGroup; (g.getChildAt(0) as ImageView).setColorFilter(apagado); (g.getChildAt(1) as TextView).setTextColor(apagado) }
         findViewById<View>(R.id.navRecibir).let { r -> val g = r as android.view.ViewGroup; (g.getChildAt(0) as ImageView).setColorFilter(apagado); (g.getChildAt(1) as TextView).setTextColor(apagado) }
         if (avisar) when (p) {
             Pestana.ESCANEAR -> estado("Apunta la cámara al marcador de la otra pantalla.", Tipo.INFO)
@@ -585,7 +587,82 @@ class MainActivity : AppCompatActivity() {
         d.show()
     }
 
-    /** Web -> móvil: se escribe el código largo que enseña la web; la app descarga el envío, lo descifra y ofrece guardarlo en Descargas. */
+    /** Panel de una ventana que recibe: indicador de carga, resultado, mensaje y el botón principal (Recibir -> Descargar -> Abrir). */
+    private inner class Panel(val d: Dialog, val carga: View, val resultado: TextView, val msg: TextView, val ir: MaterialButton) {
+        var accion: (() -> Unit)? = null
+        fun ocupado(si: Boolean) = runOnUiThread { carga.visibility = if (si) View.VISIBLE else View.INVISIBLE; ir.isEnabled = !si }
+        fun aviso(t: String, error: Boolean = false) = runOnUiThread {
+            msg.text = t; msg.setTextColor(if (error) colorAttr(R.attr.oidError) else colorAttr(R.attr.oidSuave)); msg.visibility = View.VISIBLE
+        }
+        fun boton(t: String, a: (() -> Unit)?) = runOnUiThread { ir.text = t; accion = a }
+    }
+
+    /**
+     * Muestra lo recibido (ya descifrado) en el panel: texto, link, o archivo con botón Descargar (guarda en Descargas/OID) y luego Abrir.
+     * [alTerminar] borra el envío del servidor cuando ya está en el móvil (texto: al verlo; archivo: al guardarlo).
+     */
+    private fun mostrarRecibido(p: Panel, metaBytes: ByteArray, datos: ByteArray, alTerminar: () -> Unit) {
+        val meta = JSONObject(String(metaBytes))
+        val k = meta.optString("k")
+        if (k == "text" || k == "url") {
+            val t = meta.getString("v")
+            runOnUiThread { p.resultado.text = t; p.resultado.visibility = View.VISIBLE }
+            alTerminar()
+            if (k == "url" && Regex("^https?://\\S+$", RegexOption.IGNORE_CASE).matches(t)) {
+                p.aviso("Link recibido. Pulsa Abrir para visitarlo.")
+                p.boton("Abrir") { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(t)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+            } else p.aviso("Texto recibido (${t.codePointCount(0, t.length)} caracteres). Mantén pulsado para copiarlo.")
+            return p.ocupado(false)
+        }
+        if (k != "file" && k != "big") { p.aviso("Llegó algo que esta versión no entiende. Actualiza la app.", true); return p.ocupado(false) }
+        val nombre = nombreSeguro(meta.optString("n", "archivo"))
+        val tipo = meta.optString("t", "application/octet-stream")
+        val tam = if (k == "big") meta.optLong("s") else datos.size.toLong()
+        runOnUiThread {
+            p.resultado.text = "$nombre\n$tipo · ${formatoTam(tam)}" + (if (k == "big" && meta.optInt("z") == 1) "\nViaja comprimido y se descomprime al guardarlo" else "")
+            p.resultado.visibility = View.VISIBLE
+        }
+        p.aviso("Listo para descargar. Pulsa Descargar para guardarlo en Descargas/OID.")
+        p.boton("Descargar") {
+            p.ocupado(true)
+            hilo.execute {
+                try {
+                    val salida = salidaDescargas(nombre, tipo)
+                    val (sha, escritos) = salida.flujo.use { out ->
+                        if (k == "file") {
+                            out.write(datos)
+                            Pair(sha256(datos), datos.size.toLong())
+                        } else {
+                            val clave = java.util.Base64.getDecoder().decode(meta.getString("y"))
+                            Grande.recibirFlujo(meta.getInt("c"), meta.getString("g"), clave, meta.optInt("z") == 1,
+                                { i ->
+                                    val rt = http("GET", "/api/trozo?id=${meta.getString("g")}&i=$i", espera = 60000)
+                                    if (rt.codigo != 200) throw java.io.IOException(mensajeDe(rt))
+                                    val j = JSONObject(rt.cuerpo); Pair(j.getString("iv"), j.getString("ct"))
+                                }, out) { i, n -> p.aviso("Descargando ${i + 1} de $n…") }
+                        }
+                    }
+                    val esperado = meta.optString("h")
+                    if (esperado.isNotEmpty() && esperado != sha) { salida.borrar(); p.aviso("El archivo llegó dañado (la huella no coincide). No se guardó.", true); return@execute p.ocupado(false) }
+                    runCatching {
+                        if (k == "big") http("POST", "/api/trozo", """{"id":"${meta.getString("g")}","n":${meta.getInt("c")},"ack":true}""".toByteArray())
+                        alTerminar()   // ya está en el móvil: se borra del servidor
+                    }
+                    p.aviso("Guardado en ${salida.donde}: $nombre (${formatoTam(escritos)}). Huella SHA-256 verificada.")
+                    val uri = salida.uri
+                    p.boton(if (uri != null) "Abrir" else "Listo") {
+                        if (uri == null) p.d.dismiss() else try {
+                            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (e: Exception) { p.aviso("No hay una app para abrir este tipo de archivo. Búscalo en Descargas/OID.", true) }
+                    }
+                    p.ocupado(false)
+                } catch (e: Exception) { p.aviso("No se pudo descargar: ${e.message}", true); p.ocupado(false) }
+            }
+        }
+        p.ocupado(false)
+    }
+
+    /** Recibir: se escribe el código largo que enseña la web u otro móvil; la app descarga el envío, lo descifra y ofrece guardarlo en Descargas. */
     private fun dialogoRecibir() {
         val d = dialogoTema()
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -598,93 +675,29 @@ class MainActivity : AppCompatActivity() {
         }
         val capa = d.findViewById<TextInputLayout>(R.id.recibirLayout)
         val campo = d.findViewById<TextInputEditText>(R.id.recibirCodigo)
-        val carga = d.findViewById<View>(R.id.recibirCarga)
-        val resultado = d.findViewById<TextView>(R.id.recibirResultado)
-        val msg = d.findViewById<TextView>(R.id.recibirMsg)
-        val ir = d.findViewById<MaterialButton>(R.id.recibirIr)
+        val p = Panel(d, d.findViewById(R.id.recibirCarga), d.findViewById(R.id.recibirResultado), d.findViewById(R.id.recibirMsg), d.findViewById(R.id.recibirIr))
         d.findViewById<View>(R.id.recibirCerrar).setOnClickListener { d.dismiss() }
-
-        // Estados del botón principal: Recibir (pide el código) -> Descargar (guarda en Descargas) -> Abrir
-        var accion: (() -> Unit)? = null
-        fun ocupado(si: Boolean) = runOnUiThread { carga.visibility = if (si) View.VISIBLE else View.INVISIBLE; ir.isEnabled = !si }
-        fun aviso(t: String, error: Boolean = false) = runOnUiThread {
-            msg.text = t; msg.setTextColor(if (error) colorAttr(R.attr.oidError) else colorAttr(R.attr.oidSuave)); msg.visibility = View.VISIBLE
-        }
-        fun boton(t: String, a: (() -> Unit)?) = runOnUiThread { ir.text = t; accion = a }
+        d.findViewById<View>(R.id.recibirMarcador).setOnClickListener { d.dismiss(); dialogoMarcador() }
 
         fun preparar(codigo: String) {
-            ocupado(true); resultado.visibility = View.GONE; msg.visibility = View.GONE
+            p.ocupado(true); p.resultado.visibility = View.GONE; p.msg.visibility = View.GONE
             hilo.execute {
                 try {
-                    aviso("Derivando la clave…")
+                    p.aviso("Derivando la clave…")
                     val of = Cifrado.derivarOferta(codigo)
-                    aviso("Buscando el envío…")
+                    p.aviso("Buscando el envío…")
                     val r = http("GET", "/api/oferta?id=${of.id}", espera = 60000)
-                    if (r.codigo == 404) { aviso("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.", true); return@execute ocupado(false) }
-                    if (r.codigo != 200) { aviso(mensajeDe(r), true); return@execute ocupado(false) }
+                    if (r.codigo == 404) { p.aviso("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.", true); return@execute p.ocupado(false) }
+                    if (r.codigo != 200) { p.aviso(mensajeDe(r), true); return@execute p.ocupado(false) }
                     val o = JSONObject(r.cuerpo)
                     val rec = try { Cifrado.descifrarOferta(of, o.getString("iv"), o.getString("ct")) }
-                    catch (e: Exception) { aviso("No se pudo descifrar: el código no corresponde o el envío fue alterado.", true); return@execute ocupado(false) }
-                    val meta = JSONObject(String(rec.meta))
-                    val k = meta.optString("k")
-                    if (k == "text") {
-                        val t = meta.getString("v")
-                        runOnUiThread { resultado.text = t; resultado.visibility = View.VISIBLE }
-                        http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray())
-                        aviso("Texto recibido (${t.codePointCount(0, t.length)} caracteres). Mantén pulsado para copiarlo.")
-                        return@execute ocupado(false)
-                    }
-                    if (k != "file" && k != "big") { aviso("Llegó algo que esta versión no entiende. Actualiza la app.", true); return@execute ocupado(false) }
-                    val nombre = nombreSeguro(meta.optString("n", "archivo"))
-                    val tipo = meta.optString("t", "application/octet-stream")
-                    val tam = if (k == "big") meta.optLong("s") else rec.datos.size.toLong()
-                    runOnUiThread {
-                        resultado.text = "$nombre\n$tipo · ${formatoTam(tam)}" + (if (k == "big" && meta.optInt("z") == 1) "\nViaja comprimido y se descomprime al guardarlo" else "")
-                        resultado.visibility = View.VISIBLE
-                    }
-                    aviso("Listo para descargar. Pulsa Descargar para guardarlo en Descargas/OID.")
-                    boton("Descargar") {
-                        ocupado(true)
-                        hilo.execute {
-                            try {
-                                val salida = salidaDescargas(nombre, tipo)
-                                val (sha, escritos) = salida.flujo.use { out ->
-                                    if (k == "file") {
-                                        out.write(rec.datos)
-                                        Pair(sha256(rec.datos), rec.datos.size.toLong())
-                                    } else {
-                                        val clave = java.util.Base64.getDecoder().decode(meta.getString("y"))
-                                        Grande.recibirFlujo(meta.getInt("c"), meta.getString("g"), clave, meta.optInt("z") == 1,
-                                            { i ->
-                                                val rt = http("GET", "/api/trozo?id=${meta.getString("g")}&i=$i", espera = 60000)
-                                                if (rt.codigo != 200) throw java.io.IOException(mensajeDe(rt))
-                                                val j = JSONObject(rt.cuerpo); Pair(j.getString("iv"), j.getString("ct"))
-                                            }, out) { i, n -> aviso("Descargando ${i + 1} de $n…") }
-                                    }
-                                }
-                                val esperado = meta.optString("h")
-                                if (esperado.isNotEmpty() && esperado != sha) { salida.borrar(); aviso("El archivo llegó dañado (la huella no coincide). No se guardó.", true); return@execute ocupado(false) }
-                                runCatching {
-                                    if (k == "big") http("POST", "/api/trozo", """{"id":"${meta.getString("g")}","n":${meta.getInt("c")},"ack":true}""".toByteArray())
-                                    http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray())   // ya está en el móvil: se borra del servidor
-                                }
-                                aviso("Guardado en ${salida.donde}: $nombre (${formatoTam(escritos)}). Huella SHA-256 verificada.")
-                                val uri = salida.uri
-                                boton(if (uri != null) "Abrir" else "Listo") {
-                                    if (uri == null) d.dismiss() else try {
-                                        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
-                                    } catch (e: Exception) { aviso("No hay una app para abrir este tipo de archivo. Búscalo en Descargas/OID.", true) }
-                                }
-                                ocupado(false)
-                            } catch (e: Exception) { aviso("No se pudo descargar: ${e.message}", true); ocupado(false) }
-                        }
-                    }
-                    ocupado(false)
-                } catch (e: Exception) { aviso("Error: ${e.message}", true); ocupado(false) }
+                    catch (e: Exception) { p.aviso("No se pudo descifrar: el código no corresponde o el envío fue alterado.", true); return@execute p.ocupado(false) }
+                    mostrarRecibido(p, rec.meta, rec.datos) { http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray()) }
+                } catch (e: Exception) { p.aviso("Error: ${e.message}", true); p.ocupado(false) }
             }
         }
-        ir.setOnClickListener {
-            val a = accion
+        p.ir.setOnClickListener {
+            val a = p.accion
             if (a != null) return@setOnClickListener a()
             val codigo = Cifrado.normalizarCodigo(campo.text.toString())
             if (codigo == null) { capa.error = "Son 10 letras y números (sin O, I, 0 ni 1)"; return@setOnClickListener }
@@ -694,8 +707,196 @@ class MainActivity : AppCompatActivity() {
         campo.addTextChangedListener(object : TextWatcher {          // si cambia el código, se vuelve a empezar
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) { if (accion != null) { accion = null; ir.text = "Recibir"; resultado.visibility = View.GONE; msg.visibility = View.GONE } }
+            override fun afterTextChanged(s: Editable?) { if (p.accion != null) { p.accion = null; p.ir.text = "Recibir"; p.resultado.visibility = View.GONE; p.msg.visibility = View.GONE } }
         })
+        d.show()
+    }
+
+    // ---------- Recibir con marcador: este móvil enseña su marcador OID y otro móvil lo escanea (como hace la web) ----------
+
+    /** Estilos del marcador que se excluyen con cada tema porque con poca luz bajaban del 95 % de detección (mismos que en public/tema.js). */
+    private fun estilosExcluidos(i: Int) = when (i) { 1, 2, 14, 15 -> "BF"; 3, 6, 16, 19 -> "B"; else -> "" }
+
+    /** Tono de la tinta del marcador con el tema elegido (los temas claros no invierten el marcador: sigue siendo tinta clara sobre silueta oscura). */
+    private fun tintaMarcador(i: Int): String = when {
+        i == 0 || esDuo(i) || i == 13 -> "#F4F4F1"
+        else -> String.format("#%06X", temas[i].second and 0xFFFFFF)
+    }
+
+    private val oidJs: String by lazy { assets.open("oid.js").bufferedReader().use { it.readText() } }
+
+    private fun paginaMarcador(codigo: Int, estilo: String, tinta: String, gris: String): String =
+        "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body{margin:0;height:100%;background:#fff}#q{width:88vw;height:88vw;margin:6vw}</style></head>" +
+        "<body><div id=\"q\"></div><script>$oidJs</script><script>oidColor(\"$tinta\",\"$gris\");document.getElementById(\"q\").innerHTML=generarOidSvg($codigo,\"$estilo\");</script></body></html>"
+
+    private fun dialogoMarcador() {
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_marcador)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setDimAmount(0.85f)
+            addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            attributes = attributes.apply { screenBrightness = 1f }      // la cámara del otro móvil lee mejor una pantalla brillante
+        }
+        val web = d.findViewById<android.webkit.WebView>(R.id.marcadorWeb)
+        val lado = minOf((resources.displayMetrics.widthPixels * 0.92 - 36 * resources.displayMetrics.density).toInt(), (320 * resources.displayMetrics.density).toInt())
+        web.layoutParams = web.layoutParams.apply { width = lado; height = lado }
+        web.settings.javaScriptEnabled = true      // solo ejecuta el dibujo local (oid.js); no carga nada de la red
+        web.settings.allowFileAccess = false; web.settings.allowContentAccess = false
+        web.setBackgroundColor(Color.WHITE)
+        val numero = d.findViewById<TextView>(R.id.marcadorNumero)
+        val p = Panel(d, d.findViewById(R.id.marcadorCarga), d.findViewById(R.id.marcadorResultado), d.findViewById(R.id.marcadorMsg), d.findViewById(R.id.marcadorIr))
+        d.findViewById<View>(R.id.marcadorCerrar).setOnClickListener { d.dismiss() }
+        p.ir.setOnClickListener { p.accion?.invoke() }
+        p.ir.visibility = View.GONE
+
+        val tema = temaGuardado()
+        val tinta = tintaMarcador(tema)
+        val gris = if (esDuo(tema)) String.format("#%06X", temas[tema].second and 0xFFFFFF) else "#8A8A8A"
+        var vivo = true
+        var estilo = "A"
+        d.setOnDismissListener { vivo = false; runCatching { web.destroy() } }
+
+        Thread {
+            var receptor: Cifrado.Receptor? = null
+            var codigo = -1; var token = ""; var nacio = 0L; var fallos = 0
+            fun nueva(): Boolean {
+                val r = Cifrado.nuevoReceptor()
+                val rs = try { http("POST", "/api/session", """{"pub":"${r.pub}"}""".toByteArray()) } catch (e: Exception) { null }
+                if (rs == null || rs.codigo != 200) { p.aviso("Sin conexión, reintentando…", true); return false }
+                val j = JSONObject(rs.cuerpo)
+                receptor = r; codigo = j.getInt("code"); token = j.getString("token"); nacio = System.currentTimeMillis(); fallos = 0
+                val permitidos = "ABCDEF".filter { estilosExcluidos(tema).indexOf(it) < 0 }.filter { it.toString() != estilo }
+                estilo = permitidos.random().toString()
+                val html = paginaMarcador(codigo, estilo, tinta, gris)
+                runOnUiThread {
+                    if (vivo) { web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null); numero.text = codigo.toString().reversed().chunked(3).joinToString(" ").reversed() }
+                }
+                p.aviso("Esperando. En el otro móvil abre la app y escanea este marcador (o escribe el número).")
+                return true
+            }
+            while (vivo) {
+                try {
+                    if (receptor == null || System.currentTimeMillis() - nacio > 110_000) { if (!nueva()) { Thread.sleep(3000); continue } }
+                    val rp = http("GET", "/api/poll?code=$codigo&token=$token")
+                    if (rp.codigo == 410) { receptor = null; continue }
+                    if (rp.codigo != 200) throw java.io.IOException("poll")
+                    if (fallos > 0) { fallos = 0; p.aviso("Esperando. En el otro móvil abre la app y escanea este marcador (o escribe el número).") }
+                    val j = JSONObject(rp.cuerpo)
+                    if (j.optBoolean("subiendo")) { nacio = System.currentTimeMillis(); p.aviso("Recibiendo un archivo grande…") }
+                    val enc = j.optJSONObject("enc")
+                    if (enc != null) {
+                        vivo = false
+                        p.aviso("Descifrando…")
+                        val rec = try { Cifrado.descifrarSesion(receptor!!, codigo, enc.getString("pub"), enc.getString("iv"), enc.getString("ct")) }
+                        catch (e: Exception) {
+                            runCatching { http("GET", "/api/poll?code=$codigo&token=$token&ack=1") }
+                            p.aviso("No se pudo descifrar lo recibido.", true); break
+                        }
+                        runCatching { http("GET", "/api/poll?code=$codigo&token=$token&ack=1") }      // ya está descifrado: el servidor puede borrarlo
+                        runOnUiThread {
+                            p.ir.visibility = View.VISIBLE; web.visibility = View.GONE
+                            numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f     // debe verse igual en el móvil que envió
+                        }
+                        mostrarRecibido(p, rec.meta, rec.datos) {}
+                        break
+                    }
+                    Thread.sleep(2600)
+                } catch (e: Exception) {
+                    if (!vivo) break
+                    fallos++; p.aviso("Sin conexión, reintentando…", true)
+                    Thread.sleep(2600)
+                }
+            }
+        }.start()
+        d.show()
+    }
+
+    /** Móvil -> otro móvil o PC: cifra lo elegido con un código de 10 caracteres, lo deja en el servidor 2 minutos y enseña el código. */
+    private fun dialogoOfrecer() {
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_ofrecer)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setDimAmount(0.8f)
+        }
+        val que = d.findViewById<TextView>(R.id.ofrecerQue)
+        val codigoVista = d.findViewById<TextView>(R.id.ofrecerCodigo)
+        val carga = d.findViewById<View>(R.id.ofrecerCarga)
+        val msg = d.findViewById<TextView>(R.id.ofrecerMsg)
+        val ir = d.findViewById<MaterialButton>(R.id.ofrecerIr)
+        val elegido = archivo
+        val contenido = linkInput.text.toString().trim()
+        var idOferta: String? = null
+        var vivo = false
+        var accion: (() -> Unit)? = null
+        fun ocupado(si: Boolean) = runOnUiThread { carga.visibility = if (si) View.VISIBLE else View.INVISIBLE; ir.isEnabled = !si }
+        fun aviso(t: String, error: Boolean = false) = runOnUiThread {
+            msg.text = t; msg.setTextColor(if (error) colorAttr(R.attr.oidError) else colorAttr(R.attr.oidSuave)); msg.visibility = View.VISIBLE
+        }
+        que.text = when {
+            elegido != null -> "Se enviará el archivo ${elegido.nombre}" + (if (elegido.tam >= 0) " (${formatoTam(elegido.tam)})" else "")
+            contenido.isNotEmpty() -> if (esLink(contenido)) "Se enviará el link: $contenido" else "Se enviará el texto (${contenido.codePointCount(0, contenido.length)} caracteres)"
+            else -> "No hay nada elegido. Cierra esta ventana y elige con el + de la pantalla principal (link, texto, imagen, PDF u otro archivo)."
+        }
+        if (elegido == null && contenido.isEmpty()) ir.isEnabled = false
+        d.setOnDismissListener {
+            val id = idOferta
+            if (vivo && id != null) Thread { runCatching { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) } }.start()   // cerrar cancela: se borra del servidor
+            vivo = false
+        }
+        d.findViewById<View>(R.id.ofrecerCerrar).setOnClickListener { d.dismiss() }
+
+        fun generar() {
+            ocupado(true); msg.visibility = View.GONE
+            Thread {
+                try {
+                    val lim = runCatching { JSONObject(http("GET", "/api/limites").cuerpo) }.getOrNull()
+                    val limite = lim?.optInt("archivo", 1_000_000) ?: 1_000_000
+                    val grande = lim?.optLong("grande", 0L) ?: 0L
+                    var datos = ByteArray(0)
+                    val meta: JSONObject = if (elegido != null) {
+                        if (!elegido.tipo.startsWith("image/") && grande > 0 && (elegido.tam < 0 || elegido.tam > limite)) subirGrande(elegido, null, grande) { aviso(it) }
+                        else { aviso("Preparando el archivo…"); prepararArchivo(elegido, limite).also { datos = it.second }.first }
+                    } else JSONObject().put("k", "text").put("v", contenido)
+                    aviso("Cifrando…")
+                    var codigo = ""; var sobre: Cifrado.Sobre2? = null
+                    for (intento in 0 until 3) {
+                        codigo = Cifrado.codigoNuevo()
+                        val s = Cifrado.cifrarOferta(codigo, Cifrado.empaquetar(meta.toString().toByteArray(), datos))
+                        val r = http("POST", "/api/oferta", """{"id":"${s.id}","iv":"${s.iv}","ct":"${s.ct}"}""".toByteArray(), espera = 60000)
+                        if (r.codigo == 409) continue                       // código ya usado: casi imposible, se prueba otro
+                        if (r.codigo != 200) throw IllegalStateException(mensajeDe(r))
+                        sobre = s; break
+                    }
+                    val s = sobre ?: throw IllegalStateException("No se pudo reservar un código. Inténtalo otra vez.")
+                    idOferta = s.id; vivo = true
+                    val fin = System.currentTimeMillis() + 118_000
+                    runOnUiThread {
+                        codigoVista.text = Cifrado.formatoCodigo(codigo); codigoVista.visibility = View.VISIBLE
+                        ir.text = "Copiar código"
+                        accion = {
+                            (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OID", codigo))
+                            ir.text = "¡Copiado!"
+                        }
+                    }
+                    ocupado(false)
+                    while (vivo) {
+                        val resta = ((fin - System.currentTimeMillis()) / 1000).toInt()
+                        if (resta <= 0) { vivo = false; aviso("El código caducó. Cierra y genera otro.", true); break }
+                        val r = runCatching { http("GET", "/api/oferta?id=${s.id}&existe=1") }.getOrNull()
+                        if (r != null && r.codigo == 404 && fin - System.currentTimeMillis() > 3000) { vivo = false; aviso("Entregado: ya lo descargaron. Se borró del servidor."); break }
+                        if (r != null && r.codigo == 200) aviso("En el otro móvil abre Recibir y escribe el código (o en la web, Recibir con código). Caduca en $resta s.")
+                        Thread.sleep(2000)
+                    }
+                } catch (e: Exception) { aviso(e.message ?: "No se pudo preparar el envío.", true); ocupado(false) }
+            }.start()
+        }
+        ir.setOnClickListener { val a = accion; if (a != null) a() else generar() }
         d.show()
     }
 
@@ -933,7 +1134,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Sube un archivo grande en trozos cifrados (comprimidos si conviene) y devuelve el manifiesto que irá en el sobre de extremo a extremo. */
-    private fun subirGrande(a: Elegido, codigo: Int, maximo: Long): JSONObject {
+    private fun subirGrande(a: Elegido, codigo: Int?, maximo: Long, info: (String) -> Unit = { estado(it, Tipo.INFO, cargando = true) }): JSONObject {
         val azar = java.security.SecureRandom()
         val id = ByteArray(16).also { azar.nextBytes(it) }.joinToString("") { "%02x".format(it) }
         val clave = ByteArray(32).also { azar.nextBytes(it) }
@@ -941,10 +1142,10 @@ class MainActivity : AppCompatActivity() {
         var leido = 0L
         val r = (contentResolver.openInputStream(a.uri) ?: throw IllegalStateException("No pude abrir el archivo.")).use { ent ->
             Grande.enviarFlujo(ent, comprimir, clave, id, maximo, { i, iv, ct ->
-                estado("Subiendo ${formatoTam(leido)}${if (a.tam > 0) " de ${formatoTam(a.tam)}" else ""}${if (comprimir) " (comprimiendo)" else ""}…", Tipo.INFO, cargando = true)
+                info("Subiendo ${formatoTam(leido)}${if (a.tam > 0) " de ${formatoTam(a.tam)}" else ""}${if (comprimir) " (comprimiendo)" else ""}…")
                 var intento = 0
                 while (true) {
-                    val rr = try { http("POST", "/api/trozo", """{"id":"$id","i":$i,"iv":"$iv","ct":"$ct","code":$codigo}""".toByteArray(), espera = 120000) } catch (ex: java.io.IOException) { null }
+                    val rr = try { http("POST", "/api/trozo", """{"id":"$id","i":$i,"iv":"$iv","ct":"$ct"${if (codigo != null) ""","code":$codigo""" else ""}}""".toByteArray(), espera = 120000) } catch (ex: java.io.IOException) { null }
                     if (rr != null && (rr.codigo == 200 || rr.codigo == 409)) break          // 409: el trozo ya había llegado
                     if (rr != null && rr.codigo in 400..499) throw IllegalStateException(mensajeDe(rr))
                     if (++intento >= 3) throw IllegalStateException(rr?.let { mensajeDe(it) } ?: "Se cortó la conexión al subir.")

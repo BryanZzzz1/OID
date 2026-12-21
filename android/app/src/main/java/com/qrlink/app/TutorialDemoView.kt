@@ -125,7 +125,9 @@ class TutorialDemoView @JvmOverloads constructor(c: Context, a: AttributeSet? = 
 
     // ---------- Escenas ----------
     override fun onDraw(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat()
+        val k = (height / (150f * d)).coerceAtMost(1f)       // en recuadros bajos todo se dibuja más chico para que quepa
+        c.save(); c.scale(k, k)
+        val w = width / k; val h = height / k
         val cy = h * 0.46f
         when (escena) {
             0 -> escenaIntro(c, w, h, cy)
@@ -134,8 +136,32 @@ class TutorialDemoView @JvmOverloads constructor(c: Context, a: AttributeSet? = 
             3 -> escenaRecibir(c, w, h, cy)
             4 -> escenaOnx(c, w, h, cy)
             5 -> escenaSeguridad(c, w, h, cy)
+            7 -> escenaCodigo(c, w, h, cy)
             else -> escenaAjustes(c, w, h, cy)
         }
+        c.restore()
+    }
+
+    private fun escenaCodigo(c: Canvas, w: Float, h: Float, cy: Float) {
+        val pc = computadora(c, w * 0.78f, cy, 100 * d, 74 * d)
+        val numero = "1 392 038"
+        texto(c, numero, pc.centerX(), pc.centerY() + 5 * d, 12f, acento)
+        texto(c, "CÓDIGO", pc.centerX(), pc.top + 11 * d, 7f, suave)
+        val tel = telefono(c, w * 0.2f, cy, 54 * d, 84 * d)
+        val digitos = numero.filter { it.isDigit() }
+        val n = (fase(0.05f, 0.5f) * digitos.length).toInt()
+        val cw = tel.width() / 4f
+        for (i in 0 until 7) {
+            val col = i % 4; val fila = i / 4
+            val r = RectF(tel.left + col * cw + 1.5f * d, tel.top + 4 * d + fila * 17 * d, tel.left + (col + 1) * cw - 1.5f * d, tel.top + 18 * d + fila * 17 * d)
+            if (i < n) { lleno(acento); c.drawRect(r, p); texto(c, digitos[i].toString(), r.centerX(), r.centerY() + 4 * d, 9f, panel) }
+            else { trazo(linea, 1.5f); c.drawRect(r, p) }
+        }
+        lleno(acento); c.drawRoundRect(RectF(tel.left + 2 * d, tel.bottom - 20 * d, tel.right - 2 * d, tel.bottom - 4 * d), 3 * d, 3 * d, p)
+        texto(c, "ENVIAR", tel.centerX(), tel.bottom - 9 * d, 7f, panel)
+        viaje(c, w * 0.2f + 30 * d, cy, w * 0.78f - 54 * d, cy, fase(0.52f, 0.8f), mostrar = t in 0.52f..0.8f)
+        if (t > 0.8f) visto(c, pc.centerX(), pc.centerY() - 14 * d, 11 * d, fase(0.8f, 0.92f))
+        texto(c, if (t < 0.5f) "ESCRIBES EL NÚMERO DE LA WEB" else "ENVIADO", w / 2, h - 6 * d, 9f, suave)
     }
 
     private fun escenaIntro(c: Canvas, w: Float, h: Float, cy: Float) {

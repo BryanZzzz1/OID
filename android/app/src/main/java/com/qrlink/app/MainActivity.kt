@@ -521,6 +521,7 @@ class MainActivity : AppCompatActivity() {
             if (compartido.scheme != "content" || compartido.authority == "$packageName.fileprovider") return
             fijarArchivo(compartido)
             irA(Pestana.ENVIAR, avisar = false)
+            if (archivo != null) elegirComoEnviar()
             return
         }
         val texto = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
@@ -530,9 +531,66 @@ class MainActivity : AppCompatActivity() {
         linkInput.setText(url)
         chipCompartido.visibility = View.VISIBLE
         irA(Pestana.ENVIAR, avisar = false)
-        // Si ya hay permiso de cámara, abre el visor directamente: un toque menos
-        if (openCvListo && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) empezar()
-        else estado("Recibido. Pulsa el botón Escanear y apunta al marcador.", Tipo.INFO)
+        elegirComoEnviar()      // antes de abrir nada, se elige cómo enviarlo: marcador (cámara) o código
+    }
+
+    /** Vista que aparece al compartir algo desde otra app hacia OID: marcador (abre la cámara) o código (se escribe el número de la web). */
+    private fun elegirComoEnviar() {
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_como_enviar)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            setDimAmount(0.8f)
+        }
+        val a = archivo
+        val t = linkInput.text.toString().trim().replace(Regex("\\s+"), " ")
+        d.findViewById<TextView>(R.id.comResumen).text =
+            if (a != null) "Archivo: ${a.nombre}" + (if (a.tam >= 0) " · ${formatoTam(a.tam)}" else "")
+            else (if (esLink(t)) "Link: " else "Texto: ") + t.take(80) + if (t.length > 80) "…" else ""
+        d.findViewById<TutorialDemoView>(R.id.comDemoMarcador).escena = 1
+        d.findViewById<TutorialDemoView>(R.id.comDemoCodigo).escena = 7
+        val opciones = d.findViewById<View>(R.id.comOpciones)
+        val cajaCodigo = d.findViewById<View>(R.id.comCodigoBox)
+        d.findViewById<View>(R.id.comMarcador).setOnClickListener { d.dismiss(); escaneoRecibir = false; empezar() }       // solo abre el escáner de marcador
+        d.findViewById<View>(R.id.comCodigo).setOnClickListener { opciones.visibility = View.GONE; cajaCodigo.visibility = View.VISIBLE }
+        d.findViewById<View>(R.id.comVolver).setOnClickListener { cajaCodigo.visibility = View.GONE; opciones.visibility = View.VISIBLE }
+        d.findViewById<View>(R.id.comCerrar).setOnClickListener { d.dismiss() }
+        d.findViewById<View>(R.id.comUrlCopiar).setOnClickListener {
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OID", SERVIDOR))
+            Toast.makeText(this, "Dirección copiada", Toast.LENGTH_SHORT).show()
+        }
+        d.findViewById<View>(R.id.comUrlAbrir).setOnClickListener {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (_: Exception) { Toast.makeText(this, "No se encontró un navegador.", Toast.LENGTH_LONG).show() }
+        }
+        val capa = d.findViewById<TextInputLayout>(R.id.comCodigoLayout)
+        val campo = d.findViewById<TextInputEditText>(R.id.comCodigoInput)
+        campo.addTextChangedListener(object : TextWatcher {
+            private var editando = false
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (editando || s == null) return
+                editando = true; capa.error = null
+                val f = s.toString().filter { it.isDigit() }.take(8).reversed().chunked(3).joinToString(" ").reversed()
+                if (f != s.toString()) s.replace(0, s.length, f)
+                editando = false
+            }
+        })
+        fun enviarCodigo() {
+            val dig = campo.text.toString().filter { it.isDigit() }
+            val n = dig.toLongOrNull()
+            if (dig.isEmpty() || n == null || n > 33_554_431L) { capa.error = if (dig.isEmpty()) "Escribe el número que muestra la web" else "Código no válido (máximo 33 554 431)"; return }
+            d.dismiss()
+            codigoInput.setText(dig)
+            enviarPorCodigo()
+        }
+        d.findViewById<View>(R.id.comEnviarCodigo).setOnClickListener { enviarCodigo() }
+        campo.setOnEditorActionListener { _, _, _ -> enviarCodigo(); true }
+        d.show()
     }
 
     private fun pegar() {

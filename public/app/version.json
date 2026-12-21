@@ -1,7 +1,7 @@
 {
-  "versionCode": 39,
-  "versionName": "0.39",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.39/OID-release.apk",
-  "sha256": "f01643e5a45c949b20e9eed04b3ee275a5653e25c382a7f3451d10b1753652c2",
-  "notas": "El tutorial ahora tiene demostraciones gráficas animadas en cada paso."
+  "versionCode": 40,
+  "versionName": "0.40",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.40/OID-release.apk",
+  "sha256": "db690597f7712889cf187416caf5226004b1c153fba1b073b10b0f48a4521b28",
+  "notas": "Al compartir hacia OID desde otra app, primero eliges marcador o código (con ejemplo animado). Enviar con marcador abre solo el escáner."
 }

@@ -818,7 +818,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Cómo funciona la conexión, a dónde se envían los links y qué datos se guardan. Desde aquí también puedes abrir la web de OID."
+                    android:text="Aprende a usar la app paso a paso o busca una respuesta en las preguntas frecuentes."
                     android:textColor="?attr/oidSuave"
                     android:textSize="14sp" />
 
@@ -830,10 +830,27 @@
                     android:orientation="horizontal">
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTutorial"
+                        style="@style/BotonOid"
+                        android:layout_width="0dp"
+                        android:layout_height="52dp"
+                        android:layout_marginStart="0dp"
+                        android:layout_weight="1"
+                        android:text="Tutorial"
+                        android:gravity="center"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:maxLines="1"
+                        android:autoSizeTextType="uniform"
+                        android:autoSizeMinTextSize="10sp"
+                        android:autoSizeMaxTextSize="15sp"
+                        android:autoSizeStepGranularity="1sp" />
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnFaq"
                         style="@style/BotonOid"
                         android:layout_width="0dp"
                         android:layout_height="52dp"
+                        android:layout_marginStart="10dp"
                         android:layout_weight="1"
                         android:text="Preguntas"
                         android:gravity="center"
@@ -844,24 +861,23 @@
                         android:autoSizeMinTextSize="10sp"
                         android:autoSizeMaxTextSize="15sp"
                         android:autoSizeStepGranularity="1sp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnWeb"
-                        style="@style/BotonOid"
-                        android:layout_width="0dp"
-                        android:layout_height="52dp"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:text="Abrir la web"
-                        android:gravity="center"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:maxLines="1"
-                        android:autoSizeTextType="uniform"
-                        android:autoSizeMinTextSize="10sp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:autoSizeStepGranularity="1sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnWeb"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:padding="6dp"
+                    android:text="Abrir la web de OID →"
+                    android:textAllCaps="true"
+                    android:textColor="?attr/oidAcento"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

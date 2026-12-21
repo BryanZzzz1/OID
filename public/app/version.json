@@ -1,7 +1,7 @@
 {
-  "versionCode": 37,
-  "versionName": "0.37",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.37/OID-release.apk",
-  "sha256": "bf1f0bdd9eb92b039acafdb0e55ce57606f6224fee23225ceb85fe46e3252ff0",
-  "notas": "Enviar: la dirección de la web va en una línea discreta con Copiar y Abrir, y la pantalla cabe mejor."
+  "versionCode": 38,
+  "versionName": "0.38",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.38/OID-release.apk",
+  "sha256": "498b91f823fe0c68eb6570d936e1d537e0aed16d01c03a8a7aab3e7bd9041066",
+  "notas": "Nuevo tutorial paso a paso y preguntas frecuentes interactivas dentro de la app (Ajustes → Ayuda)."
 }

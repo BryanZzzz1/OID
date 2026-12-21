@@ -360,9 +360,8 @@ class MainActivity : AppCompatActivity() {
         navEnviar.setOnClickListener { irA(Pestana.ENVIAR) }
         navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
         navRecibir.setOnClickListener { irA(Pestana.RECIBIR) }
-        findViewById<View>(R.id.btnFaq).setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SERVIDOR/faq.html")))
-        }
+        findViewById<View>(R.id.btnTutorial).setOnClickListener { mostrarTutorial() }
+        findViewById<View>(R.id.btnFaq).setOnClickListener { mostrarFaq() }
         findViewById<View>(R.id.btnWeb).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)))
         }
@@ -1345,6 +1344,110 @@ class MainActivity : AppCompatActivity() {
         } finally {
             imagen.close()
         }
+    }
+
+    // ---------- Ayuda dentro de la app: tutorial y preguntas frecuentes ----------
+
+    private fun irAPestana(nombre: String?) {
+        when (nombre) {
+            "ENVIAR" -> irA(Pestana.ENVIAR)
+            "OFRECER" -> irA(Pestana.OFRECER)
+            "RECIBIR" -> irA(Pestana.RECIBIR)
+        }
+    }
+
+    /** Tutorial paso a paso. Cada paso con una pestaña tiene un botón «Probar» que cierra el tutorial y te lleva allí. */
+    private fun mostrarTutorial() {
+        val pasos = AyudaContenido.pasos
+        var i = 0
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_tutorial)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), (resources.displayMetrics.heightPixels * 0.78).toInt())
+            setDimAmount(0.8f)
+        }
+        val contador = d.findViewById<TextView>(R.id.tuContador)
+        val titulo = d.findViewById<TextView>(R.id.tuTitulo)
+        val texto = d.findViewById<TextView>(R.id.tuTexto)
+        val probar = d.findViewById<MaterialButton>(R.id.tuProbar)
+        val ant = d.findViewById<MaterialButton>(R.id.tuAnterior)
+        val sig = d.findViewById<MaterialButton>(R.id.tuSiguiente)
+        fun pintar() {
+            val p = pasos[i]
+            contador.text = "Tutorial · ${i + 1} de ${pasos.size}  " + pasos.indices.joinToString("") { if (it == i) "●" else "○" }
+            titulo.text = p.titulo
+            texto.text = p.texto
+            probar.visibility = if (p.ir != null) View.VISIBLE else View.GONE
+            probar.text = p.boton ?: ""
+            ant.isEnabled = i > 0; ant.alpha = if (i > 0) 1f else 0.35f
+            sig.text = if (i == pasos.size - 1) "Listo" else "Siguiente"
+        }
+        probar.setOnClickListener { val dest = pasos[i].ir; d.dismiss(); irAPestana(dest) }
+        ant.setOnClickListener { if (i > 0) { i--; pintar() } }
+        sig.setOnClickListener { if (i < pasos.size - 1) { i++; pintar() } else d.dismiss() }
+        d.findViewById<View>(R.id.tuCerrar).setOnClickListener { d.dismiss() }
+        pintar()
+        d.show()
+    }
+
+    private fun sinAcentos(t: String) = java.text.Normalizer.normalize(t.lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "")
+
+    /** Preguntas frecuentes dentro de la app: se tocan para abrir la respuesta, se pueden buscar y algunas llevan a la función. */
+    private fun mostrarFaq() {
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_faq)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), (resources.displayMetrics.heightPixels * 0.85).toInt())
+            setDimAmount(0.8f)
+        }
+        val lista = d.findViewById<android.widget.LinearLayout>(R.id.faqLista)
+        val vacio = d.findViewById<View>(R.id.faqVacio)
+        val dp = resources.displayMetrics.density
+        val acento = colorAttr(R.attr.oidAcento); val suave = colorAttr(R.attr.oidSuave); val linea = colorAttr(R.attr.oidLinea)
+        val filas = AyudaContenido.preguntas.map { p ->
+            val fila = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL; setPadding(0, (10 * dp).toInt(), 0, (10 * dp).toInt()) }
+            val q = TextView(this).apply { text = "+  ${p.q}"; setTextColor(acento); textSize = 15f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+            val a = TextView(this).apply { text = p.a; setTextColor(suave); textSize = 14f; setLineSpacing(0f, 1.15f); setPadding((18 * dp).toInt(), (8 * dp).toInt(), 0, 0); visibility = View.GONE }
+            fila.addView(q); fila.addView(a)
+            if (p.ir != null) {
+                val b = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                    text = p.boton; setTextColor(acento); strokeColor = android.content.res.ColorStateList.valueOf(linea); cornerRadius = 0
+                    isAllCaps = true; textSize = 11f; visibility = View.GONE
+                    layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (40 * dp).toInt()).apply { topMargin = (8 * dp).toInt(); marginStart = (18 * dp).toInt() }
+                    setOnClickListener { d.dismiss(); irAPestana(p.ir) }
+                }
+                fila.addView(b)
+            }
+            fila.setOnClickListener {
+                val abrir = a.visibility != View.VISIBLE
+                a.visibility = if (abrir) View.VISIBLE else View.GONE
+                (fila.getChildAt(2) as? View)?.visibility = if (abrir) View.VISIBLE else View.GONE
+                q.text = (if (abrir) "−  " else "+  ") + p.q
+            }
+            lista.addView(fila)
+            lista.addView(View(this).apply { setBackgroundColor(linea); layoutParams = android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1) })
+            Triple(fila, sinAcentos(p.q + " " + p.a), lista.getChildAt(lista.childCount - 1))
+        }
+        d.findViewById<TextInputEditText>(R.id.faqBuscar).addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                val t = sinAcentos(s?.toString().orEmpty().trim())
+                var visibles = 0
+                filas.forEach { (fila, texto, raya) ->
+                    val ok = t.isEmpty() || t.split(" ").all { it.isEmpty() || texto.contains(it) }
+                    fila.visibility = if (ok) View.VISIBLE else View.GONE; raya.visibility = fila.visibility
+                    if (ok) visibles++
+                }
+                vacio.visibility = if (visibles == 0) View.VISIBLE else View.GONE
+            }
+        })
+        d.findViewById<View>(R.id.faqCerrar).setOnClickListener { d.dismiss() }
+        d.show()
     }
 
     // ---------- Marcador musical (ONX) ----------

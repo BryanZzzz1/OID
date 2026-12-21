@@ -713,7 +713,7 @@ class MainActivity : AppCompatActivity() {
             d.dismiss()
             escaneoRecibir = true
             irA(Pestana.ESCANEAR, avisar = false)
-            estado("Apunta la cámara al marcador del móvil que envía (Ofrecer → Mostrando mi marcador) y pulsa Empezar a escanear.", Tipo.INFO)
+            estado("Escanea el marcador del que envía.", Tipo.INFO)
         }
 
         fun preparar(codigo: String) {
@@ -763,15 +763,22 @@ class MainActivity : AppCompatActivity() {
     private val oidJs: String by lazy { assets.open("oid.js").bufferedReader().use { it.readText() } }
 
     private fun paginaMarcador(codigo: Int, estilo: String, tinta: String, gris: String): String =
-        "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body{margin:0;height:100%;background:#fff}#q{width:88vw;height:88vw;margin:6vw}</style></head>" +
+        "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}#q{width:88vw;height:88vw;margin:6vw}</style></head>" +
         "<body><div id=\"q\"></div><script>$oidJs</script><script>oidColor(\"$tinta\",\"$gris\");document.getElementById(\"q\").innerHTML=generarOidSvg($codigo,\"$estilo\");</script></body></html>"
 
-    private fun configurarWeb(web: android.webkit.WebView) {
-        val lado = minOf((resources.displayMetrics.widthPixels - 72 * resources.displayMetrics.density).toInt(), (300 * resources.displayMetrics.density).toInt())
+    /** Marcador cuadrado lo más grande posible (ancho de pantalla menos [margenDp] y, como mucho, [maxAlto] de la altura), fijo: sin scroll ni desplazamiento. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility", "SetJavaScriptEnabled")
+    private fun configurarWeb(web: android.webkit.WebView, margenDp: Int, maxAlto: Double = 0.45) {
+        val dm = resources.displayMetrics
+        val lado = minOf((dm.widthPixels - margenDp * dm.density).toInt(), (dm.heightPixels * maxAlto).toInt())
         web.layoutParams = web.layoutParams.apply { width = lado; height = lado }
         web.settings.javaScriptEnabled = true      // solo ejecuta el dibujo local (oid.js); no carga nada de la red
         web.settings.allowFileAccess = false; web.settings.allowContentAccess = false
         web.setBackgroundColor(Color.WHITE)
+        web.isVerticalScrollBarEnabled = false; web.isHorizontalScrollBarEnabled = false
+        web.overScrollMode = View.OVER_SCROLL_NEVER
+        web.setOnTouchListener { _, e -> e.actionMasked == android.view.MotionEvent.ACTION_MOVE }   // no se desliza ni se mueve con el dedo
+        web.setOnLongClickListener { true }
     }
 
     /**
@@ -846,7 +853,7 @@ class MainActivity : AppCompatActivity() {
             attributes = attributes.apply { screenBrightness = 1f }      // la cámara del otro móvil lee mejor una pantalla brillante
         }
         val web = d.findViewById<android.webkit.WebView>(R.id.marcadorWeb)
-        configurarWeb(web)
+        configurarWeb(web, 72, 0.5)
         val numero = d.findViewById<TextView>(R.id.marcadorNumero)
         val p = Panel({ d.dismiss() }, d.findViewById(R.id.marcadorCarga), d.findViewById(R.id.marcadorResultado), d.findViewById(R.id.marcadorMsg), d.findViewById(R.id.marcadorIr))
         d.findViewById<View>(R.id.marcadorCerrar).setOnClickListener { d.dismiss() }
@@ -854,7 +861,7 @@ class MainActivity : AppCompatActivity() {
         p.ir.visibility = View.GONE
         var vivo = true
         d.setOnDismissListener { vivo = false; runCatching { web.destroy() } }
-        sesionMarcador(web, numero, { t, e -> p.aviso(t, e) }, { vivo }, "Esperando. En el otro móvil abre Ofrecer y escanea este marcador (o escribe el número).") { rec ->
+        sesionMarcador(web, numero, { t, e -> p.aviso(t, e) }, { vivo }, "Esperando que lo escaneen.") { rec ->
             vivo = false
             if (rec != null) {
                 runOnUiThread { p.ir.visibility = View.VISIBLE; web.visibility = View.GONE; numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f }   // debe verse igual en el móvil que envió
@@ -894,7 +901,7 @@ class MainActivity : AppCompatActivity() {
                 val r = http("POST", "/api/send", """{"code":$codigo,"enc":{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}"}}""".toByteArray())
                 if (r.codigo != 200) { p.aviso(mensajeDe(r), true); return@Thread p.ocupado(false) }
                 runOnUiThread { numero.text = "Verificación ${s.sas}" }
-                p.aviso("Esperando a que el otro móvil confirme. Debe ver la misma verificación.")
+                p.aviso("Esperando confirmación.")
                 val id = Cifrado.idPull(s.clave)
                 val fin = System.currentTimeMillis() + 120_000
                 while (vivo && System.currentTimeMillis() < fin) {
@@ -908,7 +915,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     Thread.sleep(1500)
                 }
-                if (vivo) p.aviso("El otro móvil no confirmó a tiempo. Vuelve a escanear.", true)
+                if (vivo) p.aviso("No confirmaron a tiempo.", true)
                 p.ocupado(false)
             } catch (e: Exception) { p.aviso("Error: ${e.message}", true); p.ocupado(false) }
         }.start()
@@ -922,6 +929,7 @@ class MainActivity : AppCompatActivity() {
         "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     private var ofElegido: Elegido? = null
     @Volatile private var ofVivo = false
+    @Volatile private var ofSinScroll = false
     @Volatile private var ofId: String? = null      // oferta ya subida y todavía sin entregar
 
     /** Qué se envía: un link o un texto (JSON k = url o text) o un documento (pequeño en el sobre; grande en trozos cifrados). */
@@ -953,21 +961,22 @@ class MainActivity : AppCompatActivity() {
         val numero = findViewById<TextView>(R.id.ofNumero)
         val accion = findViewById<MaterialButton>(R.id.ofAccion)
         val p = Panel({ terminarOfrecer?.invoke() }, findViewById(R.id.ofCarga), TextView(this), findViewById(R.id.ofMsg), accion)
-        configurarWeb(web)
+        configurarWeb(web, 36, 0.5)
+        paginaOfrecer.setOnTouchListener { _, _ -> ofSinScroll }      // con el marcador a la vista la página no se desliza
 
         fun mostrarArchivo() {
             val e = ofElegido
             chip.visibility = if (e == null) View.GONE else View.VISIBLE
             if (e != null) chip.text = e.nombre + (if (e.tam >= 0) " · ${formatoTam(e.tam)}" else "") + "   (toca para quitar)"
             campo.isEnabled = e == null
-            elegir.text = if (e == null) "Elegir un documento (PDF, Word o Excel)" else "Cambiar de documento"
+            elegir.text = if (e == null) "Elegir PDF, Word o Excel" else "Cambiar de documento"
         }
         mostrarArchivo()
         chip.setOnClickListener { ofElegido = null; mostrarArchivo() }
         elegir.setOnClickListener {
             destinoArchivo = { uri ->
                 val e = describirUri(uri)
-                if (!DOCUMENTOS.containsMatchIn(e.nombre)) capa.error = "Solo documentos PDF, Word o Excel. No se envían fotos ni programas."
+                if (!DOCUMENTOS.containsMatchIn(e.nombre)) capa.error = "Solo PDF, Word o Excel."
                 else { capa.error = null; ofElegido = e; mostrarArchivo() }
             }
             elegirArchivo.launch(TIPOS_DOCUMENTO)
@@ -977,7 +986,7 @@ class MainActivity : AppCompatActivity() {
         fun contenido(): Pair<Elegido?, String>? {
             val e = ofElegido
             val t = campo.text.toString().trim()
-            if (e == null && t.isEmpty()) { capa.error = "Escribe un texto o un link, o elige un documento"; return null }
+            if (e == null && t.isEmpty()) { capa.error = "Escribe algo o elige un documento"; return null }
             if (e == null && t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return null }
             capa.error = null
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(campo.windowToken, 0)
@@ -990,6 +999,8 @@ class MainActivity : AppCompatActivity() {
             numero.visibility = if (conMarcador) View.VISIBLE else View.GONE
             numero.textSize = 26f
             p.msg.visibility = View.GONE
+            findViewById<View>(R.id.ofIntro).visibility = View.GONE
+            ofSinScroll = conMarcador
             ofVivo = true; ofId = null
         }
         /** Espera a que el otro lado descargue la oferta [id] (el servidor la borra al entregarla) o a que caduque. */
@@ -997,9 +1008,9 @@ class MainActivity : AppCompatActivity() {
             val fin = System.currentTimeMillis() + 118_000
             while (ofVivo && ofId != null) {
                 val resta = ((fin - System.currentTimeMillis()) / 1000).toInt()
-                if (resta <= 0) { ofVivo = false; ofId = null; p.aviso("Caducó. Pulsa Terminar y vuelve a intentarlo.", true); break }
+                if (resta <= 0) { ofVivo = false; ofId = null; p.aviso("Caducó. Vuelve a intentarlo.", true); break }
                 val r = runCatching { http("GET", "/api/oferta?id=$id&existe=1") }.getOrNull()
-                if (r != null && r.codigo == 404 && fin - System.currentTimeMillis() > 3000) { ofVivo = false; ofId = null; p.aviso("Entregado: ya lo recibieron. Se borró del servidor."); break }
+                if (r != null && r.codigo == 404 && fin - System.currentTimeMillis() > 3000) { ofVivo = false; ofId = null; p.aviso("Entregado."); break }
                 if (r != null && r.codigo == 200) p.aviso("$consejo Caduca en $resta s.")
                 Thread.sleep(2000)
             }
@@ -1008,7 +1019,8 @@ class MainActivity : AppCompatActivity() {
             val id = ofId
             if (ofVivo && id != null) Thread { runCatching { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) } }.start()   // terminar cancela: se borra del servidor
             ofVivo = false; ofId = null
-            runOnUiThread { resultado.visibility = View.GONE; entrada.visibility = View.VISIBLE; accion.visibility = View.GONE; p.ocupado(false) }
+            ofSinScroll = false
+            runOnUiThread { findViewById<View>(R.id.ofIntro).visibility = View.VISIBLE; resultado.visibility = View.GONE; entrada.visibility = View.VISIBLE; accion.visibility = View.GONE; p.ocupado(false) }
         }
         findViewById<View>(R.id.ofTerminar).setOnClickListener { terminarOfrecer?.invoke() }
         accion.setOnClickListener { p.accion?.invoke() }
@@ -1042,7 +1054,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     p.ocupado(false)
-                    esperarEntrega(sb.id, "En el otro móvil abre Recibir y escribe el código (o en la web, Recibir con código).")
+                    esperarEntrega(sb.id, "Escríbelo en Recibir.")
                 } catch (ex: Exception) { p.aviso(ex.message ?: "No se pudo preparar el envío.", true); p.ocupado(false) }
             }.start()
         }
@@ -1051,12 +1063,12 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.ofBtnMarcador).setOnClickListener {
             val (e, t) = contenido() ?: return@setOnClickListener
             abrirResultado(true); p.ocupado(false)
-            sesionMarcador(web, numero, { m, err -> p.aviso(m, err) }, { ofVivo }, "Esperando. En el otro móvil abre Recibir → escanear marcador y apunta a esta pantalla.") { rec ->
+            sesionMarcador(web, numero, { m, err -> p.aviso(m, err) }, { ofVivo }, "Esperando que lo escaneen.") { rec ->
                 if (rec == null) return@sesionMarcador
                 val quiere = runCatching { JSONObject(String(rec.meta)).optString("k") == "want" }.getOrDefault(false)
-                if (!quiere) { ofVivo = false; return@sesionMarcador p.aviso("Llegó algo inesperado. Pulsa Terminar.", true) }
+                if (!quiere) { ofVivo = false; return@sesionMarcador p.aviso("Llegó algo inesperado.", true) }
                 runOnUiThread { web.visibility = View.GONE; numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f; accion.visibility = View.VISIBLE; accion.text = "Enviar" }
-                p.aviso("Otro móvil quiere recibir. Si ve la misma verificación (${rec.sas}), pulsa Enviar. Si no, pulsa Terminar.")
+                p.aviso("¿Ve ${rec.sas} el otro móvil? Pulsa Enviar.")
                 p.accion = {
                     p.accion = null; p.ocupado(true)
                     Thread {
@@ -1071,7 +1083,7 @@ class MainActivity : AppCompatActivity() {
                             ofId = id
                             runOnUiThread { accion.visibility = View.GONE }
                             p.ocupado(false)
-                            esperarEntrega(id, "Enviado. Esperando a que el otro móvil lo descargue.")
+                            esperarEntrega(id, "Enviado.")
                         } catch (ex: Exception) { p.aviso(ex.message ?: "No se pudo enviar.", true); p.ocupado(false) }
                     }.start()
                 }

@@ -308,20 +308,20 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <TextView
-                    style="@style/Etiqueta"
+                <LinearLayout
+                    android:id="@+id/ofIntro"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="0dp"
-                    android:text="Ofrecer a otro móvil o PC" />
+                    android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:text="Texto, links y documentos (PDF, Word, Excel). Va cifrado de extremo a extremo y se borra del servidor al entregarse o a los 2 minutos."
-                    android:textColor="?attr/oidSuave"
-                    android:textSize="13sp" />
+                    <TextView
+                        style="@style/Etiqueta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="0dp"
+                        android:text="Ofrecer" />
+
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/ofEntrada"
@@ -334,7 +334,7 @@
                         style="@style/Campo"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Escribe un texto o pega un link"
+                        android:hint="Texto o link"
                         app:counterEnabled="true"
                         app:counterMaxLength="2000">
 
@@ -365,7 +365,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginTop="10dp"
-                        android:text="Elegir un documento (PDF, Word o Excel)"
+                        android:text="Elegir PDF, Word o Excel"
                         android:textColor="?attr/oidAcento"
                         app:cornerRadius="0dp"
                         app:strokeColor="?attr/oidLinea" />
@@ -374,7 +374,7 @@
                         style="@style/Etiqueta"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Cómo enviarlo" />
+                        android:text="Enviar" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/ofBtnCodigo"
@@ -389,7 +389,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
                         android:layout_marginTop="8dp"
-                        android:text="Mostrando mi marcador" />
+                        android:text="Mostrar mi marcador" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/ofBtnEscanear"
@@ -397,7 +397,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
                         android:layout_marginTop="8dp"
-                        android:text="Escaneando el marcador del otro"
+                        android:text="Escanear su marcador"
                         android:textColor="?attr/oidAcento"
                         app:cornerRadius="0dp"
                         app:strokeColor="?attr/oidLinea" />

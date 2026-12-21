@@ -47,7 +47,7 @@
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="O muestra tu marcador para que lo escanee otro móvil"
+        android:text="Mostrar mi marcador"
         android:textColor="?attr/oidAcento"
         android:textSize="12sp" />
 
@@ -56,7 +56,7 @@
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="O escanea el marcador de otro móvil que envía"
+        android:text="Escanear un marcador"
         android:textColor="?attr/oidAcento"
         android:textSize="12sp" />
 

@@ -37,7 +37,11 @@ body{margin:0;color:var(--texto);background:transparent;font-family:"Helvetica N
 .etq{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--g1)}
 
 /* Rayas de advertencia en movimiento */
-.peligro{height:12px;background:repeating-linear-gradient(-45deg,var(--sec) 0 8px,#000 8px 16px);animation:cinta 1.1s linear infinite}
+.peligro{height:12px;background:repeating-linear-gradient(-45deg,var(--sec) 0 8px,#000 8px 16px);opacity:.4}
+/* La barra solo se mueve (y avisa «Cargando») mientras se está recibiendo algo */
+.peligro.ocupado{opacity:1;animation:cinta .7s linear infinite}
+.cargando{margin:.55rem 0 0;font-family:var(--mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--blanco)}
+.cargando[hidden]{display:none}
 @keyframes cinta{to{background-position:22.63px 0}}
 
 /* Botón: bloque blanco con una esquina cortada */
@@ -48,7 +52,7 @@ body{margin:0;color:var(--texto);background:transparent;font-family:"Helvetica N
 .boton:active{transform:none}
 .boton:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 
-@media (prefers-reduced-motion:reduce){ .fondo,.fondo::before,.peligro{animation:none} .fondo::before{display:none} }
+@media (prefers-reduced-motion:reduce){ .fondo,.fondo::before,.peligro,.peligro.ocupado{animation:none} .fondo::before{display:none} }
 
 /* Selector de color desplegable: esquina superior derecha de la página */
 .temas{position:absolute;top:.8rem;right:1rem;z-index:30}

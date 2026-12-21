@@ -20,6 +20,8 @@ class CarreteraView @JvmOverloads constructor(context: Context, attrs: Attribute
     private val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF000000.toInt() }
     private val raya = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF4F4F1.toInt() }
     private val borde = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1f * d; color = 0xFFF4F4F1.toInt() }
+    /** Tono de las franjas según el tema de color elegido. */
+    fun colorear(c: Int) { raya.color = c; borde.color = c; invalidate() }
 
     private val rect = RectF()
     private val raya_ = Path()

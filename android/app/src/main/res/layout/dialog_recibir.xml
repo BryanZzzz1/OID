@@ -21,8 +21,8 @@
         android:layout_marginBottom="10dp"
         android:indeterminate="true"
         android:visibility="invisible"
-        app:indicatorColor="@color/texto"
-        app:trackColor="@color/linea"
+        app:indicatorColor="?attr/oidAcento"
+        app:trackColor="?attr/oidLinea"
         app:trackCornerRadius="0dp" />
 
     <com.google.android.material.textfield.TextInputLayout
@@ -51,7 +51,7 @@
         android:maxLines="8"
         android:padding="12dp"
         android:scrollbars="vertical"
-        android:textColor="@color/texto"
+        android:textColor="?attr/oidAcento"
         android:textIsSelectable="true"
         android:visibility="gone" />
 
@@ -78,9 +78,9 @@
             android:layout_height="52dp"
             android:layout_weight="1"
             android:text="Cerrar"
-            android:textColor="@color/texto"
+            android:textColor="?attr/oidAcento"
             app:cornerRadius="0dp"
-            app:strokeColor="@color/linea" />
+            app:strokeColor="?attr/oidLinea" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/recibirIr"

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema de color: solo cambia el tono de acento; el diseño es el mismo -->
+    <attr name="oidAcento" format="color" />
+    <attr name="oidLinea" format="color" />
+    <attr name="oidCampo" format="color" />
+    <attr name="oidBorde" format="color" />
+</resources>

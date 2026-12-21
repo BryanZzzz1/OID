@@ -168,4 +168,5 @@ function generarOidSvg(code, estilo) {
   if (!g) throw new Error("estilo desconocido");
   return g(code);
 }
-if (typeof module !== "undefined") module.exports = { generarOidSvg: generarOidSvg, oidCeldas: oidCeldas, oidCrc16: oidCrc16, oidBitsDatos: oidBitsDatos, OID_ESTILOS: OID_ESTILOS };
+function oidColor(tinta) { OID_TINTA = tinta; }    // tema de color: solo cambia el tono de la tinta; el dibujo y los datos son los mismos
+if (typeof module !== "undefined") module.exports = { oidColor: oidColor, generarOidSvg: generarOidSvg, oidCeldas: oidCeldas, oidCrc16: oidCrc16, oidBitsDatos: oidBitsDatos, OID_ESTILOS: OID_ESTILOS };

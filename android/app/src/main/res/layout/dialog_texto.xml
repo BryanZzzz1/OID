@@ -46,9 +46,9 @@
             android:layout_height="52dp"
             android:layout_weight="1"
             android:text="Cancelar"
-            android:textColor="@color/texto"
+            android:textColor="?attr/oidAcento"
             app:cornerRadius="0dp"
-            app:strokeColor="@color/linea" />
+            app:strokeColor="?attr/oidLinea" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/dialogoListo"

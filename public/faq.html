@@ -18,11 +18,11 @@
   .marca{display:flex;align-items:center;gap:.6rem;color:var(--blanco);text-decoration:none;font-family:var(--titulo);font-size:1.1rem;letter-spacing:.06em}
   .marca img{width:40px;height:40px;border-radius:23.5%}
   .volver{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g1);text-decoration:none;padding:.3rem 0}
-  .volver:hover{color:#fff}
+  .volver:hover{color:var(--ac)}
   #chips{display:flex;flex-direction:column;border-top:1px solid var(--linea)}
   .tema{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;text-align:left;font-family:var(--mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1);cursor:pointer;
         padding:.8rem .6rem;background:transparent;border:0;border-bottom:1px solid var(--linea);transition:background .15s,color .15s}
-  .tema:hover{color:#fff;background:rgba(255,255,255,.06)}
+  .tema:hover{color:var(--ac);background:rgba(var(--ac-rgb),.06)}
   .tema.on{color:#000;background:var(--blanco)}
   .tema .n{font-variant-numeric:tabular-nums;opacity:.7}
 
@@ -31,15 +31,15 @@
   h1{font-family:var(--titulo);font-weight:900;font-size:clamp(1.9rem,5.4vw,3.1rem);line-height:.98;margin:0;letter-spacing:-.02em;text-transform:uppercase}
   .intro{color:var(--g1);margin:.8rem 0 0;max-width:52ch}
   .herr{display:flex;align-items:center;gap:.8rem;margin:1.6rem 0 .4rem}
-  .busca{flex:1;display:flex;align-items:center;gap:.6rem;padding:0 .8rem 0 1rem;border:1px solid var(--g2);background:rgba(255,255,255,.03);transition:border-color .2s}
-  .busca:focus-within{border-color:#fff}
+  .busca{flex:1;display:flex;align-items:center;gap:.6rem;padding:0 .8rem 0 1rem;border:1px solid var(--g2);background:rgba(var(--ac-rgb),.03);transition:border-color .2s}
+  .busca:focus-within{border-color:var(--ac)}
   .busca svg{flex:none;width:18px;height:18px;color:var(--g1)}
-  .busca input{flex:1;min-width:0;height:48px;border:0;outline:0;background:transparent;color:#fff;font-family:var(--mono);font-size:.9rem;letter-spacing:.04em}
+  .busca input{flex:1;min-width:0;height:48px;border:0;outline:0;background:transparent;color:var(--ac);font-family:var(--mono);font-size:.9rem;letter-spacing:.04em}
   .busca input::placeholder{color:var(--g2)}
   .busca input:focus-visible{outline:0}
   kbd{font-family:var(--mono);font-size:.72rem;font-weight:700;color:#000;padding:.1rem .5rem;background:var(--blanco)}
   .texto{flex:none;font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g1);background:none;border:0;cursor:pointer;padding:.5rem .2rem}
-  .texto:hover{color:#fff}
+  .texto:hover{color:var(--ac)}
 
   /* Grupos: un bloque por tema, con las preguntas numeradas */
   .grupo{margin-top:2rem;counter-reset:q}
@@ -52,20 +52,20 @@
   details:first-of-type{border-top:0}
   details[hidden]{display:none}
   summary{cursor:pointer;padding:1.1rem 1.3rem;font-weight:700;list-style:none;display:flex;align-items:center;gap:1rem;transition:background .15s}
-  summary:hover{background:rgba(255,255,255,.05)}
+  summary:hover{background:rgba(var(--ac-rgb),.05)}
   summary::-webkit-details-marker{display:none}
   summary::before{content:"0" counter(q);flex:none;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--g2);width:1.6rem}
   summary::after{content:"+";flex:none;font-family:var(--mono);font-size:1.3rem;font-weight:400;line-height:1;color:var(--g1);width:1.2rem;text-align:center}
-  details[open] summary{color:#fff}
-  details[open] summary::before{color:#fff}
-  details[open] summary::after{content:"–";color:#fff}
+  details[open] summary{color:var(--ac)}
+  details[open] summary::before{color:var(--ac)}
+  details[open] summary::after{content:"–";color:var(--ac)}
   summary:focus-visible{outline-offset:-3px}
   summary span.q{flex:1}
-  .resp{padding:0 1.3rem 1.3rem 4.9rem;color:rgba(255,255,255,.84);max-width:66ch;animation:abre .2s steps(4,end)}
+  .resp{padding:0 1.3rem 1.3rem 4.9rem;color:rgba(var(--ac-rgb),.84);max-width:66ch;animation:abre .2s steps(4,end)}
   @keyframes abre{from{opacity:0;transform:translateY(-4px)}}
   .resp p{margin:.4rem 0} .resp ul{margin:.4rem 0;padding-left:1.1rem} .resp li{margin:.25rem 0}
-  .resp b{color:#fff}
-  code{font-family:var(--mono);background:rgba(255,255,255,.12);padding:.05rem .4rem;font-size:.86em}
+  .resp b{color:var(--ac)}
+  code{font-family:var(--mono);background:rgba(var(--ac-rgb),.12);padding:.05rem .4rem;font-size:.86em}
   mark{background:var(--blanco);color:#000;padding:0 .12em}
   .vacio{margin:2.2rem 0;text-align:center;font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g1)}
   footer{margin-top:2.4rem;font-family:var(--mono);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--g2)}
@@ -83,6 +83,7 @@
   }
   @media (prefers-reduced-motion:reduce){ .resp{animation:none} }
 </style>
+<script src="/tema.js"></script>
 </head>
 <body>
 <div class="fondo" aria-hidden="true"></div>
@@ -91,6 +92,7 @@
     <div class="cabeza">
       <a class="marca" href="/" aria-label="OID, volver al marcador"><img src="/logo.svg" alt="" width="36" height="36"><span>OID</span></a>
       <a class="volver" href="/">← Marcador</a>
+      <div class="temas" id="temas" role="group" aria-label="Color"></div>
     </div>
     <nav id="chips" aria-label="Temas">
       <button type="button" class="tema on" data-cat="todas">Todas<span class="n"></span></button>
@@ -164,9 +166,10 @@
         <details>
     <summary><span class="q">¿Qué archivos puedo enviar?</span></summary>
     <div class="resp">
-      <p>Cualquier archivo pequeño: imágenes, PDF, documentos, ZIP, RAR, APK, EXE… Se elige en la app con el botón <b>+</b> del campo, que también permite elegir si es un link o un texto. Desde otras apps (galería, gestor de archivos) también se puede usar <b>Compartir → OID</b>.</p>
+      <p>Documentos y archivos pequeños: imágenes, PDF, hojas de cálculo, texto, ZIP… Se elige en la app con el botón <b>+</b> del campo, que también permite elegir si es un link o un texto. Desde otras apps (galería, gestor de archivos) también se puede usar <b>Compartir → OID</b>.</p>
       <ul>
-        <li>Máximo <b>50 MB</b> por archivo. Hasta 3 MB viaja en un solo bloque; lo más grande se comprime (si conviene) y se parte en trozos cifrados de 2 MB. Imágenes, vídeos, ZIP, APK y PDF ya vienen comprimidos, así que ahí no se ahorra; en texto, CSV, JSON o documentos sin comprimir el envío puede ser mucho menor.</li>
+        <li>Máximo <b>10 MB</b> por archivo, y no se envían programas (APK, EXE, instaladores ni scripts): el servicio es gratuito y está pensado para documentos, imágenes y texto.</li>
+        <li>Hasta 3 MB viaja en un solo bloque; lo más grande se comprime (si conviene) y se parte en trozos cifrados de 2 MB. Imágenes, vídeos, ZIP, APK y PDF ya vienen comprimidos, así que ahí no se ahorra; en texto, CSV, JSON o documentos sin comprimir el envío puede ser mucho menor.</li>
         <li><b>Las imágenes se convierten a WebP</b> si no caben: se reducen y comprimen hasta ajustarse, aunque la foto original pese decenas de MB. Al convertir se pierden los metadatos de la foto (incluida la ubicación).</li>
         <li>La pantalla enseña el nombre, el tipo, el tamaño, la fecha y la huella SHA-256, y comprueba que el archivo llegó íntegro (más detalle en «¿Cómo se ve lo que llega a la pantalla?»).</li>
         <li><b>Nunca se abre nada solo</b>: solo se descarga si pulsas Descargar. Los tipos que pueden ejecutar código (EXE, APK, BAT, HTML…) llevan un aviso.</li>
@@ -186,19 +189,30 @@
     </div>
   </details>
         <details>
-    <summary><span class="q">¿Puedo enviar algo de la web al móvil?</span></summary>
+    <summary><span class="q">¿Puedo enviar algo de la web al móvil o a otro PC?</span></summary>
     <div class="resp">
-      <p>Sí. Es el camino contrario y funciona con un código en vez del marcador.</p>
+      <p>Sí. Es el camino contrario y funciona con un código en vez del marcador, tanto hacia el móvil como hacia otro ordenador.</p>
       <ol>
-        <li>En la web pulsa <b>Enviar al móvil</b>, escribe un texto o elige un archivo y pulsa <b>Generar código</b>.</li>
+        <li>En la web pulsa <b>Enviar con código</b>, escribe un texto o elige un archivo y pulsa <b>Generar código</b>.</li>
         <li>Aparece un código de 10 caracteres, por ejemplo <code>KHVNC-TBVX9</code>.</li>
-        <li>En la app abre <b>Recibir</b> y escríbelo. Si es un texto, se muestra para copiarlo; si es un archivo, aparece su nombre y tamaño con un botón <b>Descargar</b> que lo guarda en <code>Descargas/OID</code>, y luego otro para <b>Abrirlo</b>.</li>
+        <li>En el móvil abre <b>Recibir</b> en la app y escríbelo; en otro PC, pulsa <b>Recibir con código</b> en la web y escríbelo ahí. Si es un texto, se muestra para copiarlo; si es un archivo, aparece su nombre y tamaño con un botón <b>Descargar</b> que lo guarda en <code>Descargas/OID</code>, y luego otro para <b>Abrirlo</b>.</li>
       </ol>
       <ul>
         <li>El archivo se cifra en tu navegador y la clave sale del propio código: el servidor nunca la recibe y no puede leer lo que guarda.</li>
         <li>El código dura 2 minutos desde que aparece y se borra del servidor en cuanto el móvil lo descarga. Si cierras la ventana, también se borra.</li>
         <li>Es más largo que el código del marcador porque aquí protege una descarga: con 10 caracteres nadie puede adivinarlo. Cuida de no compartirlo.</li>
-        <li>Límite: 50 MB. Los archivos grandes se suben primero en trozos y el código solo aparece cuando todo está listo; mientras la web sube, no cierres la ventana.</li>
+        <li>Límite: 10 MB. Los archivos grandes se suben primero en trozos y el código solo aparece cuando todo está listo; mientras la web sube, no cierres la ventana.</li>
+      </ul>
+    </div>
+  </details>
+  <details>
+    <summary><span class="q">¿Puedo cambiar el color?</span></summary>
+    <div class="resp">
+      <p>Sí. Abajo en la pantalla principal (y arriba en esta página) hay siete muestras de color: blanco, rosa, rojo, púrpura, limón, cian y naranja. En la app están en <b>Ajustes</b>. Solo cambia el tono: el diseño es el mismo.</p>
+      <ul>
+        <li>En la web, el marcador también toma el color elegido.</li>
+        <li>Se probó la lectura de cada color con luz normal, poca luz, reflejos, inclinación y desenfoque. Con rosa y rojo, y con púrpura y naranja, se evitan los estilos del marcador que con poca luz fallaban (Cinta y Sello radial en rosa y rojo; Cinta en púrpura y naranja).</li>
+        <li>El color se recuerda en tu navegador; la app lo recuerda en tu móvil.</li>
       </ul>
     </div>
   </details>
@@ -210,8 +224,7 @@
         <li><b>Imágenes:</b> vista previa con sus dimensiones; al tocarla se amplía a pantalla completa.</li>
         <li><b>PDF:</b> se muestra dentro de la ventana con el visor del navegador, y también puedes abrirlo en una pestaña.</li>
         <li><b>Archivos de texto</b> (TXT, JSON, CSV, MD, LOG…): se leen como texto plano, sin interpretarse nunca.</li>
-        <li><b>Cualquier otro archivo</b> (ZIP, RAR, APK, EXE…): no se abre, solo se descarga. Los que pueden ejecutar código llevan un aviso.</li>
-        <li><b>APK, EXE y similares:</b> el navegador suele bloquear su descarga directa, así que la ventana ofrece <b>Empaquetar en ZIP</b>: crea el ZIP en tu equipo, sin subir nada a ningún servidor. Se usa ZIP y no RAR porque RAR es un formato propietario que no se puede crear desde una web; ZIP lo abre cualquier sistema.</li>
+        <li><b>Cualquier otro archivo</b> (ZIP, RAR…): no se abre, solo se descarga. Los que pueden ejecutar código llevan un aviso.</li>
         <li><b>Texto:</b> aparece en una ventana con el botón Copiar.</li>
       </ul>
       <p>La pantalla comprueba la huella SHA-256 del archivo y te dice si coincide. Además, <b>lo recibido no se borra del buzón hasta que la pantalla lo ha descifrado</b>: si la descarga se corta, el envío no se pierde y se reintenta mientras la sesión siga viva (2 minutos).</p>
@@ -412,5 +425,6 @@
   aplicar(); textoTodo();
 })();
 </script>
+<script>oidMontaTemas(document.getElementById("temas"));</script>
 </body>
 </html>

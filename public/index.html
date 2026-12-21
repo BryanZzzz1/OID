@@ -37,7 +37,7 @@
   .estilos span{font-family:var(--mono);font-size:.78rem;letter-spacing:.1em;color:var(--g2);border:1px solid var(--linea);padding:.55rem 0;text-align:center;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));transition:background .25s,color .25s}
   .estilos span.on{background:var(--blanco);color:#000;border-color:var(--blanco)}
   .pie{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-  .barras{flex:1;height:26px;background:repeating-linear-gradient(90deg,#f4f4f1 0 2px,transparent 2px 5px,#f4f4f1 5px 6px,transparent 6px 10px,#f4f4f1 10px 13px,transparent 13px 15px);opacity:.85}
+  .barras{flex:1;height:26px;background:repeating-linear-gradient(90deg,var(--ac) 0 2px,transparent 2px 5px,var(--ac) 5px 6px,transparent 6px 10px,var(--ac) 10px 13px,transparent 13px 15px);opacity:.85}
   .pie b{font-family:var(--mono);font-size:.78rem;letter-spacing:.12em}
 
   .info{padding:clamp(1.2rem,2.8vw,1.9rem);display:flex;flex-direction:column;gap:1.1rem}
@@ -54,14 +54,14 @@
 
   .acciones{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem}
   .estado{display:inline-flex;align-items:center;gap:.6rem;padding:.55rem .9rem;border:1px solid var(--linea);font-family:var(--mono);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--g1)}
-  .estado.err{color:#fff;border-color:#fff}
+  .estado.err{color:var(--ac);border-color:var(--ac)}
   @keyframes pulso{50%{opacity:0}}
   .recargar svg{width:1.1em;height:1.1em;transition:transform .5s}
   .recargar.gira svg{transform:rotate(360deg)}
   @media (max-width:779px){ .recargar{width:100%} }
-  .mas{margin:auto 0 0;font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase}
+  .mas{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:auto 0 0;font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase}
   .mas a{color:var(--blanco);text-decoration:none;border-bottom:1px solid var(--g2);padding-bottom:2px}
-  .mas a:hover{border-color:#fff}
+  .mas a:hover{border-color:var(--ac)}
 
 
   /* ---------- Modales "Texto recibido" y "Archivo recibido" ---------- */
@@ -74,7 +74,7 @@
   .modal .acciones{display:flex;gap:.7rem;flex-wrap:wrap}
   .modal .acciones .boton{flex:1 1 9rem}
   .modal .secundario{background:transparent;color:var(--blanco);border:1px solid var(--linea)}
-  .modal .secundario:hover{background:rgba(255,255,255,.08);border-color:var(--blanco)}
+  .modal .secundario:hover{background:rgba(var(--ac-rgb),.08);border-color:var(--blanco)}
   @media (prefers-reduced-motion:reduce){ .modal.abierto{animation:none} }
 
   .modal .bloque{overflow:auto}
@@ -87,6 +87,10 @@
   #of-chip[hidden],#of-paso2[hidden],#of-paso1[hidden]{display:none}
   #of-codigo{margin:0;padding:1rem;text-align:center;background:#000;border:1px solid var(--blanco);font-family:var(--mono);font-weight:700;font-size:clamp(1.7rem,7vw,2.5rem);letter-spacing:.14em;user-select:text}
   #of-msg{margin:0;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1);line-height:1.5}
+  #rc-codigo{width:100%;padding:1rem;text-align:center;background:#000;border:1px solid var(--linea);color:var(--blanco);font-family:var(--mono);font-weight:700;font-size:clamp(1.4rem,6vw,2rem);letter-spacing:.14em;text-transform:uppercase}
+  #rc-codigo:focus{outline:2px solid var(--ac);outline-offset:2px}
+  #rc-msg{margin:0;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1);line-height:1.5}
+  #rc-msg.err{color:#ffb3b3} #rc-msg[hidden]{display:none}
   #of-error{margin:0;color:#ffb3b3;font-size:.9rem}
   #of-prog{margin:0;font-family:var(--mono);font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--g1)}
   #of-prog[hidden]{display:none}
@@ -99,7 +103,7 @@
   #arch-datos .hash{font-family:var(--mono);font-size:.74rem;color:var(--g1)}
   #arch-datos .ok{color:var(--blanco)} #arch-datos .mal{color:#ff6b6b}
   #arch-aviso{margin:0;padding:.7rem .9rem;border:1px solid #ff6b6b;color:#ffb3b3;font-size:.88rem;line-height:1.4}
-  #arch-aviso[hidden],#arch-abrir[hidden],#arch-zip[hidden]{display:none}
+  #arch-aviso[hidden],#arch-abrir[hidden]{display:none}
   #arch-vista.grande{display:block;max-height:none;background:#fff;height:min(52vh,520px)}
   #arch-vista iframe{display:block;width:100%;height:100%;border:0;background:#fff}
   #arch-vista pre{margin:0;width:100%;height:100%;max-height:34vh;overflow:auto;padding:.9rem 1rem;background:#000;color:var(--blanco);font:.82rem/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;text-align:left}
@@ -119,7 +123,7 @@
   @keyframes trazo{to{stroke-dashoffset:0}}
   #recibido h1{margin:0 0 .5rem}
   .destino{margin:0;font-family:var(--mono);font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g1)}
-  .enlace{margin:.9rem 0 0;padding:.75rem .9rem;border:1px solid var(--linea);background:rgba(255,255,255,.04);word-break:break-all;font-family:var(--mono);font-size:.82rem}
+  .enlace{margin:.9rem 0 0;padding:.75rem .9rem;border:1px solid var(--linea);background:rgba(var(--ac-rgb),.04);word-break:break-all;font-family:var(--mono);font-size:.82rem}
   .enlace a{color:var(--blanco);text-decoration:none}
 
   /* Barra de carga: rayas de advertencia que avanzan por una carretera negra */
@@ -138,6 +142,7 @@
     body.recibido #recibido{animation:none}
   }
 </style>
+<script src="/tema.js"></script>
 </head>
 <body>
 <div class="fondo" aria-hidden="true"></div>
@@ -162,14 +167,15 @@
     <p class="codigo"><span class="mono">Código</span><b id="num">…</b></p>
     <div class="acciones">
       <div class="estado" id="estado" aria-live="polite"><span id="s">Esperando</span></div>
-      <button class="boton recargar secundario" id="ofrecer" type="button">Enviar al móvil</button>
+      <button class="boton recargar secundario" id="ofrecer" type="button">Enviar con código</button>
+      <button class="boton recargar secundario" id="recibirCod" type="button">Recibir con código</button>
       <button class="boton recargar" id="recargar" type="button" aria-label="Generar un marcador nuevo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         Nuevo código
       </button>
     </div>
     <div class="peligro" aria-hidden="true"></div>
-    <p class="mas"><a href="/faq.html">Preguntas frecuentes →</a></p>
+    <div class="mas"><a href="/faq.html">Preguntas frecuentes →</a><div class="temas" id="temas" role="group" aria-label="Color"></div></div>
   </section>
 </main>
 
@@ -212,7 +218,6 @@
     <div class="acciones">
       <button type="button" class="boton" id="arch-bajar">Descargar</button>
       <button type="button" class="boton secundario" id="arch-abrir" hidden>Abrir</button>
-      <button type="button" class="boton secundario" id="arch-zip" hidden>Empaquetar en ZIP</button>
       <button type="button" class="boton secundario" id="arch-cerrar">Cerrar</button>
     </div>
   </div>
@@ -220,8 +225,8 @@
 
 <div id="oferta" class="modal" role="dialog" aria-modal="true" aria-labelledby="oferta-t">
   <div class="bloque">
-    <div class="etq"><span>Web a móvil</span><span>OID</span></div>
-    <h2 id="oferta-t">Enviar<br>al móvil</h2>
+    <div class="etq"><span>Envío por código</span><span>OID</span></div>
+    <h2 id="oferta-t">Enviar<br>con código</h2>
     <div class="carga" id="of-carga" hidden></div>
     <div id="of-paso1">
       <textarea id="of-texto" maxlength="2000" placeholder="Escribe o pega un texto (máx. 2.000 caracteres)…" aria-label="Texto a enviar"></textarea>
@@ -247,16 +252,30 @@
   </div>
 </div>
 
+<div id="rcod" class="modal" role="dialog" aria-modal="true" aria-labelledby="rcod-t">
+  <div class="bloque">
+    <div class="etq"><span>Recibir por código</span><span>OID</span></div>
+    <h2 id="rcod-t">Recibir<br>con código</h2>
+    <div class="carga" id="rc-carga" hidden></div>
+    <input id="rc-codigo" type="text" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXX-XXXXX" aria-label="Código de 10 caracteres">
+    <p id="rc-msg" hidden></p>
+    <div class="acciones">
+      <button type="button" class="boton" id="rc-ir">Recibir</button>
+      <button type="button" class="boton secundario" id="rc-cerrar">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <div id="visor" role="dialog" aria-modal="true" aria-label="Imagen ampliada"><span>Toca o pulsa Esc para cerrar</span><img alt=""></div>
 <script src="/oid.js"></script>
+<script src="/tema.js"></script>
 <script src="/cifrado.js"></script>
-<script src="/zip.js"></script>
 <script>
   var $ = function (i) { return document.getElementById(i); };
   var code, token, timer, born, fallos = 0, cargando = false, claves = null, procesando = false;
   var estilo = "A";    // estilo del marcador (A-F): solo cambia el dibujo, el dato es el mismo. Se elige solo en cada sesión nueva.
   function elegirEstilo() {
-    var k = Object.keys(OID_ESTILOS), otros = k.filter(function (x) { return x !== estilo; });
+    var k = oidEstilosPermitidos(Object.keys(OID_ESTILOS)), otros = k.filter(function (x) { return x !== estilo; });
     estilo = otros[Math.floor(Math.random() * otros.length)];   // distinto del anterior, para que se note el cambio
   }
   var VIDA = 110000;   // el servidor guarda 120 s: el marcador se renueva antes
@@ -310,7 +329,7 @@
   }
 
   // ---------- Texto recibido (modal) ----------
-  function seguridad(sas) { return sas ? "Cifrado de extremo a extremo · verificación " + sas : "Sin cifrar (app antigua)"; }
+  function seguridad(sas) { if (sas === "COD") return "Cifrado de extremo a extremo con código"; return sas ? "Cifrado de extremo a extremo · verificación " + sas : "Sin cifrar (app antigua)"; }
   function mostrarTexto(t, sas) {
     clearInterval(timer);
     $("texto-aviso").textContent = seguridad(sas);
@@ -348,7 +367,6 @@
 
   // ---------- Archivo recibido (modal) ----------
   var urls = [], archivoActual = null;
-  var EMPAQUETABLES = /\.(apk|aab|xapk|exe|msi|dmg|pkg|jar|bat|cmd|scr|ps1|sh|dll)$/i;   // los navegadores suelen bloquear su descarga directa
   var PELIGROSAS = /\.(exe|msi|bat|cmd|com|scr|ps1|vbs|js|jse|jar|apk|dmg|pkg|sh|lnk|html?|svg|hta|reg|dll)$/i;
   function tam(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1).replace(".", ",") + " KB" : (n / 1048576).toFixed(2).replace(".", ",") + " MB"; }
   function bytesDe(b64) { var b = atob(b64), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
@@ -402,7 +420,6 @@
       vista.appendChild(pre);
     } else { var e = document.createElement("div"); e.className = "ext"; e.textContent = ext; vista.appendChild(e); }
     $("arch-abrir").hidden = real !== "application/pdf" && !(real && real.indexOf("image/") === 0);
-    $("arch-zip").hidden = !EMPAQUETABLES.test(f.name); $("arch-zip").textContent = "Empaquetar en ZIP"; $("arch-zip").disabled = false;
     if (PELIGROSAS.test(f.name)) aviso.push("Este tipo de archivo puede ejecutar código. No lo abras si no lo esperabas.");
     if (!real && /^(application\/pdf|image\/)/.test(f.type)) aviso.push("El contenido no coincide con el tipo que dice tener.");
     $("arch-aviso").hidden = !aviso.length; $("arch-aviso").textContent = aviso.join(" ");
@@ -417,17 +434,6 @@
     var a = document.createElement("a"); a.href = u; a.download = archivoActual.nombre; document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
     this.textContent = "Descargado";
-  };
-  $("arch-zip").onclick = function () {          // RAR es un formato propietario que no se puede crear desde el navegador; ZIP lo abre cualquier sistema
-    var b = this, a = archivoActual;
-    if (!a) return;
-    b.disabled = true; b.textContent = "Empaquetando…"; barra("arch-carga", true);
-    oidZip(a.nombre, a.bytes, a.modificado).then(function (z) {
-      var u = URL.createObjectURL(new Blob([z], { type: "application/octet-stream" }));
-      var l = document.createElement("a"); l.href = u; l.download = a.nombre + ".zip"; document.body.appendChild(l); l.click(); document.body.removeChild(l);
-      setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-      b.textContent = "ZIP descargado · " + tam(z.length); b.disabled = false; barra("arch-carga", false);
-    }, function () { b.textContent = "No se pudo empaquetar"; b.disabled = false; barra("arch-carga", false); });
   };
   $("arch-abrir").onclick = function () {
     if (!archivoActual) return;
@@ -499,6 +505,7 @@
     of.limites = l; $("of-limite").textContent = "Texto o archivo de hasta " + tam(l.grande || l.archivo);
     $("of-texto").maxLength = l.texto;
   }).catch(function () {});
+  var EJECUTABLES = /\.(apk|apks|xapk|aab|exe|msi|msix|dmg|pkg|deb|rpm|jar|bat|cmd|com|scr|ps1|vbs|sh|dll|lnk|reg|appimage)$/i;   // no se envían: pesan mucho y gastan el servicio gratuito
   function ofError(t) { $("of-error").textContent = t || ""; $("of-error").hidden = !t; }
   function ofReinicia() {
     clearInterval(of.timer); of.archivo = null; of.id = null;
@@ -516,6 +523,7 @@
   $("of-elegir").onclick = function () { $("of-archivo").click(); };
   $("of-archivo").onchange = function () {
     var f = this.files && this.files[0]; if (!f) return;
+    if (EJECUTABLES.test(f.name)) { this.value = ""; return ofError("No se envían programas (APK, EXE…): este servicio es para documentos, imágenes y texto."); }
     var tope = of.limites.grande || of.limites.archivo;
     if (f.size > tope) { this.value = ""; return ofError("Es muy grande: máximo " + tam(tope) + " (este tiene " + tam(f.size) + ")."); }
     ofError(""); of.archivo = f; $("of-chip-n").textContent = f.name + " · " + tam(f.size); $("of-chip").hidden = false; $("of-texto").hidden = true;
@@ -527,8 +535,8 @@
       var resta = Math.max(0, Math.ceil((of.fin - Date.now()) / 1000));
       if (resta <= 0) { clearInterval(of.timer); $("of-msg").textContent = "El código caducó. Cierra y genera otro."; return; }
       fetch("/api/oferta?id=" + of.id + "&existe=1", { cache: "no-store" }).then(function (r) {
-        if (r.status === 404 && of.fin - Date.now() > 3000) { clearInterval(of.timer); $("of-msg").textContent = "Entregado: el móvil ya lo descargó. Se borró del servidor."; return; }
-        if (r.ok) $("of-msg").textContent = "En la app abre Recibir y escribe el código. Caduca en " + resta + " s.";
+        if (r.status === 404 && of.fin - Date.now() > 3000) { clearInterval(of.timer); $("of-msg").textContent = "Entregado: ya lo descargaron. Se borró del servidor."; return; }
+        if (r.ok) $("of-msg").textContent = "Escribe el código en Recibir (app o web). Caduca en " + resta + " s.";
       }).catch(function () {});
     }, 2000);
   }
@@ -574,7 +582,7 @@
       }
       prog(""); of.id = env.id; of.fin = Date.now() + 118000;
       $("of-codigo").textContent = oidFormatoCodigo(codigo);
-      $("of-paso1").hidden = true; $("of-paso2").hidden = false; $("of-msg").textContent = "En la app abre Recibir y escribe el código.";
+      $("of-paso1").hidden = true; $("of-paso2").hidden = false; $("of-msg").textContent = "En el móvil abre Recibir en la app, o en otro PC pulsa Recibir con código en esta web, y escribe el código.";
       ofEspera();
     } catch (e) { ofError(e && e.message ? e.message : "No se pudo preparar el envío"); this.disabled = false; $("of-prog").hidden = true; }
     barra("of-carga", false);
@@ -584,6 +592,39 @@
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function () { b.textContent = "¡Copiado!"; }, function () { b.textContent = "No se pudo copiar"; });
   };
 
+  // ---------- Recibir con código (PC a PC, o del móvil a la web): se escribe el código largo de un envío ----------
+  function rcMsg(t, err) { $("rc-msg").textContent = t || ""; $("rc-msg").hidden = !t; $("rc-msg").className = err ? "err" : ""; }
+  function rcCerrar() { $("rcod").classList.remove("abierto"); $("rc-codigo").value = ""; rcMsg(""); barra("rc-carga", false); $("rc-ir").disabled = false; }
+  $("recibirCod").onclick = function () { rcCerrar(); $("rcod").classList.add("abierto"); $("rc-codigo").focus(); };
+  $("rc-cerrar").onclick = rcCerrar;
+  $("rc-codigo").addEventListener("keydown", function (e) { if (e.key === "Enter") $("rc-ir").click(); });
+  $("rc-ir").onclick = async function () {
+    var c = oidNormalizaCodigo($("rc-codigo").value);
+    if (!oidCodigoValido(c)) return rcMsg("Son 10 letras y números (sin O, I, 0 ni 1).", true);
+    if (!oidSoportaCifrado()) return rcMsg("Este navegador no puede descifrar. Abre la web con https en uno actualizado.", true);
+    this.disabled = true; barra("rc-carga", true); rcMsg("Buscando el envío…");
+    try {
+      var d = await oidDerivaOferta(c);
+      var r = await fetch("/api/oferta?id=" + d.id, { cache: "no-store" });
+      if (r.status === 404) throw new Error("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.");
+      if (!r.ok) throw new Error("No se pudo consultar el servidor");
+      var rec;
+      try { rec = await oidDescifrarOferta(c, await r.json()); } catch (e) { throw new Error("No se pudo descifrar: el código no corresponde o el envío fue alterado."); }
+      var m = rec.meta, datos = rec.datos;
+      if (m.k === "big") {
+        datos = await oidRecibirGrande(m, function (i) {
+          return fetch("/api/trozo?id=" + encodeURIComponent(m.g) + "&i=" + i, { cache: "no-store" }).then(function (x) { if (!x.ok) throw new Error("Un trozo ya no está (caducó o se cortó la conexión)."); return x.json(); });
+        }, function (i, n) { rcMsg("Descargando " + (i + 1) + " de " + n + "…"); });
+        fetch("/api/trozo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: m.g, n: Number(m.c), ack: true }) }).catch(function () {});
+        m = { k: "file", n: m.n, t: m.t, m: m.m, h: m.h };
+      }
+      fetch("/api/oferta", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: d.id, ack: true }) }).catch(function () {});   // ya está aquí: se borra del servidor
+      rcCerrar();
+      clearInterval(timer); procesando = true;      // se muestra lo recibido; al cerrar la ventana se reanuda la escucha
+      entrega({ meta: m, datos: datos, sas: "COD" });
+    } catch (e) { rcMsg(e && e.message ? e.message : "No se pudo recibir.", true); this.disabled = false; barra("rc-carga", false); }
+  };
+
   $("recargar").onclick = function () {
     var b = this;
     nueva(); // la sesión anterior queda sin uso: caduca sola
@@ -591,6 +632,8 @@
     setTimeout(function () { b.classList.remove("gira"); }, 500);
   };
 
+  oidMontaTemas($("temas"));
+  document.addEventListener("oid-tema", function () { if (oidEstilosPermitidos(Object.keys(OID_ESTILOS)).indexOf(estilo) < 0) elegirEstilo(); dibujar(); });      // el marcador cambia de tono con el tema
   dibujar();
   nueva();
   timer = setInterval(mirar, 1500);

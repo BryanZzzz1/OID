@@ -7,6 +7,6 @@ exports.MAX_SOBRE = Math.ceil((exports.MAX_ARCHIVO + 8192 + 16) / 3) * 4;
 
 // Archivos grandes: se parten en trozos cifrados que se guardan aparte (la petición máxima de Vercel es de 4,5 MB).
 exports.TROZO = 2000000;                                               // bytes de datos por trozo (antes de cifrar)
-exports.MAX_GRANDE = Math.min(Number(process.env.MAX_GRANDE) || 50000000, 52000000);   // tamaño máximo del archivo original
+exports.MAX_GRANDE = Math.min(Number(process.env.MAX_GRANDE) || 10000000, 52000000);   // tamaño máximo del archivo original
 exports.MAX_TROZOS = Math.ceil(exports.MAX_GRANDE / exports.TROZO) + 2;
 exports.MAX_TROZO_B64 = Math.ceil((exports.TROZO + 16) / 3) * 4;

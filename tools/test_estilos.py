@@ -7,7 +7,8 @@ import oid_detector as D
 from degradar import camara
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-args = [a for a in sys.argv[1:] if not a.startswith("--")]
+TINTA = sys.argv[sys.argv.index("--tinta") + 1] if "--tinta" in sys.argv else None   # color de la tinta del tema (#RRGGBB)
+args = [a for a in sys.argv[1:] if not a.startswith("--") and a != TINTA]
 OUT = args[0]; ESTILOS = args[1] if len(args) > 1 else "ABCDEF"
 GUARDAR = int(sys.argv[sys.argv.index("--guardar") + 1]) if "--guardar" in sys.argv else 0
 os.makedirs(OUT, exist_ok=True)
@@ -18,7 +19,7 @@ edge = next(p for p in [r"C:\Program Files (x86)\Microsoft\Edge\Application\msed
 def render(estilo):
     html = ["<body style='margin:0;background:#fff'>"]
     for i, c in enumerate(muestra):
-        svg = subprocess.run(["node", "-e", f"console.log(require('./public/oid.js').generarOidSvg({c},'{estilo}'))"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout
+        svg = subprocess.run(["node", "-e", f"const o=require('./public/oid.js'); {'o.oidColor(' + repr(TINTA) + ');' if TINTA else ''} console.log(o.generarOidSvg({c},'{estilo}'))"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8").stdout
         x, y = (i % 4) * 330 + 15, (i // 4) * 330 + 15
         html.append(f"<div style='position:absolute;left:{x}px;top:{y}px;width:300px;height:300px;background:#fff;padding:30px;box-sizing:border-box'>{svg}</div>")
     h = os.path.join(OUT, f"m_{estilo}.html"); open(h, "w", encoding="utf-8").write("".join(html))

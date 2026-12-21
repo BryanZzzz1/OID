@@ -1,7 +1,7 @@
 {
-  "versionCode": 12,
-  "versionName": "0.12",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.12/OID-release.apk",
-  "sha256": "f896fce63695eae15f6ec58e5f92eb519c519c799f2dafb97290b7d614fe2109",
-  "notas": "Archivos de hasta 50 MB (comprimidos y en trozos cifrados) y botón Descargar/Abrir al recibir desde la web."
+  "versionCode": 13,
+  "versionName": "0.13",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.13/OID-release.apk",
+  "sha256": "af026cc3488911221c1c6132181eba47b6e0e06f9c84de964c6a7f787c6f3f1f",
+  "notas": "Temas de color (Ajustes), archivos de hasta 10 MB sin programas, botón Descargar al recibir."
 }

@@ -116,7 +116,9 @@ La especificación exacta del formato está en [`public/oid.js`](public/oid.js).
 
 ## Qué puede hacer OID
 
-- **Emparejar pantallas y móviles** para pasar links, textos (hasta 2.000 caracteres) y archivos de hasta 50 MB (imágenes, PDF, ZIP, RAR, APK, EXE…), como en esta web. Los archivos de más de 3 MB se comprimen si conviene y viajan en trozos cifrados de 2 MB; las imágenes grandes se convierten a WebP en el móvil. La pantalla nunca abre nada sola: muestra el texto y ofrece descargar los archivos con su huella SHA-256. También funciona al revés: la web cifra el envío en el navegador y muestra un código de 10 caracteres que se escribe en **Recibir** en la app (caduca en 2 minutos y se borra al descargarlo).
+- **Emparejar pantallas y móviles** para pasar links, textos (hasta 2.000 caracteres) y archivos de hasta 10 MB (imágenes, PDF, documentos, ZIP; no se envían programas como APK o EXE…), como en esta web. Los archivos de más de 3 MB se comprimen si conviene y viajan en trozos cifrados de 2 MB; las imágenes grandes se convierten a WebP en el móvil. La pantalla nunca abre nada sola: muestra el texto y ofrece descargar los archivos con su huella SHA-256. También funciona al revés: la web cifra el envío en el navegador y muestra un código de 10 caracteres que se escribe en **Recibir** en la app (caduca en 2 minutos y se borra al descargarlo).
+- **Enviar y recibir con código**: la web cifra el envío en el navegador y muestra un código de 10 caracteres (clave por PBKDF2). Se recibe escribiéndolo en **Recibir** de la app o en **Recibir con código** de otra web (PC a PC). El archivo se descarga con un botón y se guarda en `Descargas/OID`; caduca en 2 minutos y se borra al descargarlo.
+- **Temas de color**: siete tonos (blanco, rosa, rojo, púrpura, limón, cian y naranja) en la web y en la app (Ajustes). Solo cambian el tono, no el diseño; en la web el marcador también cambia de color.
 - **Cifrado de extremo a extremo**: ECDH P-256 + HKDF-SHA256 + AES-256-GCM. El servidor solo guarda datos cifrados durante 2 minutos. Detalle y límites en [`public/cifrado.js`](public/cifrado.js) y en el FAQ; prueba cruzada app↔web en [`tools/test_cifrado.js`](tools/test_cifrado.js).
 - **Identificar objetos**: cada marcador es un código único ligado a un serial, un nombre, notas y hasta 5 atributos personalizados.
 - **Generarse sin red**: el marcador se dibuja en SVG en el propio móvil y se puede exportar.
@@ -237,11 +239,24 @@ python tools/test_oid.py <carpeta_de_salida>
 
 Para los 6 estilos: [`tools/test_estilos.py`](tools/test_estilos.py) (degradaciones tipo cámara) y [`tools/limites_estilos.py`](tools/limites_estilos.py) (tamaño, inclinación y desenfoque máximos). Con imágenes simuladas, los 6 se leen al 100 % en las 9 degradaciones salvo D con reflejo fuerte (97 %), con 0 falsos positivos; el tamaño mínimo ronda 40 px (50 px en B) y el sello tolera menos inclinación. Las pruebas generales comprueban que el generador y el detector coinciden, que se lee en las 4 rotaciones, que una celda corrupta se rechaza (nunca se lee como otro código) y cómo responde la lectura a degradaciones simuladas.
 
+### Marcadores de color
+
+`test_estilos.py` acepta `--tinta "#RRGGBB"`. Con imágenes simuladas (9 degradaciones, 12 códigos, 6 pasadas cada una, 0 falsos positivos en 300 imágenes de ruido):
+
+| Color | Resultado |
+|---|---|
+| Cian, limón | Todos los estilos ≥ 98 % en todo |
+| Naranja, púrpura | Estilo B (Cinta) falla con poca luz (66 % y 19 %): se excluye con esos colores |
+| Rosa, rojo | B y F (Sello radial) fallan con poca luz (0–5 %): se excluyen; E con reflejo fuerte baja a 83–87 % |
+
+Un tono más oscuro (probé rojo `#FF3B30` y púrpura `#A66BFF`) falla ya con poca luz en el estilo A, por eso los acentos son claros. Son imágenes simuladas, no cámaras reales: conviene probarlo con el móvil.
+
 ## Límites
 
 Estas cifras salen de **imágenes simuladas**, no de cámaras reales.
 
 - Se lee bien desde unos **40 px de lado** en la imagen.
+- **Archivos**: hasta 10 MB y sin programas (APK, EXE…), para no agotar el plan gratuito de la base de datos. Esa restricción de tipos la aplican la web y la app: el servidor no ve los nombres porque todo va cifrado, solo limita el tamaño.
 - Aguanta desenfoque, poca luz, ruido, moiré y reflejos moderados. Un **reflejo muy fuerte** sobre la pantalla lo hace fallar: ayuda bajar el brillo y mantener el móvil a 20–40 cm.
 - **El CRC no es una firma.** Detecta errores de lectura, pero cualquiera puede dibujar un marcador válido para cualquier código.
 - Un historial de eventos no es inmutable por sí mismo: depende de las reglas de acceso del servidor, y sin red el evento no se guarda.
@@ -255,8 +270,8 @@ Estas cifras salen de **imágenes simuladas**, no de cámaras reales.
 ## Estructura
 
 ```
-api/        funciones serverless: session, send, poll y el buzón temporal (_store)
-public/     web (inicio y FAQ), estilos (oid.css), marcador (oid.js), logo y página de pruebas /app
+api/        funciones serverless: session, send, poll, oferta (envío por código), trozo (archivos grandes) y el buzón temporal (_store)
+public/     web (inicio y FAQ), estilos (oid.css), temas de color (tema.js), cifrado (cifrado.js), marcador (oid.js), logo y /app
 tools/      detector de referencia y pruebas del marcador (Python)
 android/    app nativa (Kotlin) y verificador del detector
 docs/       imágenes de este README

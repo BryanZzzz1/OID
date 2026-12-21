@@ -122,7 +122,41 @@ class MainActivity : AppCompatActivity() {
         if (ok) iniciarCamara() else estado("Sin permiso de cámara no se puede escanear. Puedes usar la opción Código.", Tipo.ERROR)
     }
 
+    private fun colorAttr(a: Int): Int { val tv = android.util.TypedValue(); theme.resolveAttribute(a, tv, true); return tv.data }
+
+    /** Temas de color (solo cambian el tono, no el diseño): nombre, tono y estilo. */
+    private val temas = listOf(
+        Triple("Blanco", 0xFFF4F4F1.toInt(), R.style.Theme_QRLink), Triple("Rosa", 0xFFFF6FB5.toInt(), R.style.Theme_QRLink_Rosa),
+        Triple("Rojo", 0xFFFF7A70.toInt(), R.style.Theme_QRLink_Rojo), Triple("Púrpura", 0xFFC9A0FF.toInt(), R.style.Theme_QRLink_Purpura),
+        Triple("Limón", 0xFFD8FF3D.toInt(), R.style.Theme_QRLink_Limon), Triple("Cian", 0xFF5CEBFF.toInt(), R.style.Theme_QRLink_Cian),
+        Triple("Naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_Naranja))
+    /** Fila de muestras de color en Ajustes. Al elegir una se guarda y la pantalla se vuelve a crear con ese tema. */
+    private fun montarTemas() {
+        val fila = findViewById<android.widget.LinearLayout>(R.id.temasFila)
+        val d = resources.displayMetrics.density
+        temas.forEachIndexed { i, t ->
+            val v = View(this)
+            val lado = (36 * d).toInt()
+            v.layoutParams = android.widget.LinearLayout.LayoutParams(lado, lado).apply { marginEnd = (10 * d).toInt() }
+            v.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(t.second)
+                setStroke(if (i == temaGuardado()) (3 * d).toInt() else (1 * d).toInt(), if (i == temaGuardado()) Color.WHITE else 0x66FFFFFF)
+            }
+            v.contentDescription = "Color ${t.first}"
+            v.setOnClickListener {
+                if (i != temaGuardado()) {
+                    getSharedPreferences("oid", Context.MODE_PRIVATE).edit().putInt("tema", i).apply()
+                    recreate()
+                }
+            }
+            fila.addView(v)
+        }
+    }
+
+    private fun temaGuardado() = getSharedPreferences("oid", Context.MODE_PRIVATE).getInt("tema", 0).coerceIn(0, temas.size - 1)
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(temas[temaGuardado()].third)          // antes de crear las vistas: el tema define el tono de todo
         super.onCreate(savedInstanceState)
         // Pantalla completa: las barras de Android son transparentes y dejan ver el fondo de la app
         enableEdgeToEdge(
@@ -207,6 +241,8 @@ class MainActivity : AppCompatActivity() {
         versionTitulo = findViewById(R.id.versionTitulo)
         actualizarTexto = findViewById(R.id.actualizarTexto)
         progresoActualizar = findViewById(R.id.progresoActualizar)
+        progreso.colorear(colorAttr(R.attr.oidAcento)); progresoActualizar.colorear(colorAttr(R.attr.oidAcento))
+        montarTemas()
         btnActualizar = findViewById(R.id.btnActualizar)
 
         vista.implementationMode = PreviewView.ImplementationMode.COMPATIBLE   // permite bordes redondeados
@@ -364,11 +400,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun estado(texto: String, tipo: Tipo, cargando: Boolean = false) {
         runOnUiThread {
-            val color = ContextCompat.getColor(this, when (tipo) { Tipo.OK -> R.color.ok; Tipo.ERROR -> R.color.error; Tipo.INFO -> R.color.acento })
+            val color = when (tipo) { Tipo.OK, Tipo.INFO -> colorAttr(R.attr.oidAcento); Tipo.ERROR -> ContextCompat.getColor(this, R.color.error) }
             estadoTexto.text = texto
             iconoEstado.setImageResource(when (tipo) { Tipo.OK -> R.drawable.ic_check_circle; Tipo.ERROR -> R.drawable.ic_error; Tipo.INFO -> R.drawable.ic_info })
             iconoEstado.setColorFilter(color)
-            tarjetaEstado.strokeColor = if (tipo == Tipo.INFO) ContextCompat.getColor(this, R.color.vidrio_borde) else color
+            tarjetaEstado.strokeColor = if (tipo == Tipo.INFO) colorAttr(R.attr.oidLinea) else color
             progreso.activo = cargando
             progreso.visibility = if (cargando) View.VISIBLE else View.GONE
         }
@@ -663,6 +699,11 @@ class MainActivity : AppCompatActivity() {
         runCatching {
             contentResolver.query(uri, arrayOf("last_modified"), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) modificado = c.getLong(0) }
         }
+        // No se envían programas: pesan mucho y gastan el servicio gratuito. Documentos, imágenes y texto sí.
+        if (Regex("\\.(apk|apks|xapk|aab|exe|msi|msix|dmg|pkg|deb|rpm|jar|bat|cmd|com|scr|ps1|vbs|sh|dll|lnk|reg|appimage)$", RegexOption.IGNORE_CASE).containsMatchIn(nombre)) {
+            quitarArchivo()
+            return estado("No se envían programas (APK, EXE…). Elige un documento, una imagen o un texto.", Tipo.ERROR)
+        }
         val tipo = contentResolver.getType(uri) ?: "application/octet-stream"
         archivo = Elegido(uri, nombre, tam, tipo, modificado)
         modo = Modo.ARCHIVO
@@ -713,7 +754,7 @@ class MainActivity : AppCompatActivity() {
             ultimoCodigo = -1; aciertos = 0; escaneando = true
             reposo.visibility = View.GONE
             vista.visibility = View.VISIBLE
-            visor.colorMarco = ContextCompat.getColor(this, R.color.acento)
+            visor.colorMarco = colorAttr(R.attr.oidAcento)
             visor.visibility = View.VISIBLE
             visor.escaneando = true
             btnEscanear.text = "Detener"
@@ -754,7 +795,7 @@ class MainActivity : AppCompatActivity() {
                     if (aciertos >= 2 && escaneando) {          // dos lecturas seguidas iguales: descarta falsos positivos
                         escaneando = false
                         runOnUiThread {
-                            visor.colorMarco = ContextCompat.getColor(this, R.color.ok)
+                            visor.colorMarco = colorAttr(R.attr.oidAcento)
                             confirmarConVibracion()
                             visor.postDelayed({ detenerCamara() }, 350)   // deja ver el marco en verde un instante
                             enviar(codigo, "Marcador leído")

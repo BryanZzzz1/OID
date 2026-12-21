@@ -51,7 +51,7 @@
                     android:letterSpacing="-0.02"
                     android:text="Enviar link, texto o archivo"
                     android:textAllCaps="true"
-                    android:textColor="@color/texto"
+                    android:textColor="?attr/oidAcento"
                     android:textSize="22sp" />
 
                 <TextView
@@ -111,7 +111,7 @@
                     android:text="Recibido desde Compartir"
                     android:visibility="gone"
                     app:chipIcon="@drawable/ic_check_circle"
-                    app:chipIconTint="@color/ok" />
+                    app:chipIconTint="?attr/oidAcento" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipArchivo"
@@ -122,7 +122,7 @@
                     android:maxLines="1"
                     android:visibility="gone"
                     app:chipIcon="@drawable/ic_check_circle"
-                    app:chipIconTint="@color/ok"
+                    app:chipIconTint="?attr/oidAcento"
                     app:closeIconVisible="true" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -173,7 +173,7 @@
                             android:layout_height="56dp"
                             android:alpha="0.9"
                             android:src="@drawable/ic_camera"
-                            app:tint="@color/acento" />
+                            app:tint="?attr/oidAcento" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -275,7 +275,7 @@
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
                         android:text="Pega o comparte un link, texto o archivo y elige cómo conectar."
-                        android:textColor="@color/texto"
+                        android:textColor="?attr/oidAcento"
                         android:textSize="15sp" />
                 </LinearLayout>
 
@@ -301,6 +301,44 @@
             android:orientation="vertical"
             android:visibility="gone">
 
+        <!-- Color del tema -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Tarjeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Color"
+                    android:textColor="?attr/oidAcento"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Solo cambia el tono, no el diseño."
+                    android:textColor="@color/suave"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:id="@+id/temasFila"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- Actualizaciones -->
         <com.google.android.material.card.MaterialCardView
             style="@style/Tarjeta"
@@ -319,7 +357,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Versión"
-                    android:textColor="@color/texto"
+                    android:textColor="?attr/oidAcento"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 

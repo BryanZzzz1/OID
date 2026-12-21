@@ -6,7 +6,7 @@
 
 **Un marcador visual propio que lleva información de una pantalla a un móvil — y de un móvil a una pantalla — sin cuentas y sin instalar nada en la pantalla.**
 
-[Cómo funciona](#cómo-funciona) · [Diseño](#diseño) · [El marcador](#el-marcador) · [Qué puede hacer](#qué-puede-hacer-oid) · [App Android](#app-android) · [Probar y desplegar](#probar-y-desplegar) · [Límites](#límites)
+[Cómo funciona](#cómo-funciona) · [Diseño](#diseño) · [El marcador](#el-marcador) · [Qué puede hacer](#qué-puede-hacer-oid) · [App Android](#app-android) · [Probar y desplegar](#probar-y-desplegar) · [Límites](#límites) · [Avance y reutilización](docs/AVANCE.md)
 
 <br>
 
@@ -80,7 +80,7 @@ La interfaz sigue una línea de **diseño gráfico en negro**, inspirada en el e
 
 <div align="center"><img src="docs/img/logo.svg" alt="Logo de OID" width="120"></div>
 
-**App Android:** mismo negro, bloques rectos y microtexto, con un **menú inferior** de tres pestañas (Escanear, Código y Ajustes). La pestaña activa es un bloque blanco. Más abajo se describe.
+**App Android:** mismo negro, bloques rectos y microtexto, con un **menú inferior** de cinco pestañas (Escanear, Código, Ofrecer, Recibir y Ajustes). La pestaña activa es un bloque blanco. Más abajo se describe.
 
 La base visual compartida de la web está en [`public/oid.css`](public/oid.css).
 
@@ -137,13 +137,14 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 **Qué hace**
 
 - Recibe el link desde **Compartir** de Chrome (y de cualquier app que comparta texto) o con el botón **Pegar**.
-- Pestaña **Escanear**: cámara con visor y línea de escaneo. Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
+- Pestaña **Escanear**: un botón **Escanear marcador** abre el escáner a pantalla completa (cámara, marco de lectura y botón Cerrar). Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
 - Pestaña **Código**: escribir a mano los números que aparecen bajo el marcador.
-- **Móvil a móvil** (pestaña **Ofrecer**, página completa): texto, links y documentos PDF, Word o Excel (hasta 10 MB; no fotos ni programas). Se entrega con un código de 10 caracteres que se escribe en **Recibir**, mostrando el marcador propio (el otro lo escanea en **Recibir → Escanear el marcador de quien envía** y ambos comparan una verificación de 4 dígitos antes de **Enviar**), o escaneando el marcador del otro móvil. El marcador se dibuja con `oid.js` dentro de un WebView, con los mismos 6 estilos y colores que la web.
+- **Móvil a móvil** (pestaña **Ofrecer**, página completa): texto, links y documentos PDF, Word o Excel (hasta 10 MB; no fotos ni programas). Se entrega con un código de 10 caracteres que se escribe en **Recibir**, mostrando el marcador propio (el otro lo escanea en **Recibir → Escanear el marcador de quien envía** y ambos comparan una verificación de 4 dígitos antes de **Enviar**), o escaneando el marcador del otro móvil. El marcador se dibuja con `oid.js` dentro de un WebView, con los mismos 6 estilos y colores que la web, grande y fijo (sin scroll).
+- Pestaña **Recibir** (página completa): con un código de 10 caracteres, o sin código escaneando el marcador de quien envía o mostrando el propio. Lo recibido se muestra o se guarda en `Descargas/OID` con **Descargar** y **Abrir**.
 - Pestaña **Ajustes**: actualizaciones de la app y acceso a las preguntas frecuentes. La app siempre usa el servidor de OID (`https://oid-marker.vercel.app`); la dirección va fija y se explica en el FAQ.
 - Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado.
 - **Pantalla completa:** las barras de estado y de navegación de Android son transparentes y dejan ver el fondo de la app.
-- **Menú inferior** con las tres pestañas; la activa es un bloque blanco. Se esconde mientras el teclado está abierto.
+- **Menú inferior** con las cinco pestañas; la activa es un bloque blanco. Se esconde mientras el teclado está abierto.
 - **Actualizador integrado**: se actualiza sin desinstalar (ver más abajo).
 - Diseño negro de bloques rectos y microtexto técnico, con la misma línea visual que la web.
 
@@ -151,7 +152,9 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 
 | Archivo | Qué hace |
 |---|---|
-| `MainActivity.kt` | Una sola pantalla con tres pestañas (menú inferior): link, escanear, código, estado, servidor y actualizaciones. Envía con `POST /api/send`. |
+| `MainActivity.kt` | Una sola actividad con cinco pestañas (menú inferior): escanear (escáner a pantalla completa), código, Ofrecer, Recibir y ajustes. Envía con `POST /api/send` y `POST /api/oferta`; recibe con `GET /api/poll` y `GET /api/oferta`. |
+| `Cifrado.kt` | Cifrado de extremo a extremo (sesión por ECDH, ofertas por código, archivos en trozos). Solo usa Java estándar; se prueba en el PC con `android/verificador`. |
+| `ImagenWebp.kt` | Convierte imágenes grandes a WebP antes de enviarlas. |
 | `OidDetector.kt` | Lector del marcador con OpenCV: contornos, perspectiva y umbral local por celda. Es el mismo algoritmo que `tools/oid_detector.py`. |
 | `VisorView.kt` | Marco de escaneo sobre la cámara. |
 | `CarreteraView.kt` | Cargador de rayas de advertencia, igual que la barra de la web. |
@@ -167,9 +170,9 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 **Qué está probado y qué no**
 
 - El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
-- La lectura con la cámara de un móvil real se probó en una versión anterior de la app; el diseño actual (menú inferior), el actualizador y el cargador de carretera todavía no se han probado en un móvil, porque aquí no hay emulador.
+- La lectura con la cámara de un móvil real se probó en una versión anterior de la app. Las pantallas nuevas (Ofrecer, Recibir, escáner a pantalla completa, marcador propio), el cifrado móvil a móvil en un teléfono real y el actualizador no se han ejecutado en un dispositivo desde aquí (no hay emulador). El cifrado y las llamadas al servidor sí se probaron en el PC. Detalle en [`docs/AVANCE.md`](docs/AVANCE.md).
 
-**APK ya compilado:** versión 0.4 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
+**APK ya compilado:** versión 0.25 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
 
 ```bash
 cd android
@@ -224,9 +227,13 @@ node dev.js        # http://localhost:3000
 |---|---|
 | `/` | Muestra el marcador y espera el link. |
 | `/faq.html` | Preguntas frecuentes sobre OID. |
-| `/api/session` | `POST`. Crea una sesión: devuelve el código de 25 bits y un token privado. |
-| `/api/send` | `POST {code, url}`. Deja el link en el buzón de esa sesión. Solo `http` y `https`. |
-| `/api/poll` | `GET ?code=&token=`. La pantalla recoge el link una sola vez. |
+| `/api/session` | `POST {pub}`. Crea una sesión: devuelve el código de 25 bits y un token privado. |
+| `/api/clave` | `GET ?code=`. Clave pública de esa sesión, para cifrar. |
+| `/api/send` | `POST {code, enc}`. Deja el envío cifrado en el buzón de esa sesión (`url` o `text` en claro solo por compatibilidad con apps antiguas). |
+| `/api/poll` | `GET ?code=&token=[&ack=1]`. La pantalla recoge el envío; `ack` lo confirma y borra. |
+| `/api/oferta` | `POST {id, iv, ct}` deja un sobre cifrado con código; `GET ?id=` lo recoge; `POST {id, ack}` lo borra. |
+| `/api/trozo` | Trozos cifrados de archivos grandes (`POST`, `GET ?id=&i=`, `POST {id, n, ack}`). |
+| `/api/limites` | `GET`. Límites de texto, archivo y trozo. |
 | `/app/` | Página de pruebas para enviar escribiendo el código. |
 
 ## Pruebas del marcador
@@ -273,11 +280,11 @@ Estas cifras salen de **imágenes simuladas**, no de cámaras reales.
 ## Estructura
 
 ```
-api/        funciones serverless: session, send, poll, oferta (envío por código), trozo (archivos grandes) y el buzón temporal (_store)
+api/        funciones serverless: session, clave, send, poll, oferta (envío por código), trozo (archivos grandes), limites y el buzón temporal (_store)
 public/     web (inicio y FAQ), estilos (oid.css), temas de color (tema.js), cifrado (cifrado.js), marcador (oid.js), logo y /app
 tools/      detector de referencia y pruebas del marcador (Python)
 android/    app nativa (Kotlin) y verificador del detector
-docs/       imágenes de este README
+docs/       imágenes de este README y AVANCE.md (estado del proyecto y guía para reutilizarlo en otros proyectos)
 dev.js      servidor local
 ```
 

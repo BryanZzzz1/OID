@@ -358,6 +358,7 @@ class MainActivity : AppCompatActivity() {
             (grupo.getChildAt(0) as ImageView).setColorFilter(if (on) activo else apagado)
             (grupo.getChildAt(1) as TextView).setTextColor(if (on) activo else apagado)
         }
+        findViewById<View>(R.id.navRecibir).let { r -> val g = r as android.view.ViewGroup; (g.getChildAt(0) as ImageView).setColorFilter(apagado); (g.getChildAt(1) as TextView).setTextColor(apagado) }
         if (avisar) when (p) {
             Pestana.ESCANEAR -> estado("Apunta la cámara al marcador de la otra pantalla.", Tipo.INFO)
             Pestana.CODIGO -> estado("Escribe el código que aparece debajo del marcador.", Tipo.INFO)
@@ -796,7 +797,7 @@ class MainActivity : AppCompatActivity() {
             ultimoCodigo = -1; aciertos = 0; escaneando = true
             reposo.visibility = View.GONE
             vista.visibility = View.VISIBLE
-            visor.colorMarco = colorAttr(R.attr.oidAcento)
+            visor.colorMarco = if (esClaro(temaGuardado())) 0xFFF4F4F1.toInt() else colorAttr(R.attr.oidAcento)
             visor.visibility = View.VISIBLE
             visor.escaneando = true
             btnEscanear.text = "Detener"
@@ -837,7 +838,7 @@ class MainActivity : AppCompatActivity() {
                     if (aciertos >= 2 && escaneando) {          // dos lecturas seguidas iguales: descarta falsos positivos
                         escaneando = false
                         runOnUiThread {
-                            visor.colorMarco = colorAttr(R.attr.oidAcento)
+                            visor.colorMarco = if (esClaro(temaGuardado())) 0xFFF4F4F1.toInt() else colorAttr(R.attr.oidAcento)
                             confirmarConVibracion()
                             visor.postDelayed({ detenerCamara() }, 350)   // deja ver el marco en verde un instante
                             enviar(codigo, "Marcador leído")

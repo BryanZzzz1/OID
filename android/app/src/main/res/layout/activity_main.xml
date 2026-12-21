@@ -173,7 +173,7 @@
                             android:layout_height="56dp"
                             android:alpha="0.9"
                             android:src="@drawable/ic_camera"
-                            app:tint="?attr/oidAcento" />
+                            app:tint="#F4F4F1" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -181,7 +181,7 @@
                             android:layout_marginTop="12dp"
                             android:gravity="center"
                             android:text="Apunta la cámara al marcador que muestra la otra pantalla"
-                            android:textColor="?attr/oidSuave"
+                            android:textColor="#A6A6A6"
                             android:textSize="15sp" />
                     </LinearLayout>
                 </FrameLayout>

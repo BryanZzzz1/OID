@@ -1,7 +1,7 @@
 {
-  "versionCode": 16,
-  "versionName": "0.16",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.16/OID-release.apk",
-  "sha256": "a9f9385c8fc11c34e360dee188b8436b6a833c4a7d24472db436448395f4782e",
-  "notas": "Selector de color desplegable y siete temas claros (uno por color)."
+  "versionCode": 17,
+  "versionName": "0.17",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.17/OID-release.apk",
+  "sha256": "7cdb88ce67a96f1a3289cbd20c6d5a14c46a1d43795cc9f22e61e3c91e3ca49a",
+  "notas": "Arreglo: iconos de cámara y Recibir visibles en los temas claros."
 }

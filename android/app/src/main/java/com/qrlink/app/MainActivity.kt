@@ -61,7 +61,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var linkLayout: TextInputLayout
     private lateinit var linkInput: TextInputEditText
     private lateinit var chipCompartido: Chip
-    private lateinit var modo: MaterialButtonToggleGroup
+    private enum class Pestana { ESCANEAR, CODIGO, AJUSTES }
+    private lateinit var paginaEnviar: View
+    private lateinit var paginaAjustes: View
+    private lateinit var menu: View
+    private lateinit var navEscanear: View
+    private lateinit var navCodigo: View
+    private lateinit var navAjustes: View
+    private var pestana = Pestana.ESCANEAR
     private lateinit var panelEscanear: MaterialCardView
     private lateinit var panelCodigo: MaterialCardView
     private lateinit var vista: PreviewView
@@ -99,12 +106,18 @@ class MainActivity : AppCompatActivity() {
         configurarEventos()
         versionTitulo.text = "Versión ${Actualizador.instalada(this).second}"
         buscarActualizacion(manual = false)
-        val scroll = findViewById<View>(R.id.scroll)
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
-            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(b.left, b.top, b.right, b.bottom)
+        val raiz = findViewById<View>(R.id.raiz)
+        ViewCompat.setOnApplyWindowInsetsListener(raiz) { v, insets ->
+            val barras = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val teclado = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val tecladoAbierto = teclado > barras.bottom
+            v.setPadding(barras.left, barras.top, barras.right, if (tecladoAbierto) teclado else 0)
+            // Con el teclado abierto el menú se esconde para no quitar espacio
+            menu.visibility = if (tecladoAbierto) View.GONE else View.VISIBLE
+            menu.setPadding(menu.paddingLeft, 0, menu.paddingRight, barras.bottom + (8 * resources.displayMetrics.density).toInt())
             insets
         }
+        irA(Pestana.ESCANEAR, avisar = false)
         if (!openCvListo) estado("No se pudo cargar el lector del marcador en este dispositivo. Usa la opción Código.", Tipo.ERROR)
         leerIntent(intent)
     }
@@ -141,7 +154,12 @@ class MainActivity : AppCompatActivity() {
         linkLayout = findViewById(R.id.linkLayout)
         linkInput = findViewById(R.id.linkInput)
         chipCompartido = findViewById(R.id.chipCompartido)
-        modo = findViewById(R.id.modo)
+        paginaEnviar = findViewById(R.id.paginaEnviar)
+        paginaAjustes = findViewById(R.id.paginaAjustes)
+        menu = findViewById(R.id.menu)
+        navEscanear = findViewById(R.id.navEscanear)
+        navCodigo = findViewById(R.id.navCodigo)
+        navAjustes = findViewById(R.id.navAjustes)
         panelEscanear = findViewById(R.id.panelEscanear)
         panelCodigo = findViewById(R.id.panelCodigo)
         vista = findViewById(R.id.vista)
@@ -175,17 +193,9 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        modo.addOnButtonCheckedListener { _, id, marcado ->
-            if (!marcado) return@addOnButtonCheckedListener
-            val escanear = id == R.id.btnModoEscanear
-            panelEscanear.visibility = if (escanear) View.VISIBLE else View.GONE
-            panelCodigo.visibility = if (escanear) View.GONE else View.VISIBLE
-            if (!escanear) detenerCamara()
-            estado(
-                if (escanear) "Apunta la cámara al marcador de la otra pantalla." else "Escribe el código que aparece debajo del marcador.",
-                Tipo.INFO
-            )
-        }
+        navEscanear.setOnClickListener { irA(Pestana.ESCANEAR) }
+        navCodigo.setOnClickListener { irA(Pestana.CODIGO) }
+        navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
 
         btnEscanear.setOnClickListener { if (escaneando) detenerCamara() else empezar() }
         btnEnviarCodigo.setOnClickListener { enviarPorCodigo() }
@@ -214,11 +224,29 @@ class MainActivity : AppCompatActivity() {
                 else -> buscarActualizacion(manual = true)
             }
         }
+    }
 
-        findViewById<View>(R.id.btnAjustes).setOnClickListener {
-            val abrir = tarjetaServidor.visibility != View.VISIBLE
-            tarjetaServidor.visibility = if (abrir) View.VISIBLE else View.GONE
-            (it as TextView).text = if (abrir) "Ocultar ajustes" else "Ajustes del servidor"
+    /** Cambia de pestaña del menú inferior. */
+    private fun irA(p: Pestana, avisar: Boolean = true) {
+        pestana = p
+        paginaEnviar.visibility = if (p == Pestana.AJUSTES) View.GONE else View.VISIBLE
+        paginaAjustes.visibility = if (p == Pestana.AJUSTES) View.VISIBLE else View.GONE
+        panelEscanear.visibility = if (p == Pestana.ESCANEAR) View.VISIBLE else View.GONE
+        panelCodigo.visibility = if (p == Pestana.CODIGO) View.VISIBLE else View.GONE
+        if (p != Pestana.ESCANEAR) detenerCamara()
+        val activo = ContextCompat.getColor(this, R.color.acento)
+        val apagado = ContextCompat.getColor(this, R.color.suave)
+        listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
+            val on = t == p
+            val grupo = v as android.view.ViewGroup
+            v.setBackgroundResource(if (on) R.drawable.bg_menu_activo else 0)
+            (grupo.getChildAt(0) as ImageView).setColorFilter(if (on) activo else apagado)
+            (grupo.getChildAt(1) as TextView).setTextColor(if (on) activo else apagado)
+        }
+        if (avisar) when (p) {
+            Pestana.ESCANEAR -> estado("Apunta la cámara al marcador de la otra pantalla.", Tipo.INFO)
+            Pestana.CODIGO -> estado("Escribe el código que aparece debajo del marcador.", Tipo.INFO)
+            Pestana.AJUSTES -> {}
         }
     }
 
@@ -324,7 +352,7 @@ class MainActivity : AppCompatActivity() {
         if (url.isEmpty()) return
         linkInput.setText(url)
         chipCompartido.visibility = View.VISIBLE
-        modo.check(R.id.btnModoEscanear)
+        irA(Pestana.ESCANEAR, avisar = false)
         // Si ya hay permiso de cámara, abre el visor directamente: un toque menos
         if (openCvListo && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) empezar()
         else estado("Link recibido. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)

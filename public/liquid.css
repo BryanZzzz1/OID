@@ -1,0 +1,42 @@
+/* OID · base visual "liquid glass" negro con tonos blancos: fondo fluido en movimiento + vidrio con brillo. Lo usan index.html y faq.html */
+:root{
+  --texto:#fff; --suave:rgba(255,255,255,.72); --acento:#fff; --ok:#bbf7d0; --err:#fecdd3;
+  --vidrio:rgba(255,255,255,.10); --vidrio-fuerte:rgba(255,255,255,.18); --borde:rgba(255,255,255,.26);
+  --tinta:#0a0a0a;   /* texto oscuro sobre botones blancos */
+  --grad:linear-gradient(120deg,#ffffff 0%,#f1f5f9 45%,#cbd5e1 100%);
+}
+*{box-sizing:border-box}
+html{background:#000}   /* igual que theme-color: la barra de estado se funde con la página */
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);background:transparent}
+
+/* Fondo fluido: luces blancas y plateadas que se mueven y cambian de forma sobre negro */
+.fondo{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(135deg,#000 0%,#15151b 40%,#000 70%,#101015 100%);background-size:300% 300%;animation:cambia 22s ease-in-out infinite}
+@keyframes cambia{0%,100%{background-position:0% 30%}50%{background-position:100% 70%}}
+.fondo i{position:absolute;display:block;filter:blur(46px);will-change:transform,border-radius;
+  border-radius:60% 40% 30% 70% / 60% 30% 70% 40%;animation:fluye 14s ease-in-out infinite alternate}
+.fondo i:nth-child(1){width:60vmax;height:54vmax;left:-20vmax;top:-18vmax;background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.62),rgba(255,255,255,0) 70%)}
+.fondo i:nth-child(2){width:54vmax;height:58vmax;right:-22vmax;top:8vmax;background:radial-gradient(circle at 50% 50%,rgba(203,213,225,.5),rgba(203,213,225,0) 70%);animation-duration:18s;animation-delay:-6s}
+.fondo i:nth-child(3){width:62vmax;height:52vmax;left:-14vmax;bottom:-24vmax;background:radial-gradient(circle at 50% 50%,rgba(255,247,237,.45),rgba(255,247,237,0) 70%);animation-duration:16s;animation-delay:-11s}
+.fondo i:nth-child(4){width:46vmax;height:46vmax;right:-8vmax;bottom:-18vmax;background:radial-gradient(circle at 50% 50%,rgba(226,232,240,.5),rgba(226,232,240,0) 70%);animation-duration:20s;animation-delay:-3s}
+@keyframes fluye{
+  0%{transform:translate3d(0,0,0) rotate(0) scale(1);border-radius:60% 40% 30% 70% / 60% 30% 70% 40%}
+  50%{border-radius:35% 65% 55% 45% / 45% 55% 40% 60%}
+  100%{transform:translate3d(20vmax,14vmax,0) rotate(60deg) scale(1.25);border-radius:50% 50% 38% 62% / 38% 62% 50% 50%}
+}
+
+/* Vidrio líquido: translúcido, con reflejo blanco en el borde y brillo arriba a la izquierda */
+.panel{
+  position:relative;overflow:hidden;border-radius:36px;
+  background:linear-gradient(135deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.05) 48%,rgba(255,255,255,.12) 100%);
+  border:1px solid var(--borde);
+  box-shadow:0 30px 80px rgba(0,0,0,.7),inset 2px 2px 0 rgba(255,255,255,.34),inset -1px -1px 0 rgba(255,255,255,.1),inset 0 0 44px rgba(255,255,255,.05);
+  -webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);
+}
+.panel::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(110% 55% at 18% 0%,rgba(255,255,255,.22),transparent 58%)}
+.panel>*{position:relative}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .panel{background:rgba(28,28,34,.94)}
+}
+
+@media (prefers-reduced-motion:reduce){ .fondo,.fondo i{animation:none} }

@@ -7,113 +7,96 @@
 <meta name="theme-color" content="#000000">
 <title>OID</title>
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/liquid.css">
 <style>
-  :root{
-    --texto:#f5f7fb; --suave:rgba(226,232,240,.62); --acento:#7cb4ff; --ok:#4ade80; --err:#fb7185;
-    --vidrio:rgba(255,255,255,.065); --vidrio-fuerte:rgba(255,255,255,.11); --borde:rgba(255,255,255,.14);
-    --duracion:2600ms; /* tiempo de la barra de carga antes de abrir el link */
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%}
+  :root{ --duracion:2600ms; /* tiempo de la barra de carga antes de abrir el link */ }
+  html,body{min-height:100%}
   body{
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--texto);
-    background:#000; min-height:100vh; min-height:100dvh; overflow-x:hidden;
-    display:grid; place-items:center;
+    min-height:100vh; min-height:100dvh; overflow-x:hidden; display:grid; place-items:center;
     padding:max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left));
   }
-  /* Luces de fondo: dan algo que desenfocar detrás del vidrio */
-  .fondo{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#0b1020 0%,#000 60%)}
-  .fondo::before,.fondo::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
-  .fondo::before{width:46vmax;height:46vmax;left:-12vmax;top:-14vmax;background:radial-gradient(circle,#2563eb 0%,transparent 65%);animation:flota 18s ease-in-out infinite alternate}
-  .fondo::after{width:40vmax;height:40vmax;right:-12vmax;bottom:-14vmax;background:radial-gradient(circle,#7c3aed 0%,transparent 65%);animation:flota 22s ease-in-out infinite alternate-reverse}
-  @keyframes flota{to{transform:translate3d(6vmax,4vmax,0) scale(1.12)}}
 
-  /* Vidrio */
-  .panel{
-    background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
-    border:1px solid var(--borde); border-radius:28px;
-    box-shadow:0 24px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.16);
-    -webkit-backdrop-filter:blur(26px) saturate(150%); backdrop-filter:blur(26px) saturate(150%);
-  }
-  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    .panel{background:rgba(22,24,32,.92)}
-  }
+  /* Las dos tarjetas miden lo mismo: mismo ancho y mismo alto */
+  main{width:100%;max-width:980px;display:grid;gap:clamp(1rem,3.5vw,2.2rem);grid-template-columns:1fr;align-items:stretch;justify-items:stretch}
+  @media (min-width:780px){ main{grid-template-columns:1fr 1fr} }
+  @media (max-width:779px){ main{max-width:520px} }
 
-  main{width:100%;max-width:980px;display:grid;gap:clamp(1rem,3.5vw,2.2rem);grid-template-columns:1fr;align-items:center;justify-items:center}
-  @media (min-width:780px){ main{grid-template-columns:auto 1fr;justify-items:stretch} }
-
-  .marco{padding:clamp(.7rem,2vw,1rem);justify-self:center}
+  /* Tarjeta del marcador: marco de color fluido, como una tarjeta de cristal teñida */
+  .marco{padding:clamp(.8rem,2.2vw,1.1rem);display:grid;place-items:center;
+    background:linear-gradient(135deg,rgba(255,255,255,.55) 0%,rgba(203,213,225,.22) 50%,rgba(255,255,255,.42) 100%)}
+  .marco::before{background:radial-gradient(110% 55% at 18% 0%,rgba(255,255,255,.45),transparent 60%)}
   /* El marcador siempre va sobre blanco: así se lee bien con la cámara */
-  .qrbox{background:#fff;padding:7%;border-radius:20px;width:min(76vw,56vh,420px);aspect-ratio:1}
-  @media (min-width:780px){ .qrbox{width:min(38vw,66vh,420px)} }
+  .qrbox{background:#fff;padding:7%;border-radius:26px;width:min(100%,56vh,440px);aspect-ratio:1;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+  @media (min-width:780px){ .qrbox{width:min(100%,66vh,440px)} }
   #qr,#qr svg{width:100%;height:100%;display:block}
 
-  .info{padding:clamp(1.3rem,3.5vw,2.2rem);width:100%;max-width:520px}
+  .info{padding:clamp(1.4rem,3.5vw,2.3rem);display:flex;flex-direction:column;justify-content:center}
   @media (max-width:779px){ .info{text-align:center} .info .marca{justify-content:center} }
   .marca{display:flex;align-items:center;gap:.6rem;margin:0 0 1rem}
-  .marca img{width:52px;height:52px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
-  h1{font-size:clamp(1.5rem,4.6vw,2.1rem);line-height:1.15;margin:0 0 .8rem;letter-spacing:-.01em}
+  .marca img{width:58px;height:58px;border-radius:20px;border:3px solid rgba(255,255,255,.92);box-shadow:0 8px 26px rgba(0,0,0,.6)}
+  h1{font-size:clamp(1.55rem,4.8vw,2.2rem);line-height:1.12;margin:0 0 .8rem;letter-spacing:-.015em;text-shadow:0 2px 18px rgba(0,0,0,.5)}
   ol{padding-left:1.2rem;margin:0 0 1.1rem;color:var(--suave);line-height:1.7;font-size:clamp(.95rem,2.6vw,1.05rem)}
   @media (max-width:779px){ ol{display:inline-block;text-align:left} }
-  ol b{color:var(--texto)}
+  ol b{color:#fff}
   .codigo{margin:.1rem 0 1.2rem;color:var(--suave);font-size:.95rem}
-  .codigo b{display:inline-block;margin-left:.3rem;padding:.2rem .65rem;border-radius:10px;background:rgba(0,0,0,.45);border:1px solid var(--borde);
-            color:var(--texto);letter-spacing:.1em;font-variant-numeric:tabular-nums;font-size:1.05rem}
+  .codigo b{display:inline-block;margin-left:.4rem;padding:.25rem .8rem;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--borde);
+            box-shadow:inset 1px 1px 0 rgba(255,255,255,.3);color:#fff;letter-spacing:.1em;font-variant-numeric:tabular-nums;font-size:1.05rem}
 
   .acciones{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
   @media (max-width:779px){ .acciones{justify-content:center} }
-  .estado{display:inline-flex;align-items:center;gap:.55rem;padding:.55rem 1rem;border-radius:999px;font-size:.93rem;color:var(--suave);
-          background:var(--vidrio);border:1px solid var(--borde);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-  .dot{width:.62rem;height:.62rem;border-radius:50%;background:var(--acento);box-shadow:0 0 12px var(--acento);animation:pulso 1.4s ease-in-out infinite}
-  .estado.err .dot{background:var(--err);box-shadow:0 0 12px var(--err);animation:none}
+  .estado{display:inline-flex;align-items:center;gap:.55rem;padding:.6rem 1.05rem;border-radius:999px;font-size:.93rem;color:#fff;
+          background:var(--vidrio);border:1px solid var(--borde);box-shadow:inset 1px 1px 0 rgba(255,255,255,.4);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .dot{width:.62rem;height:.62rem;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff;animation:pulso 1.4s ease-in-out infinite}
+  .estado.err .dot{background:#fb7185;box-shadow:0 0 12px #fb7185;animation:none}
   @keyframes pulso{50%{opacity:.3}}
 
-  .recargar{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:44px;padding:.55rem 1.15rem;border-radius:999px;cursor:pointer;
-            color:var(--texto);font:inherit;font-weight:600;font-size:.95rem;background:var(--vidrio-fuerte);border:1px solid var(--borde);
-            box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transition:transform .15s,box-shadow .2s,border-color .2s}
-  .recargar:hover{border-color:rgba(124,180,255,.6);box-shadow:0 0 22px rgba(124,180,255,.28),inset 0 1px 0 rgba(255,255,255,.2)}
+  /* Botón de color, como el "SCAN CODE" del diseño de referencia */
+  .recargar{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:46px;padding:.6rem 1.35rem;border-radius:999px;cursor:pointer;
+            color:var(--tinta);font:inherit;font-weight:800;font-size:.9rem;letter-spacing:.04em;text-transform:uppercase;background:var(--grad);border:1px solid rgba(255,255,255,.7);
+            box-shadow:0 10px 28px rgba(0,0,0,.55),inset 1px 1px 0 #fff;transition:transform .15s,box-shadow .2s,filter .2s}
+  .recargar:hover{filter:brightness(1.06);box-shadow:0 14px 34px rgba(255,255,255,.18),inset 1px 1px 0 #fff}
   .recargar:active{transform:scale(.97)}
-  .recargar:focus-visible,summary:focus-visible,.btn:focus-visible{outline:3px solid var(--acento);outline-offset:3px}
+  .recargar:focus-visible,summary:focus-visible,.btn:focus-visible,.mas a:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .recargar svg{width:1.1em;height:1.1em;transition:transform .5s}
   .recargar.gira svg{transform:rotate(360deg)}
   @media (max-width:779px){ .recargar{width:100%;max-width:320px} }
 
   .mas{margin:1.2rem 0 0;font-size:.95rem}
-  .mas a{color:var(--acento);text-decoration:none;font-weight:600}
-  .mas a:hover{text-decoration:underline}
+  .mas a{color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.5);text-underline-offset:4px;font-weight:600}
+  .mas a:hover{text-decoration-color:#fff}
 
   /* ---------- Pantalla "Link recibido" ---------- */
   #recibido{display:none;width:100%;max-width:560px;padding:clamp(1.5rem,4vw,2.4rem);text-align:center}
   body.recibido main{display:none}
   body.recibido #recibido{display:block;animation:entra .5s cubic-bezier(.2,.8,.2,1)}
   @keyframes entra{from{opacity:0;transform:translateY(14px) scale(.98)}}
-  .check{width:64px;height:64px;margin:0 auto 1rem;border-radius:50%;display:grid;place-items:center;color:var(--ok);
-         background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.45);box-shadow:0 0 34px rgba(74,222,128,.3)}
-  .check svg{width:32px;height:32px;stroke-dasharray:30;stroke-dashoffset:30;animation:trazo .6s .2s ease forwards}
+  .check{width:68px;height:68px;margin:0 auto 1rem;border-radius:50%;display:grid;place-items:center;color:var(--tinta);
+         background:var(--grad);border:2px solid rgba(255,255,255,.8);box-shadow:0 10px 34px rgba(255,255,255,.25),inset 1px 1px 0 #fff}
+  .check svg{width:34px;height:34px;stroke-dasharray:30;stroke-dashoffset:30;animation:trazo .6s .2s ease forwards}
   @keyframes trazo{to{stroke-dashoffset:0}}
   #recibido h1{margin:0 0 .3rem}
   .destino{margin:0;color:var(--suave);font-size:.95rem}
-  .enlace{margin:.8rem 0 0;padding:.7rem .9rem;border-radius:14px;background:rgba(0,0,0,.45);border:1px solid var(--borde);word-break:break-all;font-size:.92rem;text-align:left}
-  .enlace a{color:var(--acento);text-decoration:none}
+  .enlace{margin:.8rem 0 0;padding:.7rem .95rem;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid var(--borde);word-break:break-all;font-size:.92rem;text-align:left}
+  .enlace a{color:#fff;text-decoration:none}
 
-  /* Barra de carga con aspecto de carretera: asfalto, línea central discontinua en movimiento y avance iluminado */
+  /* Barra de carga con aspecto de carretera: asfalto, línea central discontinua en movimiento y avance de color */
   .carretera{margin:1.6rem 0 .6rem}
-  .asfalto{position:relative;height:22px;border-radius:999px;overflow:hidden;background:#07080b;border:1px solid var(--borde);box-shadow:inset 0 2px 8px rgba(0,0,0,.8)}
-  .asfalto::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);opacity:.5;
-    background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 30px);animation:linea 0.9s linear infinite}
+  .asfalto{position:relative;height:24px;border-radius:999px;overflow:hidden;background:rgba(0,0,0,.6);border:1px solid var(--borde);box-shadow:inset 0 2px 8px rgba(0,0,0,.8)}
+  .asfalto::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;transform:translateY(-50%);opacity:.55;
+    background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 30px);animation:linea .9s linear infinite}
   @keyframes linea{to{background-position:30px 0}}
   .avance{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;
-          background:linear-gradient(90deg,rgba(37,99,235,.15),#3b82f6 60%,#93c5fd);box-shadow:0 0 22px rgba(96,165,250,.8)}
-  .avance::after{content:"";position:absolute;right:0;top:50%;width:14px;height:14px;transform:translate(35%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 14px 4px rgba(147,197,253,.9)}
+          background:linear-gradient(90deg,rgba(255,255,255,.35),#e2e8f0 60%,#fff);box-shadow:0 0 22px rgba(255,255,255,.55)}
+  .avance::after{content:"";position:absolute;right:0;top:50%;width:15px;height:15px;transform:translate(35%,-50%);border-radius:50%;background:#fff;box-shadow:0 0 14px 4px rgba(255,255,255,.85)}
   body.recibido .avance{animation:llenar var(--duracion) cubic-bezier(.35,.1,.25,1) forwards}
   @keyframes llenar{to{width:100%}}
   #r-msg{margin:.5rem 0 0;color:var(--suave);font-size:.95rem}
-  .btn{display:inline-block;margin-top:1.1rem;padding:.8rem 1.5rem;border-radius:14px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-weight:700;text-decoration:none;
-       box-shadow:0 10px 30px rgba(37,99,235,.45),inset 0 1px 0 rgba(255,255,255,.3)}
-  .btn:hover{filter:brightness(1.1)}
+  .btn{display:inline-block;margin-top:1.1rem;padding:.8rem 1.6rem;border-radius:999px;background:var(--grad);color:var(--tinta);font-weight:800;text-decoration:none;
+       text-transform:uppercase;letter-spacing:.04em;font-size:.9rem;border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 28px rgba(0,0,0,.55),inset 1px 1px 0 #fff}
+  .btn:hover{filter:brightness(1.06)}
 
   @media (prefers-reduced-motion:reduce){
-    .fondo::before,.fondo::after,.dot,.asfalto::before{animation:none}
+    .dot,.asfalto::before{animation:none}
     body.recibido .avance{animation:none;width:100%}
     .check svg{animation:none;stroke-dashoffset:0}
     body.recibido #recibido{animation:none}
@@ -121,7 +104,7 @@
 </style>
 </head>
 <body>
-<div class="fondo" aria-hidden="true"></div>
+<div class="fondo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <main>
   <section class="panel marco">

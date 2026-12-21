@@ -10,8 +10,8 @@ android {
         applicationId = "com.qrlink.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         // Solo móviles de 64 bits (casi todos). Reduce el APK de ~145 MB a ~45 MB.
         ndk { abiFilters += "arm64-v8a" }
     }

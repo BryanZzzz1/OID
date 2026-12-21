@@ -10,7 +10,7 @@ const send = require("./api/send");
 const poll = require("./api/poll");
 const session = require("./api/session");
 const PUBLIC = path.join(__dirname, "public");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
 http.createServer(async (req, res) => {
   // Mismos atajos que da Vercel: res.status(), res.json()

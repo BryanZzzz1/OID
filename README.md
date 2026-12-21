@@ -6,11 +6,11 @@
 
 **Un marcador visual propio que lleva información de una pantalla a un móvil — y de un móvil a una pantalla — sin cuentas y sin instalar nada en la pantalla.**
 
-[Cómo funciona](#cómo-funciona) · [El marcador](#el-marcador) · [Qué puede hacer](#qué-puede-hacer-oid) · [App Android](#app-android) · [Probar y desplegar](#probar-y-desplegar) · [Límites](#límites)
+[Cómo funciona](#cómo-funciona) · [Diseño](#diseño) · [El marcador](#el-marcador) · [Qué puede hacer](#qué-puede-hacer-oid) · [App Android](#app-android) · [Probar y desplegar](#probar-y-desplegar) · [Límites](#límites)
 
 <br>
 
-<img src="docs/img/web-inicio.png" alt="Web de OID mostrando el marcador" width="760">
+<img src="docs/img/web-inicio.png" alt="Web de OID: marcador a la izquierda y pasos a la derecha, en negro con tonos blancos" width="760">
 
 </div>
 
@@ -49,6 +49,29 @@ sequenceDiagram
 <div align="center">
 <img src="docs/img/web-recibido.png" alt="Pantalla de link recibido con la barra de carga" width="640">
 </div>
+
+## Diseño
+
+Toda la interfaz es **negra con tonos blancos y plateados**, en estilo *liquid glass*: tarjetas de vidrio translúcido con un reflejo claro en el borde y el brillo arriba a la izquierda.
+
+**Web**
+
+- **Fondo vivo:** luces blancas y plateadas que se mueven y cambian de forma sobre negro, sin colores. Se desactiva si el sistema pide "reducir movimiento".
+- **Dos tarjetas del mismo tamaño:** el marcador y las instrucciones miden lo mismo; en el móvil se apilan con el mismo ancho.
+- **Sin franjas:** el color de la barra del navegador coincide con la página, así que no se nota el borde arriba en el móvil.
+- **El marcador siempre sobre blanco**, para que la cámara lo lea bien.
+- **Barra de carga con aspecto de carretera** antes de abrir el link: asfalto, línea discontinua en movimiento y un avance iluminado.
+- **Preguntas frecuentes** con buscador que resalta lo encontrado, filtros por tema (lo básico, posibilidades, límites), botón para expandir o contraer todo, datos clave del marcador y una llamada final. Se enfoca el buscador con la tecla `/`.
+
+<div align="center">
+<img src="docs/img/web-recibido.png" alt="Pantalla de link recibido con la barra de carga en forma de carretera" width="640"><br>
+<img src="docs/img/web-faq.png" alt="Preguntas frecuentes con buscador y filtros" width="500">
+<img src="docs/img/web-movil.png" alt="La web en un móvil" width="250">
+</div>
+
+**App Android:** mismo negro y vidrio, con un **menú inferior** de tres pestañas (Escanear, Código y Ajustes). Más abajo se describe.
+
+La base visual compartida está en [`public/liquid.css`](public/liquid.css).
 
 ## El marcador
 
@@ -100,18 +123,19 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 **Qué hace**
 
 - Recibe el link desde **Compartir** de Chrome (y de cualquier app que comparta texto) o con el botón **Pegar**.
-- Modo **Escanear**: cámara con visor y línea de escaneo. Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
-- Modo **Código**: escribir a mano los números que aparecen bajo el marcador.
+- Pestaña **Escanear**: cámara con visor y línea de escaneo. Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
+- Pestaña **Código**: escribir a mano los números que aparecen bajo el marcador.
+- Pestaña **Ajustes**: servidor (por defecto `https://oid-marker.vercel.app`) y actualizaciones de la app.
 - Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado.
-- El servidor es configurable en *Ajustes del servidor* (por defecto `https://oid-marker.vercel.app`).
+- **Menú inferior** de vidrio flotante con las tres pestañas; se esconde mientras el teclado está abierto.
 - **Actualizador integrado**: se actualiza sin desinstalar (ver más abajo).
-- Diseño de vidrio translúcido sobre negro, igual que la web.
+- Diseño negro de vidrio translúcido, con la misma línea visual que la web.
 
 **Cómo está hecha**
 
 | Archivo | Qué hace |
 |---|---|
-| `MainActivity.kt` | Pantalla única: link, modos Escanear/Código, estado, ajustes y actualizaciones. Envía con `POST /api/send`. |
+| `MainActivity.kt` | Una sola pantalla con tres pestañas (menú inferior): link, escanear, código, estado, servidor y actualizaciones. Envía con `POST /api/send`. |
 | `OidDetector.kt` | Lector del marcador con OpenCV: contornos, perspectiva y umbral local por celda. Es el mismo algoritmo que `tools/oid_detector.py`. |
 | `VisorView.kt` | Marco de escaneo sobre la cámara. |
 | `CarreteraView.kt` | Cargador con aspecto de carretera. |
@@ -127,9 +151,9 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 **Qué está probado y qué no**
 
 - El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
-- La lectura con la cámara de un móvil real se probó en una versión anterior de la app; el rediseño y el actualizador todavía no se han probado en un móvil.
+- La lectura con la cámara de un móvil real se probó en una versión anterior de la app; el diseño actual (menú inferior), el actualizador y el cargador de carretera todavía no se han probado en un móvil, porque aquí no hay emulador.
 
-**APK ya compilado:** en [`dist/OID-debug.apk`](dist/OID-debug.apk) de esta rama.
+**APK ya compilado:** versión 0.3 en [`dist/OID-debug.apk`](dist/OID-debug.apk) de esta rama (unos 29 MB). No hay capturas de la app porque no pude ejecutarla aquí.
 
 ```bash
 cd android

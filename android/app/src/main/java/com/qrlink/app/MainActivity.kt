@@ -314,10 +314,6 @@ class MainActivity : AppCompatActivity() {
             (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OID", SERVIDOR))
             Toast.makeText(this, "Dirección copiada", Toast.LENGTH_SHORT).show()
         }
-        findViewById<View>(R.id.urlChrome).setOnClickListener {
-            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)).setPackage("com.android.chrome").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            catch (_: Exception) { Toast.makeText(this, "Chrome no está instalado. Usa Navegador o copia la dirección.", Toast.LENGTH_LONG).show() }
-        }
         findViewById<View>(R.id.urlNavegador).setOnClickListener {
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             catch (_: Exception) { Toast.makeText(this, "No se encontró un navegador.", Toast.LENGTH_LONG).show() }
@@ -325,7 +321,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.urlWeb).let { u ->      // la dirección de la web con el texto en degradado (del color del tema a un tono más suave)
             u.post {
                 val w = u.paint.measureText(u.text.toString())
-                u.paint.shader = android.graphics.LinearGradient(0f, 0f, w, 0f, intArrayOf(colorAttr(R.attr.oidAcento), colorAttr(R.attr.oidSuave)), null, android.graphics.Shader.TileMode.CLAMP)
+                u.paint.shader = android.graphics.LinearGradient(0f, 0f, w, 0f, intArrayOf(colorAttr(R.attr.oidAcento), (colorAttr(R.attr.oidSuave) and 0x00FFFFFF) or 0x40000000), null, android.graphics.Shader.TileMode.CLAMP)
                 u.invalidate()
             }
         }
@@ -625,7 +621,7 @@ class MainActivity : AppCompatActivity() {
         linkInput.isFocusable = false
         linkInput.isFocusableInTouchMode = false
         linkInput.setOnClickListener { if (modo == Modo.TEXTO) dialogoTexto() }
-        estado("Texto listo. Pulsa Enviar con marcador o escribe el código.", Tipo.INFO)
+        estado("Texto listo. Pulsa Enviar con marcador o con código.", Tipo.INFO)
     }
 
     /** Ventana flotante para escribir el texto con comodidad (contador de 2.000 caracteres). */
@@ -655,7 +651,7 @@ class MainActivity : AppCompatActivity() {
             if (t.isEmpty()) { capa.error = if (comoLink) "Escribe o pega el link" else "Escribe algo para enviar"; return@setOnClickListener }
             if (comoLink && !esLink(t)) { capa.error = "No parece un link"; return@setOnClickListener }
             if (t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return@setOnClickListener }
-            if (comoLink) { quitarArchivo(); modo = Modo.LINK; linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Link listo. Pulsa Enviar con marcador o escribe el código.", Tipo.INFO) }
+            if (comoLink) { quitarArchivo(); modo = Modo.LINK; linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Link listo. Pulsa Enviar con marcador o con código.", Tipo.INFO) }
             else fijarTexto(t)
             d.dismiss()
         }
@@ -1195,7 +1191,7 @@ class MainActivity : AppCompatActivity() {
         chipArchivo.text = if (tam >= 0) "$nombre · ${formatoTam(tam)}" else nombre
         chipArchivo.visibility = View.VISIBLE
         refrescarContenido()
-        estado("Archivo listo. Pulsa Enviar con marcador o escribe el código.", Tipo.INFO)
+        estado("Archivo listo. Pulsa Enviar con marcador o con código.", Tipo.INFO)
     }
 
     /** Vuelve al campo normal (link o texto escrito a mano) y suelta el archivo si lo había. */

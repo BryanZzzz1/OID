@@ -1,7 +1,7 @@
 {
-  "versionCode": 36,
-  "versionName": "0.36",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.36/OID-release.apk",
-  "sha256": "66c56efb681c5a6017f90acb03b8e1deb0d42a729a67fc61d75bf3ce34c87bb7",
-  "notas": "Menú reorganizado: Enviar con marcador o código para la versión web, Ofrecer y Recibir con código o marcador. Se quita el botón central."
+  "versionCode": 37,
+  "versionName": "0.37",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.37/OID-release.apk",
+  "sha256": "bf1f0bdd9eb92b039acafdb0e55ce57606f6224fee23225ceb85fe46e3252ff0",
+  "notas": "Enviar: la dirección de la web va en una línea discreta con Copiar y Abrir, y la pantalla cabe mejor."
 }

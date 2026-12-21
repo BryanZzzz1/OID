@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="/app/manifest.json">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/app/icon-192.png">
+<title>QR-LINK</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,sans-serif;background:#111827;color:#f9fafb;min-height:100vh;display:grid;place-items:center;padding:1.2rem}
+  main{width:100%;max-width:420px}
+  h1{font-size:1.3rem;margin:0 0 1rem}
+  .marca{display:flex;align-items:center;gap:.6rem}
+  label{display:block;font-size:.8rem;color:#9ca3af;margin:1rem 0 .3rem}
+  input{width:100%;padding:.85rem;border-radius:10px;border:1px solid #374151;background:#1f2937;color:#fff;font-size:1rem}
+  .row{display:flex;gap:.5rem}
+  button{padding:.85rem 1rem;border:0;border-radius:10px;font-size:1rem;font-weight:600;cursor:pointer}
+  .primary{width:100%;margin-top:1.2rem;background:#3b82f6;color:#fff}
+  .sec{background:#374151;color:#fff}
+  #msg{margin-top:1rem;min-height:1.4rem;font-size:.95rem}
+  .ok{color:#34d399}.err{color:#f87171}
+  #cam{display:none;width:100%;border-radius:12px;margin-top:1rem;background:#000}
+  small{color:#9ca3af;display:block;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="marca"><img src="/logo.svg" alt="" width="34" height="34"><span>QR-LINK</span></h1>
+
+  <label for="url">Link a enviar</label>
+  <div class="row">
+    <input id="url" type="url" inputmode="url" placeholder="https://..." autocomplete="off">
+    <button class="sec" id="paste" type="button">Pegar</button>
+  </div>
+
+  <button class="primary" id="scan" type="button">Escanear QR y enviar</button>
+  <video id="cam" playsinline muted></video>
+
+  <label for="code">¿No puedes escanear? Pega el código de la pantalla</label>
+  <input id="code" placeholder="Código de sesión (opcional)" autocomplete="off">
+
+  <div id="msg"></div>
+  <small>El link pasa por el servidor un instante y se borra al llegar. No se guarda nada.</small>
+</main>
+
+<script>
+  var $ = function (i) { return document.getElementById(i); };
+  var msg = function (t, ok) { $("msg").textContent = t; $("msg").className = ok ? "ok" : "err"; };
+  var stream = null, scanning = false;
+
+  // Datos de entrada: ?s=<sesión> (si el QR se abrió con la cámara) y ?url / ?text (si llegó desde "Compartir")
+  var q = new URLSearchParams(location.search);
+  if (q.get("s")) $("code").value = q.get("s");
+  var compartido = q.get("url") || (q.get("text") || "").match(/https?:\/\/\S+/);
+  if (compartido) $("url").value = Array.isArray(compartido) ? compartido[0] : compartido;
+
+  $("paste").onclick = function () {
+    navigator.clipboard.readText().then(function (t) { $("url").value = t.trim(); })
+      .catch(function () { msg("No pude leer el portapapeles, pega a mano.", false); });
+  };
+
+  function idDe(texto) {
+    var m = String(texto).match(/[?&]s=([a-f0-9]{32})/) || String(texto).match(/^([a-f0-9]{32})$/);
+    return m ? m[1] : null;
+  }
+
+  function enviar(id) {
+    if (!$("url").value.trim()) return msg("Primero pega el link que quieres enviar.", false);
+    msg("Enviando…", true);
+    fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, url: $("url").value }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) { msg(x.ok ? "Enviado. Mira la pantalla." : (x.d.error || "Error"), x.ok); })
+      .catch(function () { msg("Sin conexión", false); });
+  }
+
+  function parar() {
+    scanning = false;
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    stream = null; $("cam").style.display = "none";
+  }
+
+  $("scan").onclick = function () {
+    // Si ya hay código (pegado o venido del QR), envía directo.
+    var dado = idDe($("code").value.trim());
+    if ($("code").value.trim()) return dado ? enviar(dado) : msg("Código no válido", false);
+
+    if (!$("url").value.trim()) return msg("Primero pega el link que quieres enviar.", false);
+    if (!("BarcodeDetector" in window)) return msg("Este navegador no lee QR. Usa la cámara del móvil o pega el código.", false);
+    var det = new BarcodeDetector({ formats: ["qr_code"] });
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function (s) {
+      stream = s; scanning = true;
+      $("cam").srcObject = s; $("cam").style.display = "block"; $("cam").play();
+      msg("Apunta al QR de la pantalla…", true);
+      (function loop() {
+        if (!scanning) return;
+        det.detect($("cam")).then(function (r) {
+          var id = r.length && idDe(r[0].rawValue);
+          if (id) { parar(); return enviar(id); }
+          setTimeout(loop, 250);
+        }).catch(function () { setTimeout(loop, 250); });
+      })();
+    }).catch(function () { msg("No pude abrir la cámara (¿permiso o falta HTTPS?).", false); });
+  };
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/app/sw.js");
+</script>
+</body>
+</html>

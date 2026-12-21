@@ -1,0 +1,32 @@
+// Maqueta local: node dev.js  ->  http://localhost:3000
+// Imita a Vercel (rutas /api/send, /api/poll, archivos de public/) con memoria en vez de Redis.
+process.env.LOCAL_MOCK = "1";
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const send = require("./api/send");
+const poll = require("./api/poll");
+const PUBLIC = path.join(__dirname, "public");
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
+
+http.createServer(async (req, res) => {
+  // Mismos atajos que da Vercel: res.status(), res.json()
+  res.status = (c) => { res.statusCode = c; return res; };
+  res.json = (o) => { res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(o)); };
+
+  const p = new URL(req.url, "http://x").pathname;
+  if (p === "/api/poll") return poll(req, res);
+  if (p === "/api/send") {
+    let raw = "";
+    for await (const c of req) raw += c;
+    try { req.body = raw ? JSON.parse(raw) : {}; } catch { req.body = {}; }
+    return send(req, res);
+  }
+
+  let f = path.join(PUBLIC, p.endsWith("/") ? p + "index.html" : p);
+  if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end("No encontrado"); }
+  res.setHeader("Content-Type", TYPES[path.extname(f)] || "application/octet-stream");
+  fs.createReadStream(f).pipe(res);
+}).listen(3000, () => console.log("Maqueta en http://localhost:3000  (app del móvil: /app/)"));

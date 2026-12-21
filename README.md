@@ -30,7 +30,7 @@ No se guarda nada: el link pasa por un buzón que caduca a los 120 s y se borra 
 
 Especificación completa en [`public/oid.js`](public/oid.js).
 
-- Cuadrado de 9×9 celdas: anillo negro + rejilla de 7×7.
+- Cuadrado de 9×9 celdas: marco oscuro redondeado, hueco blanco y rejilla de 7×7 con celdas redondeadas (la celda ancla lleva un punto blanco).
 - Tres esquinas negras y una blanca fijan la orientación (se lee girado en cualquier ángulo).
 - 29 bits (versión + código de 25 bits) + CRC-16.
 
@@ -41,7 +41,7 @@ pip install opencv-python numpy
 python tools/test_oid.py <carpeta_de_salida>
 ```
 
-Resultado medido con imágenes **simuladas** (no con cámara real): se lee hasta ~30 px de lado, con desenfoque, poca luz, ruido y moiré. Un **reflejo fuerte** sobre la pantalla lo hace fallar.
+Resultado medido con imágenes **simuladas** (no con cámara real): se lee hasta ~40 px de lado, con desenfoque, poca luz, ruido, moiré y reflejos moderados. El umbral de cada celda se calcula con el marco y el hueco que la rodean, no con uno global. Un reflejo muy fuerte o un radio de esquina mayor a 8 reducen la fiabilidad.
 
 ## Probar en local
 

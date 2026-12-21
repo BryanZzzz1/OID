@@ -13,3 +13,9 @@ android/local.properties
 *.keystore
 *.apk
 *.aab
+
+# Salidas de compilación en cualquier subproyecto
+**/build/
+**/.gradle/
+.kotlin/
+dist/

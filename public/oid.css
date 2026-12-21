@@ -56,3 +56,10 @@ body{margin:0;color:var(--texto);background:transparent;font-family:"Helvetica N
 .temas button:hover{transform:translateY(-1px)}
 .temas button.on{outline:2px solid var(--ac);outline-offset:2px}
 @media (max-width:560px){.temas{top:.4rem;right:.4rem;transform:scale(.9);transform-origin:top right}}
+
+/* Tema claro: se invierte toda la página; lo que no debe invertirse (previsualizaciones, paleta) se vuelve a invertir */
+html[data-tema="claro"]{filter:invert(1)}
+html[data-tema="claro"] .temas,html[data-tema="claro"] #arch-vista img,html[data-tema="claro"] #arch-vista iframe,html[data-tema="claro"] #visor img{filter:invert(1)}
+html[data-tema="claro"] .temas{background:rgba(255,255,255,.85)}
+html[data-tema="claro"] .temas button{border-color:#8a8a8a}
+html[data-tema="claro"] .qrbox{filter:invert(1)}   /* el marcador no se invierte: el detector lee tinta clara sobre fondo oscuro (ver README) */

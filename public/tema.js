@@ -16,6 +16,9 @@ var OID_TEMAS = [
   { id: "b-limon", nombre: "Blanco y limón", ac: "#F4F4F1", rgb: "255,255,255", sec: "#D8FF3D", secRgb: "216,255,61" },
   { id: "b-cian", nombre: "Blanco y cian", ac: "#F4F4F1", rgb: "255,255,255", sec: "#5CEBFF", secRgb: "92,235,255" },
   { id: "b-naranja", nombre: "Blanco y naranja", ac: "#F4F4F1", rgb: "255,255,255", sec: "#FFA94D", secRgb: "255,169,77" }
+  ,
+  // Tema claro: toda la página (marcador incluido) con los colores invertidos: fondo blanco, letras y tinta negras
+  { id: "claro", nombre: "Claro (invertido)", ac: "#F4F4F1", rgb: "255,255,255", claro: true }
 ];
 // Estilos de marcador permitidos con el tema actual
 function oidEstilosPermitidos(todos) {
@@ -47,7 +50,7 @@ function oidMontaTemas(contenedor) {
   function marca() { var id = document.documentElement.getAttribute("data-tema"); for (var i = 0; i < contenedor.children.length; i++) contenedor.children[i].className = contenedor.children[i].getAttribute("data-id") === id ? "on" : ""; }
   OID_TEMAS.forEach(function (t) {
     var b = document.createElement("button");
-    b.type = "button"; b.style.background = t.sec ? "linear-gradient(135deg," + t.ac + " 50%," + t.sec + " 50%)" : t.ac; b.title = t.nombre; b.setAttribute("aria-label", "Color " + t.nombre); b.setAttribute("data-id", t.id);
+    b.type = "button"; b.style.background = t.claro ? "linear-gradient(135deg,#ffffff 50%,#0b0b0e 50%)" : t.sec ? "linear-gradient(135deg," + t.ac + " 50%," + t.sec + " 50%)" : t.ac; b.title = t.nombre; b.setAttribute("aria-label", "Color " + t.nombre); b.setAttribute("data-id", t.id);
     b.onclick = function () { oidAplicaTema(t.id); marca(); };
     contenedor.appendChild(b);
   });

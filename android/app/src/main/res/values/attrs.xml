@@ -7,4 +7,10 @@
     <attr name="oidBorde" format="color" />
     <attr name="oidSuave" format="color" />
     <attr name="oidFranja" format="color" />
+    <attr name="oidFondoA" format="color" />
+    <attr name="oidFondoB" format="color" />
+    <attr name="oidFondoC" format="color" />
+    <attr name="oidPanel" format="color" />
+    <attr name="oidTinta" format="color" />
+    <attr name="oidError" format="color" />
 </resources>

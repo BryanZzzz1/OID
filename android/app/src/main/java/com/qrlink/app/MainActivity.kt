@@ -133,8 +133,10 @@ class MainActivity : AppCompatActivity() {
         // Blanco como principal; el color acentúa líneas, etiquetas y franjas
         Triple("Blanco y rosa", 0xFFFF6FB5.toInt(), R.style.Theme_QRLink_BRosa), Triple("Blanco y rojo", 0xFFFF7A70.toInt(), R.style.Theme_QRLink_BRojo),
         Triple("Blanco y púrpura", 0xFFC9A0FF.toInt(), R.style.Theme_QRLink_BPurpura), Triple("Blanco y limón", 0xFFD8FF3D.toInt(), R.style.Theme_QRLink_BLimon),
-        Triple("Blanco y cian", 0xFF5CEBFF.toInt(), R.style.Theme_QRLink_BCian), Triple("Blanco y naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_BNaranja))
-    private fun esDuo(i: Int) = i >= 7
+        Triple("Blanco y cian", 0xFF5CEBFF.toInt(), R.style.Theme_QRLink_BCian), Triple("Blanco y naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_BNaranja),
+        Triple("Claro", 0xFF0B0B0E.toInt(), R.style.Theme_QRLink_Claro))             // colores invertidos: fondo blanco y letras negras
+    private fun esDuo(i: Int) = i in 7..12
+    private fun esClaro(i: Int) = i == 13
     /** Fila de muestras de color en Ajustes. Al elegir una se guarda y la pantalla se vuelve a crear con ese tema. */
     private fun montarTemas() {
         val fila = findViewById<android.widget.LinearLayout>(R.id.temasFila)
@@ -144,7 +146,7 @@ class MainActivity : AppCompatActivity() {
             val v = View(this)
             val lado = (30 * d).toInt()
             v.layoutParams = android.widget.LinearLayout.LayoutParams(lado, lado).apply { marginEnd = (8 * d).toInt() }
-            v.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, if (esDuo(i)) intArrayOf(0xFFF4F4F1.toInt(), 0xFFF4F4F1.toInt(), t.second, t.second) else intArrayOf(t.second, t.second)).apply {
+            v.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, if (esDuo(i)) intArrayOf(0xFFF4F4F1.toInt(), 0xFFF4F4F1.toInt(), t.second, t.second) else if (esClaro(i)) intArrayOf(0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFF0B0B0E.toInt(), 0xFF0B0B0E.toInt()) else intArrayOf(t.second, t.second)).apply {
                 setStroke(if (i == temaGuardado()) (3 * d).toInt() else (1 * d).toInt(), if (i == temaGuardado()) Color.WHITE else 0x66FFFFFF)
             }
             v.contentDescription = "Color ${t.first}"
@@ -154,7 +156,7 @@ class MainActivity : AppCompatActivity() {
                     recreate()
                 }
             }
-            (if (esDuo(i)) fila2 else fila).addView(v)
+            (if (i >= 7) fila2 else fila).addView(v)
         }
     }
 
@@ -165,8 +167,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         // Pantalla completa: las barras de Android son transparentes y dejan ver el fondo de la app
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+            statusBarStyle = if (esClaro(temaGuardado())) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = if (esClaro(temaGuardado())) SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT) else SystemBarStyle.dark(Color.TRANSPARENT)
         )
         setContentView(R.layout.activity_main)
         openCvListo = OpenCVLoader.initLocal()
@@ -312,7 +314,7 @@ class MainActivity : AppCompatActivity() {
         panelEscanear.visibility = if (p == Pestana.ESCANEAR) View.VISIBLE else View.GONE
         panelCodigo.visibility = if (p == Pestana.CODIGO) View.VISIBLE else View.GONE
         if (p != Pestana.ESCANEAR) detenerCamara()
-        val activo = ContextCompat.getColor(this, R.color.tinta)   // la pestaña activa es un bloque blanco: icono y texto en negro
+        val activo = colorAttr(R.attr.oidTinta)   // la pestaña activa es un bloque blanco: icono y texto en negro
         val apagado = colorAttr(R.attr.oidSuave)
         listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
             val on = t == p
@@ -405,7 +407,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun estado(texto: String, tipo: Tipo, cargando: Boolean = false) {
         runOnUiThread {
-            val color = when (tipo) { Tipo.OK, Tipo.INFO -> colorAttr(R.attr.oidAcento); Tipo.ERROR -> ContextCompat.getColor(this, R.color.error) }
+            val color = when (tipo) { Tipo.OK, Tipo.INFO -> colorAttr(R.attr.oidAcento); Tipo.ERROR -> colorAttr(R.attr.oidError) }
             estadoTexto.text = texto
             iconoEstado.setImageResource(when (tipo) { Tipo.OK -> R.drawable.ic_check_circle; Tipo.ERROR -> R.drawable.ic_error; Tipo.INFO -> R.drawable.ic_info })
             iconoEstado.setColorFilter(color)
@@ -567,7 +569,7 @@ class MainActivity : AppCompatActivity() {
         var accion: (() -> Unit)? = null
         fun ocupado(si: Boolean) = runOnUiThread { carga.visibility = if (si) View.VISIBLE else View.INVISIBLE; ir.isEnabled = !si }
         fun aviso(t: String, error: Boolean = false) = runOnUiThread {
-            msg.text = t; msg.setTextColor(ContextCompat.getColor(this, if (error) R.color.error else R.color.suave)); msg.visibility = View.VISIBLE
+            msg.text = t; msg.setTextColor(if (error) colorAttr(R.attr.oidError) else colorAttr(R.attr.oidSuave)); msg.visibility = View.VISIBLE
         }
         fun boton(t: String, a: (() -> Unit)?) = runOnUiThread { ir.text = t; accion = a }
 

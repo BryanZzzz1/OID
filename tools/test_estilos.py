@@ -11,6 +11,7 @@ TINTA = sys.argv[sys.argv.index("--tinta") + 1] if "--tinta" in sys.argv else No
 GRIS = sys.argv[sys.argv.index("--gris") + 1] if "--gris" in sys.argv else None     # color de los microtextos (paletas con blanco principal)
 args = [a for a in sys.argv[1:] if not a.startswith("--") and a not in (TINTA, GRIS)]
 OUT = args[0]; ESTILOS = args[1] if len(args) > 1 else "ABCDEF"
+INVERTIR = "--invertir" in sys.argv      # tema claro: toda la imagen con los colores invertidos
 GUARDAR = int(sys.argv[sys.argv.index("--guardar") + 1]) if "--guardar" in sys.argv else 0
 os.makedirs(OUT, exist_ok=True)
 random.seed(7); np.random.seed(7)
@@ -37,6 +38,7 @@ casos = {"limpio": dict(base, lado=240, blur=0, ruido=0), "p90": dict(base, lado
 print(f"{'estilo':8s}{'captura':>9s}" + "".join(f"{n:>9s}" for n in casos))
 for e in ESTILOS:
     img = render(e)
+    if INVERTIR: img = 255 - img
     cap = D.detectar_todos(img)
     fila = [f"{len(set(cap) & set(muestra))}/12"]
     for nombre, p in casos.items():

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fondo: negro con un leve foco arriba a la izquierda -->
+<!-- Fondo: un leve foco arriba a la izquierda; sus tres tonos los da el tema (oscuro o claro) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="315" android:startColor="#16161A" android:centerColor="#050506" android:endColor="#000000" />
+    <gradient android:angle="315" android:startColor="?attr/oidFondoA" android:centerColor="?attr/oidFondoB" android:endColor="?attr/oidFondoC" />
 </shape>

@@ -80,7 +80,7 @@ La interfaz sigue una línea de **diseño gráfico en negro**, inspirada en el e
 
 <div align="center"><img src="docs/img/logo.svg" alt="Logo de OID" width="120"></div>
 
-**App Android:** mismo negro, bloques rectos y microtexto, con un **menú inferior** de cinco pestañas (Escanear, Código, Ofrecer, Recibir y Ajustes). La pestaña activa es un bloque blanco. Más abajo se describe.
+**App Android:** mismo negro, bloques rectos y microtexto, con un **menú inferior** de cuatro pestañas (Enviar, Recibir, Ofrecer y Ajustes). La pestaña activa es un bloque blanco. Más abajo se describe.
 
 La base visual compartida de la web está en [`public/oid.css`](public/oid.css).
 
@@ -136,43 +136,44 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 
 **Qué hace**
 
-- Recibe el link desde **Compartir** de Chrome (y de cualquier app que comparta texto) o con el botón **Pegar**.
-- Pestaña **Escanear**: un botón **Escanear marcador** abre el escáner a pantalla completa (cámara, marco de lectura y botón Cerrar). Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
-- Pestaña **Código**: escribir a mano los números que aparecen bajo el marcador.
-- **Móvil a móvil** (pestaña **Ofrecer**, página completa): texto, links y documentos PDF, Word o Excel (hasta 10 MB; no fotos ni programas). Se entrega con un código de 10 caracteres que se escribe en **Recibir**, mostrando el marcador propio (el otro lo escanea en **Recibir → Escanear el marcador de quien envía** y ambos comparan una verificación de 4 dígitos antes de **Enviar**), o escaneando el marcador del otro móvil. El marcador se dibuja con `oid.js` dentro de un WebView, con los mismos 6 estilos y colores que la web, grande y fijo (sin scroll).
-- Pestaña **Recibir** (página completa): con un código de 10 caracteres, o sin código escaneando el marcador de quien envía o mostrando el propio. Lo recibido se muestra o se guarda en `Descargas/OID` con **Descargar** y **Abrir**.
-- Pestaña **Ajustes**: actualizaciones de la app y acceso a las preguntas frecuentes. La app siempre usa el servidor de OID (`https://oid-marker.vercel.app`); la dirección va fija y se explica en el FAQ.
-- Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado.
-- **Pantalla completa:** las barras de estado y de navegación de Android son transparentes y dejan ver el fondo de la app.
-- **Menú inferior** con las cinco pestañas; la activa es un bloque blanco. Se esconde mientras el teclado está abierto.
+- El menú inferior tiene **cuatro pestañas**: Enviar, Recibir, Ofrecer y Ajustes. Cada una de las tres primeras ofrece lo mismo en dos formas: **con código** o **con marcador**.
+- **Enviar** (pensada para la **versión web de escritorio**): botón **+ Añadir link, texto o archivo** (abre una ventana con Pegar, Link, Texto, Imagen, PDF u otro archivo) y luego **Enviar con marcador** (abre solo el escáner y se apunta al marcador de la web) o **Enviar con código** (se escribe el número que muestra la web). Junto al distintivo «Para la versión web» está la dirección de la web con botones **Copiar** y **Abrir**.
+- **Ofrecer** (móvil a móvil, página completa): texto, links y documentos PDF, Word o Excel (hasta 10 MB; no fotos ni programas). **Ofrecer con código** da 10 caracteres que el otro escribe en Recibir; **Ofrecer con marcador** muestra el marcador propio (dibujado con `oid.js` en un WebView, con los 6 estilos y los colores de la web).
+- **Recibir** (página completa): **Recibir con el código** (10 caracteres), **Recibir con marcador** (escáner a pantalla completa para leer el marcador de quien ofrece) o **Mostrar mi marcador** (quien envía lo escanea con *Enviar con marcador*). Ambos comparan una verificación de 4 dígitos. Lo recibido se muestra o se guarda en `Descargas/OID` con **Descargar** y **Abrir**.
+- **Compartir desde otras apps**: al compartir un link, texto, foto o archivo hacia OID aparece primero una vista para elegir **marcador** (abre la cámara) o **código** (muestra la dirección de la web y pide el número), cada una con un ejemplo animado.
+- **Marcadores musicales de ONX («Surco»)**: los escáneres también leen el marcador de una canción, playlist o búsqueda de [ONX](https://github.com/BryanZzzz1/ONX); la app dice qué es y **pregunta antes de abrir ONX** (`onx://…`). Ver la sección del marcador musical.
+- **Ajustes → Ayuda**: un **tutorial** de 7 pasos con demostraciones gráficas animadas (y botones «Probar» que llevan a cada pestaña) y **preguntas frecuentes** dentro de la app, con buscador. Más el selector de color y las actualizaciones.
+- **Widgets** de la pantalla de inicio: *Accesos de OID* (4×1: Enviar, Recibir, Ofrecer, Escanear) y *Rápido de OID* (2×1: Pegar y enviar, Escanear).
+- Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado. Pantalla completa (barras del sistema transparentes), diseño negro de bloques rectos y microtexto técnico, como la web.
 - **Actualizador integrado**: se actualiza sin desinstalar (ver más abajo).
-- Diseño negro de bloques rectos y microtexto técnico, con la misma línea visual que la web.
 
 **Cómo está hecha**
 
 | Archivo | Qué hace |
 |---|---|
-| `MainActivity.kt` | Una sola actividad con cinco pestañas (menú inferior): escanear (escáner a pantalla completa), código, Ofrecer, Recibir y ajustes. Envía con `POST /api/send` y `POST /api/oferta`; recibe con `GET /api/poll` y `GET /api/oferta`. |
+| `MainActivity.kt` | Una sola actividad con cuatro pestañas y el escáner a pantalla completa. Envía con `POST /api/send` y `POST /api/oferta`; recibe con `GET /api/poll` y `GET /api/oferta`; lee enlaces compartidos con `GET /api/compartir`. |
 | `Cifrado.kt` | Cifrado de extremo a extremo (sesión por ECDH, ofertas por código, archivos en trozos). Solo usa Java estándar; se prueba en el PC con `android/verificador`. |
 | `ImagenWebp.kt` | Convierte imágenes grandes a WebP antes de enviarlas. |
-| `OidDetector.kt` | Lector del marcador con OpenCV: contornos, perspectiva y umbral local por celda. Es el mismo algoritmo que `tools/oid_detector.py`. |
-| `VisorView.kt` | Marco de escaneo sobre la cámara. |
-| `CarreteraView.kt` | Cargador de rayas de advertencia, igual que la barra de la web. |
+| `OidDetector.kt` | Lector del marcador OID con OpenCV: contornos, perspectiva y umbral local por celda. Mismo algoritmo que `tools/oid_detector.py`. |
+| `OidSurcoDetector.kt` | Lector del marcador musical «Surco» (espiral). Mismo algoritmo que `tools/oid_surco.py`. |
+| `AyudaContenido.kt`, `TutorialDemoView.kt` | Textos del tutorial y de las preguntas frecuentes, y las demostraciones animadas del tutorial (se dibujan con `Canvas`). |
+| `OidWidgets.kt` | Los dos widgets de la pantalla de inicio y los atajos que abren la app. |
+| `VisorView.kt`, `CarreteraView.kt` | Marco de escaneo sobre la cámara y cargador de rayas de advertencia. |
 | `Actualizador.kt` | Busca, descarga, verifica e instala versiones nuevas. |
 
 **Datos técnicos**
 
 - Cámara con CameraX 1.3, lectura con OpenCV 4.11, Material 3. `minSdk 26`, `targetSdk 35`, compilada con SDK 36.
 - Solo arm64 (casi todos los móviles actuales). El APK release pesa unos 28 MB.
-- Permisos: cámara, internet e instalar paquetes (solo para el actualizador).
+- Permisos: cámara, internet e instalar paquetes (solo para el actualizador). Los widgets no piden permisos: el portapapeles se lee con la app abierta.
 - La build **release** está firmada con una clave propia, no es depurable y solo habla por https (`usesCleartextTraffic` es `false`). La build *debug* sí permite http, para probar contra el PC por wifi. Para una tienda como Google Play falta generar un `.aab` y revisar la política de instalación de paquetes del actualizador.
 
 **Qué está probado y qué no**
 
-- El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
-- La lectura con la cámara de un móvil real se probó en una versión anterior de la app. Las pantallas nuevas (Ofrecer, Recibir, escáner a pantalla completa, marcador propio), el cifrado móvil a móvil en un teléfono real y el actualizador no se han ejecutado en un dispositivo desde aquí (no hay emulador). El cifrado y las llamadas al servidor sí se probaron en el PC. Detalle en [`docs/AVANCE.md`](docs/AVANCE.md).
+- El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas (marcador OID y Surco), y la web y la app coinciden en el formato.
+- El autor ha probado en un móvil real las versiones recientes: el menú nuevo, leer un marcador de canción de ONX y abrirlo, compartir playlists, el tutorial y los widgets. No se han probado en dispositivo todos los flujos (por ejemplo Ofrecer/Recibir móvil a móvil con dos teléfonos o el actualizador en cada versión) y no hay emulador aquí; el cifrado y las llamadas al servidor sí se prueban en el PC. Detalle en [`docs/AVANCE.md`](docs/AVANCE.md).
 
-**APK ya compilado:** versión 0.26 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
+**APK ya compilado:** versión 0.41 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). 
 
 ```bash
 cd android
@@ -236,14 +237,15 @@ node dev.js        # http://localhost:3000
 | `/api/limites` | `GET`. Límites de texto, archivo y trozo. |
 | `/app/` | Página de pruebas para enviar escribiendo el código. |
 
-## Marcador musical «Surco» y enlaces para compartir (en desarrollo)
+## Marcador musical «Surco» y enlaces para compartir
 
-Para compartir con ONX (el reproductor del mismo autor) hay un segundo marcador, **Surco**: un disco con 92 rayitas en espiral que lleva 4 bits de tipo, 64 bits y 24 bits de verificación. Con el tipo `10` el marcador lleva el ID de una canción de YouTube; con el tipo `11` lleva un **código de enlace** de 11 caracteres que apunta a lo que se compartió.
+Para compartir con [ONX](https://github.com/BryanZzzz1/ONX) (el reproductor del mismo autor) hay un segundo marcador, **Surco**: un disco con 92 rayitas en espiral que lleva 4 bits de tipo, 64 bits y 24 bits de verificación. Con el tipo `10` el marcador lleva el ID de una canción de YouTube (no caduca); con el tipo `11` lleva un **código de enlace** de 11 caracteres que apunta a una playlist o una búsqueda guardada en el servidor.
 
 - **Servidor:** `POST /api/compartir` guarda 30 días una canción, una búsqueda o una playlist (solo esos tres tipos, con datos de forma fija; nunca direcciones web) y devuelve el código. `GET /api/compartir?c=<código>` lo devuelve. Límites por IP: 30 enlaces y 2 MB por hora. Usa el mismo Upstash que el resto, sin variables nuevas.
 - **Página `/c/<código>`:** muestra lo compartido como texto, con «Abrir en ONX» (`onx://c/<código>`) y la descarga de OID y de ONX. Nunca se abre sola.
-- **Código:** generador en `public/oid-musica.js`, detector de referencia en `tools/oid_surco.py` (pruebas: `tools/test_surco.py`) y su versión Kotlin en `OidSurcoDetector.kt`. Detalle de lectura en imágenes simuladas: 100 % en limpio, pequeño, inclinado, desenfocado, poca luz y capturas comprimidas; con reflejo fuerte 75–97 % y 62–85 % con todo mal a la vez (varía entre muestras).
-- **Falta:** que la app abra ONX al leer un Surco, que ONX reciba `onx://` y que cree los enlaces de búsquedas y playlists. La app todavía no lee este marcador. Nada de esto se probó con una cámara real.
+- **App OID:** los escáneres leen el Surco, muestran qué es (canción, playlist o búsqueda) y **preguntan antes de abrir ONX**. Todo lo que llega se trata como dato no confiable: se valida el formato y nada se abre solo.
+- **ONX** crea el marcador y el código al compartir y abre `onx://cancion/<id>` y `onx://c/<código>` en Android; en escritorio se recibe con **Recibir por código**. El registro de `onx://` en Windows y Linux sigue pendiente.
+- **Código:** generador en `public/oid-musica.js`, detector de referencia en `tools/oid_surco.py` (pruebas: `tools/test_surco.py`) y su versión Kotlin en `OidSurcoDetector.kt`. En imágenes simuladas lee 100 % en limpio, pequeño, inclinado, desenfocado, poca luz y capturas comprimidas; con reflejo fuerte 75–97 % y 62–85 % con todo mal a la vez (varía entre muestras). Con cámara real se probó en un móvil (canciones y playlists).
 
 ## Pruebas del marcador
 
@@ -295,8 +297,8 @@ Límites que se mantienen: el código de sesión es de 25 bits (por eso nada se 
 ## Estructura
 
 ```
-api/        funciones serverless: session, clave, send, poll, oferta (envío por código), trozo (archivos grandes), limites y el buzón temporal (_store)
-public/     web (inicio y FAQ), estilos (oid.css), temas de color (tema.js), cifrado (cifrado.js), marcador (oid.js), logo y /app
+api/        funciones serverless: session, clave, send, poll, oferta (envío por código), trozo (archivos grandes), compartir (enlaces de ONX), limites y el buzón temporal (_store)
+public/     web (inicio, FAQ y /c/<código>), estilos (oid.css), temas de color (tema.js), cifrado (cifrado.js), marcadores (oid.js y oid-musica.js), logo y /app
 tools/      detector de referencia y pruebas del marcador (Python)
 android/    app nativa (Kotlin) y verificador del detector
 docs/       imágenes de este README y AVANCE.md (estado del proyecto y guía para reutilizarlo en otros proyectos)
@@ -308,4 +310,5 @@ dev.js      servidor local
 - Node serverless de Vercel con CommonJS, sin dependencias. Frontend HTML plano, sin build.
 - Almacén: Upstash Redis por REST (`api/_store.js`); con `LOCAL_MOCK=1` usa memoria.
 - Idioma de la interfaz: español.
+- **Guarda la clave de firma** (`.jks` y `keystore.properties`) en dos sitios seguros y fuera de Git: si se pierde, nadie podría actualizar la app sin desinstalarla.
 - Si cambias el formato del marcador, actualiza a la vez `public/oid.js` (y su copia `android/app/src/main/assets/oid.js`, que la app usa para dibujar su propio marcador), `tools/oid_detector.py` y `android/.../OidDetector.kt`, y vuelve a correr las pruebas.

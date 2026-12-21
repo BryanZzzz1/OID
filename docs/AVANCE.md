@@ -1,6 +1,6 @@
 # OID — avance del proyecto
 
-Estado a **21 de diciembre de 2026**. App **0.26**, web en <https://oid-marker.vercel.app>, repositorio `BryanZzzz1/OID` (rama de trabajo `android`, `master` es la que despliega Vercel).
+Estado a **21 de diciembre de 2026**. App **0.41**, web en <https://oid-marker.vercel.app>, repositorio `BryanZzzz1/OID` (rama de trabajo `android`, `master` es la que despliega Vercel).
 
 > Pensado para decidir cómo reutilizar OID como función dentro de otros proyectos. La parte de integración está al final.
 
@@ -12,11 +12,11 @@ Un sistema para pasar **texto, links y documentos** entre dispositivos sin cuent
 
 | Camino | Quién muestra el marcador | Quién lo lee | Dónde |
 |---|---|---|---|
-| Móvil → pantalla (web) | Web | App | Pestañas Escanear y Código |
+| Móvil → pantalla (web) | Web | App | Pestaña Enviar → Enviar con marcador · Enviar con código |
 | Web → móvil / PC | — (código de 10 caracteres) | App o web | Web: Enviar con código · App: Recibir |
-| Móvil → móvil con código | — | App | Ofrecer → Con un código · Recibir |
-| Móvil → móvil, marcador del que envía | App que envía | App que recibe | Ofrecer → Mostrar mi marcador · Recibir → Escanear |
-| Móvil → móvil, marcador del que recibe | App que recibe | App que envía | Recibir → Mostrar mi marcador · Ofrecer → Escanear su marcador |
+| Móvil → móvil con código | — | App | Ofrecer → Ofrecer con código · Recibir → Recibir con el código |
+| Móvil → móvil, marcador del que ofrece | App que ofrece | App que recibe | Ofrecer → Ofrecer con marcador · Recibir → Recibir con marcador |
+| Móvil → móvil, marcador del que recibe | App que recibe | App que envía | Recibir → Mostrar mi marcador · Enviar → Enviar con marcador |
 
 ## 2. Qué se ha hecho (por bloques)
 
@@ -24,10 +24,10 @@ Un sistema para pasar **texto, links y documentos** entre dispositivos sin cuent
 - **Web**: marcador con renovación automática, envío con código, recibir con código (PC a PC), visor de lo recibido con huella SHA-256, 20 temas de color con selector desplegable, FAQ.
 - **Cifrado**: ECDH P-256 + HKDF-SHA256 + AES-256-GCM con verificación de 4 dígitos (marcador); PBKDF2 (200 000 iteraciones) + AES-256-GCM con código de 10 caracteres (ofertas). Verificado de forma cruzada web ↔ Kotlin en las dos direcciones.
 - **Archivos**: hasta 10 MB, compresión deflate si conviene, trozos cifrados de 2 MB (hasta 40), sin programas (APK, EXE…). En Ofrecer solo texto, links y PDF/Word/Excel.
-- **App Android** (Kotlin, CameraX, OpenCV): pestañas Escanear, Código, Ofrecer, Recibir y Ajustes; escáner a pantalla completa; 20 temas; actualizador integrado (GitHub Releases + `version.json`).
+- **App Android** (Kotlin, CameraX, OpenCV): pestañas Enviar, Recibir, Ofrecer y Ajustes (cada una con código o con marcador); escáner a pantalla completa; 20 temas; tutorial animado y preguntas frecuentes dentro de la app; widgets de inicio; actualizador integrado (GitHub Releases + `version.json`).
 - **Móvil a móvil** (versiones 0.19–0.25; la 0.26 es de seguridad): Ofrecer y Recibir como páginas completas; marcador propio dibujado con `oid.js` en un WebView; flujo inverso (el que recibe escanea el marcador del que envía) sin cambios en el servidor.
 
-Historial reciente de la app: 0.19 móvil a móvil · 0.20 Ofrecer con ventana propia · 0.21 Ofrecer como página, flujo inverso con marcador · 0.22 marcador grande y fijo, menos texto · 0.23 escáner a pantalla completa · 0.24 Recibir más claro · 0.25 Recibir como página. · 0.26 revisión de seguridad
+Historial reciente de la app: 0.27 lee el marcador musical Surco · 0.28–0.37 menú reorganizado (Enviar para la web, Ofrecer y Recibir con código o marcador) y ventana «Añadir» · 0.38–0.39 tutorial animado y FAQ interactiva · 0.40 al compartir hacia OID se elige marcador o código · 0.41 widgets. Antes: 0.19 móvil a móvil · 0.20 Ofrecer con ventana propia · 0.21 Ofrecer como página, flujo inverso con marcador · 0.22 marcador grande y fijo, menos texto · 0.23 escáner a pantalla completa · 0.24 Recibir más claro · 0.25 Recibir como página. · 0.26 revisión de seguridad
 
 ## 3. Qué está probado y qué no
 
@@ -46,9 +46,9 @@ Historial reciente de la app: 0.19 móvil a móvil · 0.20 Ofrecer con ventana p
 - Guardado en `Descargas/OID`, descarga de archivos grandes desde la app y el actualizador en un teléfono real.
 - iOS: no existe.
 
-## 3b. Compartir con ONX (en curso, 21-dic-2026)
+## 3b. Compartir con ONX (21-dic-2026)
 
-Marcador musical «Surco» (`public/oid-musica.js`, detectores en `tools/oid_surco.py` y `OidSurcoDetector.kt`) y servidor de enlaces `api/compartir.js` + página `/c/<código>`. La función «Compartir con marcador» ya está en una rama de ONX (`marcador-musical`, sin publicar). Pendiente: lectura en la app de OID, enlace `onx://` en ONX, enlaces de búsquedas y playlists, y prueba con cámara real.
+Marcador musical «Surco» (`public/oid-musica.js`, detectores en `tools/oid_surco.py` y `OidSurcoDetector.kt`) y servidor de enlaces `api/compartir.js` + página `/c/<código>`. **Hecho y probado por el autor en un móvil:** ONX crea el marcador de una canción, una playlist o una búsqueda; la app OID (0.27 en adelante) lo lee, dice qué es y pregunta antes de abrir ONX (`onx://cancion/<id>`, `onx://c/<código>`); en escritorio ONX recibe por **Recibir por código**. La integración vive en la rama `marcador-musical` de ONX (aún sin fusionar). **Pendiente:** registrar `onx://` en Windows y Linux, compartir canciones locales sin ID de YouTube (idea: como búsqueda) y fusionar la rama.
 
 ## 4. Pendiente
 
@@ -61,7 +61,7 @@ Marcador musical «Surco» (`public/oid-musica.js`, detectores en `tools/oid_sur
 **Producto**
 - Prueba completa en un teléfono real y ajustes de la interfaz que salgan de ahí.
 - Prueba de cámara móvil ↔ pantalla de móvil con distintos brillos.
-- Respaldar la clave de firma `F:\oid-keys\oid-release.jks` y sus contraseñas: sin ella no se puede actualizar encima.
+- Respaldar la clave de firma (el `.jks` y `android/keystore.properties`, fuera de Git) en dos sitios seguros: sin ella no se puede actualizar encima.
 - iOS, si hace falta.
 
 **Plataforma**

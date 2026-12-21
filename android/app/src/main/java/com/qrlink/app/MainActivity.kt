@@ -123,7 +123,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var panelCodigo: MaterialCardView
     private lateinit var vista: PreviewView
     private lateinit var visor: VisorView
-    private lateinit var reposo: View
     private lateinit var btnEscanear: MaterialButton
     private lateinit var codigoLayout: TextInputLayout
     private lateinit var codigoInput: TextInputEditText
@@ -142,7 +141,7 @@ class MainActivity : AppCompatActivity() {
     private var openCvListo = false
 
     private val pedirCamara = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) iniciarCamara() else estado("Sin permiso de cámara no se puede escanear. Puedes usar la opción Código.", Tipo.ERROR)
+        if (ok) mostrarEscaner() else estado("Sin permiso de cámara no se puede escanear. Puedes usar la opción Código.", Tipo.ERROR)
     }
 
     private fun colorAttr(a: Int): Int { val tv = android.util.TypedValue(); theme.resolveAttribute(a, tv, true); return tv.data }
@@ -297,9 +296,6 @@ class MainActivity : AppCompatActivity() {
         navAjustes = findViewById(R.id.navAjustes)
         panelEscanear = findViewById(R.id.panelEscanear)
         panelCodigo = findViewById(R.id.panelCodigo)
-        vista = findViewById(R.id.vista)
-        visor = findViewById(R.id.visor)
-        reposo = findViewById(R.id.reposo)
         btnEscanear = findViewById(R.id.btnEscanear)
         codigoLayout = findViewById(R.id.codigoLayout)
         codigoInput = findViewById(R.id.codigoInput)
@@ -315,7 +311,6 @@ class MainActivity : AppCompatActivity() {
         montarTemas()
         btnActualizar = findViewById(R.id.btnActualizar)
 
-        vista.implementationMode = PreviewView.ImplementationMode.COMPATIBLE   // permite bordes redondeados
         estado("Pega o comparte un link o texto y elige cómo conectar.", Tipo.INFO)
     }
 
@@ -342,7 +337,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SERVIDOR)))
         }
 
-        btnEscanear.setOnClickListener { if (escaneando) detenerCamara() else empezar() }
+        btnEscanear.setOnClickListener { empezar() }
         btnEnviarCodigo.setOnClickListener { enviarPorCodigo() }
 
         codigoInput.addTextChangedListener(object : TextWatcher {
@@ -511,7 +506,7 @@ class MainActivity : AppCompatActivity() {
         irA(Pestana.ESCANEAR, avisar = false)
         // Si ya hay permiso de cámara, abre el visor directamente: un toque menos
         if (openCvListo && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) empezar()
-        else estado("Recibido. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+        else estado("Recibido. Pulsa Escanear marcador.", Tipo.INFO)
     }
 
     private fun pegar() {
@@ -589,7 +584,7 @@ class MainActivity : AppCompatActivity() {
         linkInput.isFocusable = false
         linkInput.isFocusableInTouchMode = false
         linkInput.setOnClickListener { if (modo == Modo.TEXTO) dialogoTexto() }
-        estado("Texto listo. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+        estado("Texto listo. Pulsa Escanear marcador.", Tipo.INFO)
     }
 
     /** Ventana flotante para escribir el texto con comodidad (contador de 2.000 caracteres). */
@@ -713,7 +708,7 @@ class MainActivity : AppCompatActivity() {
             d.dismiss()
             escaneoRecibir = true
             irA(Pestana.ESCANEAR, avisar = false)
-            estado("Escanea el marcador del que envía.", Tipo.INFO)
+            empezar()
         }
 
         fun preparar(codigo: String) {
@@ -1095,6 +1090,7 @@ class MainActivity : AppCompatActivity() {
             val (e, t) = contenido() ?: return@setOnClickListener
             if (e != null) fijarArchivo(e.uri) else fijarTexto(t)
             irA(Pestana.ESCANEAR, avisar = false)
+            empezar()      // abre el escáner a pantalla completa
         }
     }
 
@@ -1158,7 +1154,7 @@ class MainActivity : AppCompatActivity() {
         chipCompartido.visibility = View.GONE
         chipArchivo.text = if (tam >= 0) "$nombre · ${formatoTam(tam)}" else nombre
         chipArchivo.visibility = View.VISIBLE
-        estado("Archivo listo. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+        estado("Archivo listo. Pulsa Escanear marcador.", Tipo.INFO)
     }
 
     /** Vuelve al campo normal (link o texto escrito a mano) y suelta el archivo si lo había. */
@@ -1179,7 +1175,7 @@ class MainActivity : AppCompatActivity() {
     private fun empezar() {
         if (!escaneoRecibir && linkValido() == null) return
         if (!openCvListo) return estado("El lector del marcador no está disponible. Usa la opción Código.", Tipo.ERROR)
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) iniciarCamara()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) mostrarEscaner()
         else pedirCamara.launch(Manifest.permission.CAMERA)
     }
 
@@ -1197,25 +1193,46 @@ class MainActivity : AppCompatActivity() {
             p.unbindAll()
             p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, lectura)
             ultimoCodigo = -1; aciertos = 0; escaneando = true
-            reposo.visibility = View.GONE
-            vista.visibility = View.VISIBLE
             visor.colorMarco = if (esClaro(temaGuardado())) 0xFFF4F4F1.toInt() else colorAttr(R.attr.oidAcento)
-            visor.visibility = View.VISIBLE
             visor.escaneando = true
-            btnEscanear.text = "Detener"
             estado("Buscando el marcador… mantén el móvil firme a unos 20–40 cm.", Tipo.INFO)
         }, ContextCompat.getMainExecutor(this))
+    }
+
+    private var escaner: Dialog? = null
+
+    /** Escáner a pantalla completa: vista de la cámara, marco de lectura y un botón para cerrar. */
+    private fun mostrarEscaner() {
+        escaner?.dismiss()
+        val d = Dialog(this, temas[temaGuardado()].third)
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_escaner)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.BLACK))
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        vista = d.findViewById(R.id.vista)
+        visor = d.findViewById(R.id.visor)
+        vista.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        val raiz = d.findViewById<View>(R.id.escanerRaiz)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(raiz) { v, ins ->      // el botón y el texto no quedan bajo las barras del sistema
+            val b = ins.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            v.setPadding(b.left, b.top, b.right, b.bottom); ins
+        }
+        d.findViewById<TextView>(R.id.escanerAviso).text = if (escaneoRecibir) "Escanea el marcador del que envía" else "Apunta al marcador de la otra pantalla"
+        d.findViewById<View>(R.id.escanerCerrar).setOnClickListener { detenerCamara() }
+        d.setOnDismissListener { if (escaner === d) { escaner = null; escaneando = false; proveedor?.unbindAll() } }      // también con el botón Atrás
+        escaner = d
+        d.show()
+        iniciarCamara()
     }
 
     private fun detenerCamara() {
         escaneando = false
         proveedor?.unbindAll()
-        if (!::vista.isInitialized) return
-        visor.escaneando = false
-        visor.visibility = View.GONE
-        vista.visibility = View.GONE
-        reposo.visibility = View.VISIBLE
-        btnEscanear.text = "Empezar a escanear"
+        val d = escaner; escaner = null
+        d?.dismiss()
     }
 
     private fun analizar(imagen: ImageProxy) {

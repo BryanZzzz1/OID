@@ -1,7 +1,7 @@
 {
-  "versionCode": 22,
-  "versionName": "0.22",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.22/OID-release.apk",
-  "sha256": "6cfda7cd0f036f6b7eec4c50b81edc1fd348b9606bceafe8e83541845678777c",
-  "notas": "Marcador más grande y fijo (sin scroll) y menos texto en pantalla en Ofrecer y Recibir."
+  "versionCode": 23,
+  "versionName": "0.23",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.23/OID-release.apk",
+  "sha256": "19332ed33a8038c0a2fb519729ae4cf43380b000abcb7086a787d642476f754f",
+  "notas": "El escáner se abre en pantalla completa con un botón Escanear marcador."
 }

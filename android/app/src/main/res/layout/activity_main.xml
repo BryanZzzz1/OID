@@ -127,74 +127,22 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Panel: escanear -->
+        <!-- Panel: escanear (el escáner se abre en pantalla completa) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/panelEscanear"
             style="@style/Tarjeta"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="10dp"
-            android:layout_weight="1">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp">
 
-            <LinearLayout
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEscanear"
+                style="@style/BotonOid"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="vertical">
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="0dp"
-                    android:layout_weight="1"
-                    android:minHeight="120dp"
-                    android:background="#000000">
-
-                    <androidx.camera.view.PreviewView
-                        android:id="@+id/vista"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:visibility="gone" />
-
-                    <com.qrlink.app.VisorView
-                        android:id="@+id/visor"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:visibility="gone" />
-
-                    <LinearLayout
-                        android:id="@+id/reposo"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="24dp">
-
-                        <ImageView
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:alpha="0.9"
-                            android:src="@drawable/ic_camera"
-                            app:tint="#F4F4F1" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:gravity="center"
-                            android:text="Apunta la cámara al marcador que muestra la otra pantalla"
-                            android:textColor="#A6A6A6"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-                </FrameLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnEscanear"
-                    style="@style/BotonOid"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_margin="12dp"
-                    android:text="Empezar a escanear"
-                    android:textSize="15sp" />
-            </LinearLayout>
+                android:layout_height="56dp"
+                android:layout_margin="14dp"
+                android:text="Escanear marcador"
+                android:textSize="16sp" />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Panel: código -->

@@ -58,6 +58,12 @@ body{margin:0;color:var(--texto);background:transparent;font-family:"Helvetica N
 .tema-boton:hover{background:rgba(var(--ac-rgb),.12)}
 .tema-panel{position:absolute;right:0;top:calc(100% + 6px);width:min(260px,calc(100vw - 1.5rem));padding:.8rem .9rem .9rem;background:#0a0a0b;border:1px solid var(--linea)}
 .tema-panel[hidden]{display:none}
+/* En el móvil el botón ocupa su propia fila arriba, alineado a la derecha, y no tapa el contenido; el panel se abre debajo con todo el ancho */
+@media (max-width:779px){
+  .temas{position:relative;top:auto;right:auto;display:flex;justify-content:flex-end;width:100%;align-self:stretch;justify-self:stretch;padding:.7rem 1rem 0}
+  .tema-boton{height:36px}
+  .tema-panel{right:1rem;left:1rem;width:auto;top:calc(100% + 4px)}
+}
 .tema-panel p{margin:.5rem 0 .4rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
 .tema-panel p:first-child{margin-top:0}
 .tema-fila{display:flex;flex-wrap:wrap;gap:.5rem}

@@ -739,7 +739,7 @@ class MainActivity : AppCompatActivity() {
         campo.addTextChangedListener(object : TextWatcher {          // si cambia el código, se vuelve a empezar
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) { if (p.accion != null) { p.accion = null; p.ir.text = "Recibir"; p.resultado.visibility = View.GONE; p.msg.visibility = View.GONE } }
+            override fun afterTextChanged(s: Editable?) { if (p.accion != null) { p.accion = null; p.ir.text = "Recibir con el código"; p.resultado.visibility = View.GONE; p.msg.visibility = View.GONE } }
         })
         d.show()
     }

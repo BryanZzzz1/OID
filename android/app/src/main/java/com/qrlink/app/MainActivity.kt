@@ -152,6 +152,8 @@ class MainActivity : AppCompatActivity() {
     private var proveedor: ProcessCameraProvider? = null
     @Volatile private var escaneando = false
     private var ultimoCodigo = -1
+    private var ultimoSurco = ""
+    private var aciertosSurco = 0
     private var aciertos = 0
     private var openCvListo = false
 
@@ -1209,7 +1211,7 @@ class MainActivity : AppCompatActivity() {
                 .build().also { it.setAnalyzer(analisis, ::analizar) }
             p.unbindAll()
             p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, lectura)
-            ultimoCodigo = -1; aciertos = 0; escaneando = true
+            ultimoCodigo = -1; aciertos = 0; ultimoSurco = ""; aciertosSurco = 0; escaneando = true
             visor.colorMarco = if (esClaro(temaGuardado())) 0xFFF4F4F1.toInt() else colorAttr(R.attr.oidAcento)
             visor.escaneando = true
             estado("Buscando el marcador… mantén el móvil firme a unos 20–40 cm.", Tipo.INFO)
@@ -1269,6 +1271,22 @@ class MainActivity : AppCompatActivity() {
                     for (y in 0 until alto) { buf.position(y * paso); buf.get(fila, 0, ancho); mat.put(y, 0, fila) }
                 }
                 val codigo = OidDetector.detectar(mat)        // no depende de la rotación: se prueban las 4
+                if (codigo == null) {
+                    val m = OidSurcoDetector.detectar(mat)    // marcador musical «Surco» (canciones y enlaces de ONX)
+                    if (m != null) {
+                        val clave = "${m.tipo}:${m.id}"
+                        if (clave == ultimoSurco) aciertosSurco++ else { ultimoSurco = clave; aciertosSurco = 1 }
+                        if (aciertosSurco >= 2 && escaneando) {
+                            escaneando = false
+                            runOnUiThread {
+                                confirmarConVibracion()
+                                detenerCamara()
+                                if (escaneoRecibir) escaneoRecibir = false
+                                marcadorMusical(m)
+                            }
+                        }
+                    }
+                }
                 if (codigo != null) {
                     if (codigo == ultimoCodigo) aciertos++ else { ultimoCodigo = codigo; aciertos = 1 }
                     if (aciertos >= 2 && escaneando) {          // dos lecturas seguidas iguales: descarta falsos positivos
@@ -1287,6 +1305,48 @@ class MainActivity : AppCompatActivity() {
         } finally {
             imagen.close()
         }
+    }
+
+    // ---------- Marcador musical (ONX) ----------
+
+    private val reIdYoutube = Regex("^[A-Za-z0-9_-]{11}$")
+
+    /** Nunca abre nada solo: muestra lo que trae el marcador y pregunta. Solo se envía el ID o el código, ya validados, a la app ONX. */
+    private fun marcadorMusical(m: OidSurcoDetector.Lectura) {
+        if (!reIdYoutube.matches(m.id)) return estado("Marcador musical no válido.", Tipo.ERROR)
+        if (m.tipo == 10) {
+            preguntarAbrirOnx("Canción compartida desde ONX", "Se abrirá en la app ONX para escucharla.", "onx://cancion/${m.id}")
+            return
+        }
+        estado("Leyendo el enlace compartido…", Tipo.INFO, cargando = true)
+        Thread {
+            val resumen = runCatching {
+                val r = http("GET", "/api/compartir?c=${m.id}")
+                if (r.codigo != 200) throw IllegalStateException(mensajeDe(r))
+                val j = JSONObject(r.cuerpo)
+                when (j.optString("tipo")) {
+                    "cancion" -> "Canción: " + j.optString("t").take(120) + (j.optString("a").takeIf { it.isNotBlank() }?.let { " — " + it.take(80) } ?: "")
+                    "busqueda" -> "Búsqueda: " + j.optString("q").take(100)
+                    "playlist" -> "Playlist" + (j.optString("n").takeIf { it.isNotBlank() }?.let { ": " + it.take(80) } ?: "") + " (${j.optJSONArray("ids")?.length() ?: 0} canciones)"
+                    else -> throw IllegalStateException("Enlace no válido")
+                }
+            }
+            runOnUiThread {
+                estado("", Tipo.INFO)
+                resumen.onSuccess { preguntarAbrirOnx("Compartido desde ONX", "$it\n\nLo eligió quien lo envió: revisa antes de abrirlo.", "onx://c/${m.id}") }
+                    .onFailure { estado(it.message ?: "No se pudo leer el enlace.", Tipo.ERROR) }
+            }
+        }.start()
+    }
+
+    private fun preguntarAbrirOnx(titulo: String, texto: String, enlace: String) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle(titulo).setMessage(texto)
+            .setPositiveButton("Abrir en ONX") { _, _ ->
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                catch (_: Exception) { estado("No tienes ONX instalado o esta versión no abre estos enlaces todavía. Descárgalo en github.com/BryanZzzz1/ONX.", Tipo.ERROR) }
+            }
+            .setNegativeButton("Cancelar", null).show()
     }
 
     // ---------- Código escrito a mano ----------

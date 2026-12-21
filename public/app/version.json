@@ -1,7 +1,7 @@
 {
-  "versionCode": 26,
-  "versionName": "0.26",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.26/OID-release.apk",
-  "sha256": "1878bc6d74a68074351659feb70d3621ccb7ad473dd7b43809c7530330dc9349",
-  "notas": "Revisión de seguridad: los links ya no se abren solos, se rechazan ejecutables al recibir y el actualizador es más estricto."
+  "versionCode": 27,
+  "versionName": "0.27",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.27/OID-release.apk",
+  "sha256": "f0b2ccea10a9bedf390298bd353125d7367c2355444e79f0709ab2efd1bcc591",
+  "notas": "Lee el marcador musical Surco de ONX: pregunta antes de abrir la canción o el enlace compartido en ONX."
 }

@@ -1,7 +1,7 @@
 {
-  "versionCode": 28,
-  "versionName": "0.28",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.28/OID-release.apk",
-  "sha256": "8a73c8fdd02139cc9aa19125e743572ae2d8f6f3dfc5d6a845a2b9024570bf83",
-  "notas": "Menú reorganizado: botón central Escanear para enviar, recibir y marcadores musicales de ONX; el código se escribe ahora en Enviar."
+  "versionCode": 29,
+  "versionName": "0.29",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.29/OID-release.apk",
+  "sha256": "9595578fbc8c32d98d823a3418d5bedc00afc2375b5434018459a58e49cfa7bf",
+  "notas": "El selector Enviar/Recibir del escáner ahora se distingue: el elegido va relleno y con una marca."
 }

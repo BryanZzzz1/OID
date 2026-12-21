@@ -1242,13 +1242,18 @@ class MainActivity : AppCompatActivity() {
             v.setPadding(b.left, b.top, b.right, b.bottom); ins
         }
         val aviso = d.findViewById<TextView>(R.id.escanerAviso)
-        val bEnviar = d.findViewById<MaterialButton>(R.id.escanerEnviar)
-        val bRecibir = d.findViewById<MaterialButton>(R.id.escanerRecibir)
+        val bEnviar = d.findViewById<TextView>(R.id.escanerEnviar)
+        val bRecibir = d.findViewById<TextView>(R.id.escanerRecibir)
         fun pintarModo() {
             val claro = 0xFFF4F4F1.toInt()
-            listOf(bEnviar to !escaneoRecibir, bRecibir to escaneoRecibir).forEach { (b, on) ->
-                b.backgroundTintList = android.content.res.ColorStateList.valueOf(if (on) claro else Color.TRANSPARENT)
+            val px = resources.displayMetrics.density
+            listOf(Triple(bEnviar, !escaneoRecibir, "Enviar"), Triple(bRecibir, escaneoRecibir, "Recibir")).forEach { (b, on, nombre) ->
+                b.background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (on) claro else Color.TRANSPARENT)      // elegido: bloque lleno; el otro: solo contorno
+                    setStroke((2 * px).toInt(), claro)
+                }
                 b.setTextColor(if (on) Color.BLACK else claro)
+                b.text = if (on) "✓ $nombre" else nombre
             }
             aviso.text = if (escaneoRecibir) "Escanea el marcador del que envía" else "Apunta al marcador de la otra pantalla"
         }

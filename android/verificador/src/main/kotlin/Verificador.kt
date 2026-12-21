@@ -1,3 +1,4 @@
+import com.qrlink.app.Cifrado
 import com.qrlink.app.OidDetector
 import org.opencv.core.Core
 import org.opencv.imgcodecs.Imgcodecs
@@ -5,6 +6,13 @@ import java.io.File
 
 // Lee todas las imágenes de una carpeta y escribe "archivo<TAB>códigos" con lo que detecta OidDetector.kt
 fun main(args: Array<String>) {
+    // Modo "cifrar <pubWeb base64> <código> <entrada.bin> <salida.json>": cifra como la app, para probarlo contra la web
+    if (args.firstOrNull() == "cifrar") {
+        val s = Cifrado.cifrar(args[1], args[2].toInt(), File(args[3]).readBytes())
+        File(args[4]).writeText("""{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}","sas":"${s.sas}"}""")
+        println("cifrado OK, verificación ${s.sas}")
+        return
+    }
     nu.pattern.OpenCV.loadLocally()
     val salida = StringBuilder()
     File(args[0]).listFiles { f -> f.extension == "png" }!!.sortedBy { it.name }.forEach { f ->

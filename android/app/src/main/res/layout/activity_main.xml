@@ -49,7 +49,7 @@
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-black"
                     android:letterSpacing="-0.02"
-                    android:text="Enviar link o texto"
+                    android:text="Enviar link, texto o archivo"
                     android:textAllCaps="true"
                     android:textColor="@color/texto"
                     android:textSize="22sp" />
@@ -57,7 +57,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Lleva un link o un texto a otra pantalla"
+                    android:text="Lleva un link, texto o archivo a otra pantalla"
                     android:textColor="@color/suave"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -88,6 +88,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Link o texto"
+                    app:startIconContentDescription="Añadir: link, texto, imagen, PDF u otro archivo"
+                    app:startIconDrawable="@drawable/ic_mas"
                     app:endIconContentDescription="Pegar"
                     app:endIconDrawable="@drawable/ic_paste"
                     app:endIconMode="custom">
@@ -110,6 +112,18 @@
                     android:visibility="gone"
                     app:chipIcon="@drawable/ic_check_circle"
                     app:chipIconTint="@color/ok" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipArchivo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="middle"
+                    android:maxLines="1"
+                    android:visibility="gone"
+                    app:chipIcon="@drawable/ic_check_circle"
+                    app:chipIconTint="@color/ok"
+                    app:closeIconVisible="true" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -223,7 +237,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
                     android:layout_marginTop="14dp"
-                    android:text="Enviar link o texto"
+                    android:text="Enviar link, texto o archivo"
                     android:textSize="16sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -260,7 +274,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:layout_weight="1"
-                        android:text="Pega o comparte un link o texto y elige cómo conectar."
+                        android:text="Pega o comparte un link, texto o archivo y elige cómo conectar."
                         android:textColor="@color/texto"
                         android:textSize="15sp" />
                 </LinearLayout>

@@ -66,19 +66,30 @@
   .mas a:hover{border-color:#fff}
 
 
-  /* ---------- Modal "Texto recibido" ---------- */
-  #texto{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.78)}
-  #texto.abierto{display:flex;animation:entra .25s steps(5,end)}
-  #texto .bloque{width:100%;max-width:620px;max-height:calc(100vh - 2rem);display:flex;flex-direction:column;gap:1rem;padding:clamp(1.2rem,3.5vw,1.8rem);background:var(--panel)}
-  #texto h2{margin:0;font-family:var(--titulo);text-transform:uppercase;font-size:clamp(1.6rem,5vw,2.2rem);line-height:.95;letter-spacing:-.01em}
+  /* ---------- Modales "Texto recibido" y "Archivo recibido" ---------- */
+  .modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(0,0,0,.78)}
+  .modal.abierto{display:flex;animation:entra .25s steps(5,end)}
+  .modal .bloque{width:100%;max-width:620px;max-height:calc(100vh - 2rem);display:flex;flex-direction:column;gap:1rem;padding:clamp(1.2rem,3.5vw,1.8rem);background:var(--panel)}
+  .modal h2{margin:0;font-family:var(--titulo);text-transform:uppercase;font-size:clamp(1.6rem,5vw,2.2rem);line-height:.95;letter-spacing:-.01em}
   #texto-cuerpo{margin:0;flex:1;min-height:5rem;max-height:46vh;overflow:auto;padding:1rem;background:#000;border:1px solid var(--linea);font:inherit;font-size:1rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;color:var(--blanco)}
-  #texto .meta{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g2)}
-  #texto .acciones{display:flex;gap:.7rem;flex-wrap:wrap}
-  #texto .acciones .boton{flex:1 1 9rem}
-  #texto .secundario{background:transparent;color:var(--blanco);border:1px solid var(--linea)}
-  #texto .secundario:hover{background:rgba(255,255,255,.08);border-color:var(--blanco)}
-  @media (prefers-reduced-motion:reduce){ #texto.abierto{animation:none} }
+  .modal .meta{display:flex;justify-content:space-between;gap:1rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g2)}
+  .modal .acciones{display:flex;gap:.7rem;flex-wrap:wrap}
+  .modal .acciones .boton{flex:1 1 9rem}
+  .modal .secundario{background:transparent;color:var(--blanco);border:1px solid var(--linea)}
+  .modal .secundario:hover{background:rgba(255,255,255,.08);border-color:var(--blanco)}
+  @media (prefers-reduced-motion:reduce){ .modal.abierto{animation:none} }
 
+  .modal .bloque{overflow:auto}
+  #arch-vista{display:grid;place-items:center;min-height:7rem;max-height:34vh;background:#000;border:1px solid var(--linea);overflow:hidden}
+  #arch-vista img{display:block;max-width:100%;max-height:34vh;object-fit:contain}
+  #arch-vista .ext{font-family:var(--titulo);font-size:2.4rem;letter-spacing:.04em;padding:1.2rem 1.6rem;border:2px solid var(--blanco);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+  #arch-datos{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.45rem 1rem;font-size:.92rem}
+  #arch-datos dt{font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--g2);padding-top:.15rem}
+  #arch-datos dd{margin:0;overflow-wrap:anywhere}
+  #arch-datos .hash{font-family:var(--mono);font-size:.74rem;color:var(--g1)}
+  #arch-datos .ok{color:var(--blanco)} #arch-datos .mal{color:#ff6b6b}
+  #arch-aviso{margin:0;padding:.7rem .9rem;border:1px solid #ff6b6b;color:#ffb3b3;font-size:.88rem;line-height:1.4}
+  #arch-aviso[hidden],#arch-abrir[hidden]{display:none}
   /* ---------- Pantalla "Link recibido" ---------- */
   #recibido{display:none;width:100%;max-width:580px;padding:clamp(1.4rem,4vw,2.2rem)}
   body.recibido main{display:none}
@@ -126,12 +137,12 @@
     <h1>Envía un link<br>a esta pantalla</h1>
     <ol>
       <li><span>Abre la app en tu móvil.</span></li>
-      <li><span>Pega o comparte un <b>link</b> o un <b>texto</b> para enviarlo aquí.</span></li>
+      <li><span>Pega o comparte un <b>link</b>, un <b>texto</b> o un <b>archivo</b> pequeño para enviarlo aquí.</span></li>
       <li><span>Pulsa <b>Escanear</b> y apunta al marcador.</span></li>
     </ol>
     <p class="codigo"><span class="mono">Código</span><b id="num">…</b></p>
     <div class="acciones">
-      <div class="estado" id="estado" aria-live="polite"><span class="dot"></span><span id="s">Esperando tu link o texto…</span></div>
+      <div class="estado" id="estado" aria-live="polite"><span class="dot"></span><span id="s">Esperando tu link, texto o archivo…</span></div>
       <button class="boton recargar" id="recargar" type="button" aria-label="Generar un marcador nuevo">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         Nuevo código
@@ -156,12 +167,12 @@
 </section>
 
 
-<div id="texto" role="dialog" aria-modal="true" aria-labelledby="texto-t">
+<div id="texto" class="modal" role="dialog" aria-modal="true" aria-labelledby="texto-t">
   <div class="bloque">
     <div class="etq"><span>Texto recibido</span><span>OID</span></div>
     <h2 id="texto-t">Texto<br>recibido</h2>
     <pre id="texto-cuerpo" tabindex="0"></pre>
-    <div class="meta"><span id="texto-n"></span><span id="texto-aviso">Solo se muestra: no se abre nada</span></div>
+    <div class="meta"><span id="texto-n"></span><span id="texto-aviso"></span></div>
     <div class="acciones">
       <button type="button" class="boton" id="texto-copiar">Copiar</button>
       <button type="button" class="boton secundario" id="texto-cerrar">Cerrar</button>
@@ -169,10 +180,27 @@
   </div>
 </div>
 
+<div id="archivo" class="modal" role="dialog" aria-modal="true" aria-labelledby="archivo-t">
+  <div class="bloque">
+    <div class="etq"><span>Archivo recibido</span><span>OID</span></div>
+    <h2 id="archivo-t">Archivo<br>recibido</h2>
+    <div id="arch-vista"></div>
+    <p id="arch-aviso" hidden></p>
+    <dl id="arch-datos"></dl>
+    <div class="meta"><span id="arch-n"></span><span id="arch-seg"></span></div>
+    <div class="acciones">
+      <button type="button" class="boton" id="arch-bajar">Descargar</button>
+      <button type="button" class="boton secundario" id="arch-abrir" hidden>Abrir</button>
+      <button type="button" class="boton secundario" id="arch-cerrar">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <script src="/oid.js"></script>
+<script src="/cifrado.js"></script>
 <script>
   var $ = function (i) { return document.getElementById(i); };
-  var code, token, timer, born, fallos = 0, cargando = false;
+  var code, token, timer, born, fallos = 0, cargando = false, claves = null;
   var estilo = "A";    // estilo del marcador (A-F): solo cambia el dibujo, el dato es el mismo. Se elige solo en cada sesión nueva.
   function elegirEstilo() {
     var k = Object.keys(OID_ESTILOS), otros = k.filter(function (x) { return x !== estilo; });
@@ -198,14 +226,18 @@
   function nueva() {
     if (cargando) return;
     cargando = true;
-    fetch("/api/session", { method: "POST", cache: "no-store" })
+    (oidSoportaCifrado() ? oidNuevaClave(false) : Promise.resolve(null))      // par de claves nuevo por sesión; la privada no sale del navegador
+      .then(function (k) {
+        claves = k;
+        return fetch("/api/session", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify(k ? { pub: k.pub } : {}) });
+      })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
         elegirEstilo();
         code = d.code; token = d.token; born = Date.now(); fallos = 0;
         dibujar();
         $("num").textContent = String(code).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-        estado("Esperando tu link o texto…");
+        estado("Esperando tu link, texto o archivo…");
       })
       .catch(function () { estado("Sin conexión, reintentando…", "err"); })
       .then(function () { cargando = false; });
@@ -224,8 +256,10 @@
   }
 
   // ---------- Texto recibido (modal) ----------
-  function mostrarTexto(t) {
+  function seguridad(sas) { return sas ? "🔒 Cifrado de extremo a extremo · verificación " + sas : "⚠ Sin cifrar (app antigua)"; }
+  function mostrarTexto(t, sas) {
     clearInterval(timer);
+    $("texto-aviso").textContent = seguridad(sas);
     $("texto-cuerpo").textContent = t;
     $("texto-n").textContent = [...t].length + " caracteres";
     $("texto-copiar").textContent = "Copiar";
@@ -233,7 +267,8 @@
     $("texto-copiar").focus();
   }
   function cerrarTexto() {
-    $("texto").classList.remove("abierto");
+    $("texto").classList.remove("abierto"); $("archivo").classList.remove("abierto");
+    urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; archivoActual = null; $("arch-vista").textContent = "";
     code = undefined;               // esa sesión ya se entregó: pide un marcador nuevo
     nueva();
     timer = setInterval(mirar, 1500);
@@ -249,7 +284,93 @@
   $("texto-copiar").onclick = copiarTexto;
   $("texto-cerrar").onclick = cerrarTexto;
   $("texto").addEventListener("click", function (e) { if (e.target === this) cerrarTexto(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("texto").classList.contains("abierto")) cerrarTexto(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && document.querySelector(".modal.abierto")) cerrarTexto(); });
+
+  // ---------- Archivo recibido (modal) ----------
+  var urls = [], archivoActual = null;
+  var PELIGROSAS = /\.(exe|msi|bat|cmd|com|scr|ps1|vbs|js|jse|jar|apk|dmg|pkg|sh|lnk|html?|svg|hta|reg|dll)$/i;
+  function tam(n) { return n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1).replace(".", ",") + " KB" : (n / 1048576).toFixed(2).replace(".", ",") + " MB"; }
+  function bytesDe(b64) { var b = atob(b64), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function firmaDe(u) {                      // tipo real según los primeros bytes, no según lo que declara el remitente
+    var h = function (a) { return a.every(function (v, i) { return u[i] === v; }); };
+    if (h([0x25, 0x50, 0x44, 0x46])) return "application/pdf";
+    if (h([0x89, 0x50, 0x4E, 0x47])) return "image/png";
+    if (h([0xFF, 0xD8, 0xFF])) return "image/jpeg";
+    if (h([0x47, 0x49, 0x46, 0x38])) return "image/gif";
+    if (h([0x52, 0x49, 0x46, 0x46]) && u[8] === 0x57 && u[9] === 0x45 && u[10] === 0x42 && u[11] === 0x50) return "image/webp";
+    return null;
+  }
+  function fila(dt, dd, clase) {
+    var a = document.createElement("dt"), b = document.createElement("dd");
+    a.textContent = dt; b.textContent = dd; if (clase) b.className = clase;
+    $("arch-datos").appendChild(a); $("arch-datos").appendChild(b); return b;
+  }
+  function mostrarArchivo(f, sas) {
+    clearInterval(timer);
+    $("arch-seg").textContent = seguridad(sas);
+    var bytes = f.bytes, real = firmaDe(bytes), vista = $("arch-vista"), aviso = [];
+    archivoActual = { nombre: f.name, bytes: bytes };
+    vista.textContent = ""; $("arch-datos").textContent = "";
+    fila("Nombre", f.name);
+    fila("Tipo", f.type + (real && real !== f.type ? " (el contenido parece " + real + ")" : ""));
+    fila("Tamaño", tam(f.size) + " · " + f.size.toLocaleString("es") + " bytes");
+    if (f.modified) fila("Modificado", new Date(f.modified).toLocaleString("es"));
+    var hash = fila("SHA-256", f.sha256, "hash"), est = fila("Integridad", "Comprobando…");
+    if (window.crypto && crypto.subtle && window.isSecureContext) {
+      crypto.subtle.digest("SHA-256", bytes).then(function (d) {
+        var hex = Array.prototype.map.call(new Uint8Array(d), function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+        est.textContent = hex === f.sha256 ? "✓ El archivo coincide con su huella" : "✗ No coincide: no lo abras";
+        est.className = hex === f.sha256 ? "ok" : "mal";
+      });
+    } else est.textContent = "No se puede comprobar en este navegador";
+    var ext = (f.name.match(/\.([A-Za-z0-9]{1,5})$/) || [, "FILE"])[1].toUpperCase();
+    if (real && real.indexOf("image/") === 0) {
+      var u = URL.createObjectURL(new Blob([bytes], { type: real })); urls.push(u);
+      var im = new Image(); im.alt = f.name; im.src = u;
+      im.onload = function () { fila("Dimensiones", im.naturalWidth + " × " + im.naturalHeight + " px"); };
+      vista.appendChild(im);
+    } else { var e = document.createElement("div"); e.className = "ext"; e.textContent = ext; vista.appendChild(e); }
+    $("arch-abrir").hidden = real !== "application/pdf" && !(real && real.indexOf("image/") === 0);
+    if (PELIGROSAS.test(f.name)) aviso.push("Este tipo de archivo puede ejecutar código. No lo abras si no lo esperabas.");
+    if (!real && /^(application\/pdf|image\/)/.test(f.type)) aviso.push("El contenido no coincide con el tipo que dice tener.");
+    $("arch-aviso").hidden = !aviso.length; $("arch-aviso").textContent = aviso.join(" ");
+    $("arch-n").textContent = tam(f.size);
+    $("arch-bajar").textContent = "Descargar";
+    $("archivo").classList.add("abierto");
+    $("arch-bajar").focus();
+  }
+  $("arch-bajar").onclick = function () {
+    if (!archivoActual) return;
+    var u = URL.createObjectURL(new Blob([archivoActual.bytes], { type: "application/octet-stream" }));   // fuerza descarga: nunca se interpreta
+    var a = document.createElement("a"); a.href = u; a.download = archivoActual.nombre; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
+    this.textContent = "Descargado ✓";
+  };
+  $("arch-abrir").onclick = function () {
+    if (!archivoActual) return;
+    var t = firmaDe(archivoActual.bytes), u = URL.createObjectURL(new Blob([archivoActual.bytes], { type: t })); urls.push(u);
+    window.open(u, "_blank", "noopener");
+  };
+  function cerrarArchivo() { cerrarTexto(); }
+  $("arch-cerrar").onclick = cerrarArchivo;
+  $("archivo").addEventListener("click", function (e) { if (e.target === this) cerrarArchivo(); });
+
+  // ---------- Lo que llega cifrado ----------
+  function nombreSeguro(n) { return String(n || "archivo").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").trim().slice(0, 120) || "archivo"; }
+  function entrega(r) {
+    var m = r.meta || {};
+    if (m.k === "text" && typeof m.v === "string") return mostrarTexto(m.v, r.sas);
+    if (m.k === "url" && typeof m.v === "string") {
+      var u; try { u = new URL(m.v); } catch (e) { return estado("Llegó un link no válido", "err"); }
+      if (u.protocol !== "http:" && u.protocol !== "https:") return estado("Llegó un link no permitido (solo http o https)", "err");
+      return recibido(u.href);
+    }
+    if (m.k === "file") {
+      var tipo = /^[a-z0-9][\w.+-]*\/[\w.+-]+$/i.test(String(m.t || "")) && String(m.t).length <= 100 ? String(m.t).toLowerCase() : "application/octet-stream";
+      return mostrarArchivo({ name: nombreSeguro(m.n), type: tipo, size: r.datos.length, modified: Number(m.m) > 0 ? Number(m.m) : 0, sha256: String(m.h || ""), bytes: r.datos }, r.sas);
+    }
+    estado("Llegó algo que esta versión no entiende", "err");
+  }
 
   function mirar() {
     if (code === undefined) return nueva();
@@ -257,8 +378,11 @@
     fetch("/api/poll?code=" + code + "&token=" + token, { cache: "no-store" })
       .then(function (r) { if (r.status === 410) { nueva(); throw 1; } if (!r.ok) throw 0; return r.json(); })
       .then(function (d) {
-        if (fallos) { fallos = 0; estado("Esperando tu link o texto…"); }
-        if (d.text) mostrarTexto(d.text);
+        if (fallos) { fallos = 0; estado("Esperando tu link, texto o archivo…"); }
+        if (d.enc) {
+          if (!claves) return estado("Este navegador no puede descifrar", "err");
+          oidDescifrar(claves, code, d.enc).then(entrega, function () { estado("No se pudo descifrar lo recibido", "err"); });
+        } else if (d.text) mostrarTexto(d.text);        // compatibilidad con apps antiguas: llegan sin cifrar
         else if (d.url) recibido(d.url);
       })
       .catch(function (e) { if (e === 1) return; fallos++; estado("Sin conexión, reintentando…", "err"); });

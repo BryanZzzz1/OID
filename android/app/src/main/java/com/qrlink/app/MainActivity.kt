@@ -5,6 +5,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.OpenableColumns
+import android.text.InputType
+import android.view.Gravity
+import android.widget.PopupMenu
+import java.security.MessageDigest
 import android.net.Uri
 import android.graphics.Color
 import android.os.Build
@@ -69,6 +74,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var linkLayout: TextInputLayout
     private lateinit var linkInput: TextInputEditText
     private lateinit var chipCompartido: Chip
+    private lateinit var chipArchivo: Chip
+
+    // Qué se va a enviar. AUTO decide solo entre link y texto; el menú "+" permite elegirlo a mano.
+    private enum class Modo { AUTO, LINK, TEXTO, ARCHIVO }
+    private var modo = Modo.AUTO
+    private class Elegido(val uri: Uri, val nombre: String, val tam: Long, val tipo: String, val modificado: Long)
+    private var archivo: Elegido? = null
+    private var tipoPedido: Array<String> = arrayOf("*/*")
+    private val elegirArchivo = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) fijarArchivo(uri) }
     private enum class Pestana { ESCANEAR, CODIGO, AJUSTES }
     private lateinit var paginaEnviar: View
     private lateinit var paginaAjustes: View
@@ -165,6 +179,7 @@ class MainActivity : AppCompatActivity() {
         linkLayout = findViewById(R.id.linkLayout)
         linkInput = findViewById(R.id.linkInput)
         chipCompartido = findViewById(R.id.chipCompartido)
+        chipArchivo = findViewById(R.id.chipArchivo)
         paginaEnviar = findViewById(R.id.paginaEnviar)
         paginaAjustes = findViewById(R.id.paginaAjustes)
         menu = findViewById(R.id.menu)
@@ -195,6 +210,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun configurarEventos() {
         linkLayout.setEndIconOnClickListener { pegar() }
+        linkLayout.setStartIconOnClickListener { menuMas() }
+        chipArchivo.setOnCloseIconClickListener { quitarArchivo() }
         linkInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { linkLayout.error = null }
@@ -361,9 +378,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun leerIntent(i: Intent?) {
         if (i?.action != Intent.ACTION_SEND) return
+        @Suppress("DEPRECATION")
+        val compartido: Uri? = if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else i.getParcelableExtra(Intent.EXTRA_STREAM)
+        if (compartido != null) {
+            fijarArchivo(compartido)
+            irA(Pestana.ESCANEAR, avisar = false)
+            return
+        }
         val texto = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
         val url = Regex("https?://\\S+").find(texto)?.value ?: texto.trim()
         if (url.isEmpty()) return
+        quitarArchivo(); modo = Modo.AUTO
         linkInput.setText(url)
         chipCompartido.visibility = View.VISIBLE
         irA(Pestana.ESCANEAR, avisar = false)
@@ -376,23 +401,110 @@ class MainActivity : AppCompatActivity() {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val t = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
         if (t.isEmpty()) estado("El portapapeles está vacío.", Tipo.ERROR)
-        else { linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Pegado.", Tipo.OK) }
+        else { quitarArchivo(); linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Pegado.", Tipo.OK) }
     }
 
-    /** Devuelve el contenido (link o texto) si hay; si no, marca el campo con un error. */
+    /** Devuelve lo que se va a enviar (o el nombre del archivo) si es válido; si no, marca el campo con un error. */
     private fun linkValido(): String? {
+        archivo?.let { return it.nombre }
         val l = linkInput.text.toString().trim()
-        if (!esLink(l) && l.codePointCount(0, l.length) > MAX_TEXTO) {
+        if (l.isEmpty()) {
+            linkLayout.error = "Falta el link, texto o archivo que quieres enviar"
+            estado("Primero pega, escribe o elige qué enviar.", Tipo.ERROR)
+            return null
+        }
+        if (modo == Modo.LINK && !esLink(l)) {
+            linkLayout.error = "No parece un link"
+            estado("Eso no parece un link. Usa Texto en el menú + si quieres enviarlo como texto.", Tipo.ERROR)
+            return null
+        }
+        if (tipoDeEnvio(l) == "text" && l.codePointCount(0, l.length) > MAX_TEXTO) {
             linkLayout.error = "Máximo $MAX_TEXTO caracteres"
             estado("El texto es muy largo: máximo $MAX_TEXTO caracteres.", Tipo.ERROR)
             return null
         }
-        if (l.isEmpty()) {
-            linkLayout.error = "Falta el link o texto que quieres enviar"
-            estado("Primero pega o comparte el link o texto.", Tipo.ERROR)
-            return null
-        }
         return l
+    }
+
+    private fun tipoDeEnvio(l: String): String = when (modo) {
+        Modo.LINK -> "url"
+        Modo.TEXTO -> "text"
+        else -> if (esLink(l)) "url" else "text"
+    }
+
+    // ---------- Menú "+": qué enviar ----------
+
+    private fun menuMas() {
+        val m = PopupMenu(this, linkLayout, Gravity.START)
+        m.menu.add(0, 1, 0, "Link")
+        m.menu.add(0, 2, 1, "Texto")
+        m.menu.add(0, 3, 2, "Imagen (se convierte a WebP si pesa mucho)")
+        m.menu.add(0, 4, 3, "PDF")
+        m.menu.add(0, 5, 4, "Otro archivo (ZIP, RAR, APK, EXE…)")
+        m.setOnMenuItemClickListener {
+            when (it.itemId) {
+                1 -> usarCampo(Modo.LINK, "https://…", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+                2 -> usarCampo(Modo.TEXTO, "Escribe o pega tu texto", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+                3 -> pedirArchivo(arrayOf("image/*"))
+                4 -> pedirArchivo(arrayOf("application/pdf"))
+                else -> pedirArchivo(arrayOf("*/*"))
+            }
+            true
+        }
+        m.show()
+    }
+
+    private fun usarCampo(nuevo: Modo, pista: String, tipoCampo: Int) {
+        quitarArchivo()
+        modo = nuevo
+        linkLayout.hint = pista
+        linkInput.inputType = tipoCampo
+        linkInput.maxLines = 3
+        linkInput.requestFocus()
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(linkInput, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun pedirArchivo(tipos: Array<String>) { tipoPedido = tipos; elegirArchivo.launch(tipos) }
+
+    private fun formatoTam(b: Long): String = when {
+        b < 1024 -> "$b B"
+        b < 1024 * 1024 -> String.format(java.util.Locale.US, "%.1f KB", b / 1024.0)
+        else -> String.format(java.util.Locale.US, "%.2f MB", b / 1048576.0)
+    }
+
+    private fun fijarArchivo(uri: Uri) {
+        var nombre = "archivo"; var tam = -1L; var modificado = 0L
+        runCatching {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    c.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { nombre = c.getString(it) ?: nombre }
+                    c.getColumnIndex(OpenableColumns.SIZE).takeIf { it >= 0 && !c.isNull(it) }?.let { tam = c.getLong(it) }
+                }
+            }
+        }
+        runCatching {
+            contentResolver.query(uri, arrayOf("last_modified"), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) modificado = c.getLong(0) }
+        }
+        val tipo = contentResolver.getType(uri) ?: "application/octet-stream"
+        archivo = Elegido(uri, nombre, tam, tipo, modificado)
+        modo = Modo.ARCHIVO
+        linkInput.setText("")
+        linkInput.isEnabled = false
+        linkLayout.hint = "Archivo elegido"
+        chipCompartido.visibility = View.GONE
+        chipArchivo.text = if (tam >= 0) "$nombre · ${formatoTam(tam)}" else nombre
+        chipArchivo.visibility = View.VISIBLE
+        estado("Archivo listo. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+    }
+
+    private fun quitarArchivo() {
+        if (archivo == null && modo != Modo.ARCHIVO) return
+        archivo = null
+        modo = Modo.AUTO
+        chipArchivo.visibility = View.GONE
+        linkInput.isEnabled = true
+        linkLayout.hint = "Link o texto"
+        linkInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
     }
 
     // ---------- Cámara y lectura del marcador ----------
@@ -496,29 +608,103 @@ class MainActivity : AppCompatActivity() {
     private fun esLink(s: String): Boolean =
         Regex("^https?://\\S+$", RegexOption.IGNORE_CASE).matches(s) || Regex("^[\\w-]+(\\.[\\w-]+)*\\.[a-z]{2,}(/\\S*)?$", RegexOption.IGNORE_CASE).matches(s)
 
+    private class Respuesta(val codigo: Int, val cuerpo: String)
+
+    private fun http(metodo: String, ruta: String, cuerpo: ByteArray? = null, espera: Int = 10000): Respuesta {
+        val c = URL("$SERVIDOR$ruta").openConnection() as HttpURLConnection
+        c.requestMethod = metodo; c.connectTimeout = espera; c.readTimeout = espera
+        if (cuerpo != null) {
+            c.doOutput = true
+            c.setRequestProperty("Content-Type", "application/json")
+            c.setFixedLengthStreamingMode(cuerpo.size)
+            c.outputStream.use { it.write(cuerpo) }
+        }
+        val codigo = c.responseCode
+        val texto = (if (codigo < 400) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
+        return Respuesta(codigo, texto)
+    }
+
+    private fun mensajeDe(r: Respuesta): String = runCatching { JSONObject(r.cuerpo).getString("error") }.getOrDefault("Error ${r.codigo}")
+
+    /** Lee como mucho [max] bytes (para no cargar en memoria un archivo enorme de tamaño desconocido). */
+    private fun leerHasta(entrada: java.io.InputStream, max: Int): ByteArray {
+        val sal = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(65536)
+        var total = 0
+        while (total < max) {
+            val n = entrada.read(buf, 0, minOf(buf.size, max - total))
+            if (n < 0) break
+            sal.write(buf, 0, n); total += n
+        }
+        return sal.toByteArray()
+    }
+
+    private fun sha256(b: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    /** Lee el archivo elegido; si es una imagen que no cabe, la convierte a WebP. Devuelve (metadatos, bytes). */
+    private fun prepararArchivo(a: Elegido, tope: Int): Pair<JSONObject, ByteArray> {
+        var nombre = a.nombre; var tipo = a.tipo
+        var bytes: ByteArray? = null
+        if (a.tam in 0..tope.toLong()) bytes = contentResolver.openInputStream(a.uri)?.use { it.readBytes() }
+        else if (a.tam < 0) {
+            val leido = contentResolver.openInputStream(a.uri)?.use { leerHasta(it, tope + 1) }
+            if (leido != null && leido.size <= tope) bytes = leido
+        }
+        if (bytes == null) {
+            if (!tipo.startsWith("image/")) {
+                val peso = if (a.tam >= 0) formatoTam(a.tam) else "demasiado"
+                throw IllegalStateException("El archivo pesa $peso y el máximo es ${formatoTam(tope.toLong())}. Para archivos grandes usa otro servicio.")
+            }
+            estado("Convirtiendo la imagen a WebP…", Tipo.INFO, cargando = true)
+            bytes = ImagenWebp.convertir(this, a.uri, tope) ?: throw IllegalStateException("No pude reducir la imagen lo suficiente.")
+            nombre = nombre.substringBeforeLast('.', nombre) + ".webp"; tipo = "image/webp"
+        }
+        if (bytes.isEmpty()) throw IllegalStateException("El archivo está vacío.")
+        val meta = JSONObject().put("k", "file").put("n", nombre).put("t", tipo).put("m", a.modificado).put("h", sha256(bytes))
+        return Pair(meta, bytes)
+    }
+
     private fun enviar(codigo: Int, origen: String) {
-        val base = SERVIDOR
+        val elegido = archivo
         val contenido = linkInput.text.toString().trim()
-        if (contenido.isEmpty()) return estado("Primero pega o comparte el link o texto.", Tipo.ERROR)
-        val comoLink = esLink(contenido)
+        if (elegido == null && contenido.isEmpty()) return estado("Primero pega, escribe o elige qué enviar.", Tipo.ERROR)
+        val tipoEnvio = if (elegido != null) "file" else tipoDeEnvio(contenido)
         estado("$origen ($codigo). Enviando…", Tipo.INFO, cargando = true)
         btnEnviarCodigo.isEnabled = false
 
         Thread {
             try {
-                val c = URL("$base/api/send").openConnection() as HttpURLConnection
-                c.requestMethod = "POST"; c.doOutput = true
-                c.connectTimeout = 8000; c.readTimeout = 8000
-                c.setRequestProperty("Content-Type", "application/json")
-                c.outputStream.use { it.write(JSONObject().put("code", codigo).put(if (comoLink) "url" else "text", contenido).toString().toByteArray()) }
-                val http = c.responseCode
-                val cuerpo = (if (http < 400) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
-                if (http == 200) {
-                    estado("Enviado. Mira la otra pantalla.", Tipo.OK)
-                    runOnUiThread { confirmarConVibracion() }
-                } else {
-                    estado(runCatching { JSONObject(cuerpo).getString("error") }.getOrDefault("Error $http"), Tipo.ERROR)
+                // 1) Límites del servidor y clave pública de la pantalla (la que ya enseña el marcador)
+                val limite = runCatching { JSONObject(http("GET", "/api/limites").cuerpo).getInt("archivo") }.getOrDefault(1_000_000)
+                val rc = http("GET", "/api/clave?code=$codigo")
+                if (rc.codigo != 200) return@Thread estado(mensajeDe(rc), Tipo.ERROR)
+                val pub = JSONObject(rc.cuerpo).optString("pub").takeIf { it.isNotEmpty() && it != "null" }
+
+                // 2) Qué se envía
+                var datos = ByteArray(0)
+                val meta: JSONObject = when (tipoEnvio) {
+                    "file" -> prepararArchivo(elegido!!, limite).also { datos = it.second }.first
+                    "url" -> JSONObject().put("k", "url").put("v", if (Regex("^[a-z][a-z0-9+.-]*:", RegexOption.IGNORE_CASE).containsMatchIn(contenido)) contenido else "https://$contenido")
+                    else -> JSONObject().put("k", "text").put("v", contenido)
                 }
+
+                // 3) Cifrado de extremo a extremo; sin clave (web antigua) solo se admite texto o link, sin cifrar
+                val cuerpo: ByteArray; var sas: String? = null
+                if (pub != null) {
+                    val s = Cifrado.cifrar(pub, codigo, Cifrado.empaquetar(meta.toString().toByteArray(), datos))
+                    sas = s.sas
+                    cuerpo = """{"code":$codigo,"enc":{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}"}}""".toByteArray()
+                } else {
+                    if (tipoEnvio == "file") return@Thread estado("Esa pantalla es de una versión antigua que no cifra. Recarga la web e inténtalo de nuevo.", Tipo.ERROR)
+                    cuerpo = JSONObject().put("code", codigo).put(if (tipoEnvio == "url") "url" else "text", meta.getString("v")).toString().toByteArray()
+                }
+                val r = http("POST", "/api/send", cuerpo, espera = 60000)
+                if (r.codigo == 200) {
+                    estado(if (sas != null) "Enviado y cifrado. Verificación: $sas (debe verse igual en la pantalla)." else "Enviado (sin cifrar: la pantalla es antigua).", Tipo.OK)
+                    runOnUiThread { confirmarConVibracion() }
+                } else estado(mensajeDe(r), Tipo.ERROR)
+            } catch (e: IllegalStateException) {
+                estado(e.message ?: "No se pudo preparar el envío.", Tipo.ERROR)
             } catch (e: Exception) {
                 estado("No pude conectar con el servidor: ${e.message}", Tipo.ERROR)
             } finally {

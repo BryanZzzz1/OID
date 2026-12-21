@@ -11,6 +11,7 @@ module.exports = async (req, res) => {
     const v = await take(code);
     if (!v) return res.json({ url: null });
     if (v.startsWith("t:")) return res.json({ text: v.slice(2) });
+    if (v.startsWith("e:")) { const o = JSON.parse(v.slice(2)); return res.json({ enc: { pub: o.p, iv: o.i, ct: o.c } }); }
     res.json({ url: v.startsWith("u:") ? v.slice(2) : v });
   } catch (e) { res.status(500).json({ error: e.message }); }
 };

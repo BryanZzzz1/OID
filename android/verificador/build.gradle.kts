@@ -3,6 +3,6 @@ plugins {
     application
 }
 kotlin { jvmToolchain(17) }
-sourceSets { main { kotlin.srcDir("../app/src/main/java/com/qrlink/app"); kotlin.include("**/OidDetector.kt", "**/Verificador.kt") } }
+sourceSets { main { kotlin.srcDir("../app/src/main/java/com/qrlink/app"); kotlin.include("**/OidDetector.kt", "**/Cifrado.kt", "**/Verificador.kt") } }
 dependencies { implementation("org.openpnp:opencv:4.9.0-0") }
 application { mainClass.set("VerificadorKt") }

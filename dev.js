@@ -9,6 +9,8 @@ const path = require("path");
 const send = require("./api/send");
 const poll = require("./api/poll");
 const session = require("./api/session");
+const limites = require("./api/limites");
+const clave = require("./api/clave");
 const PUBLIC = path.join(__dirname, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
@@ -19,10 +21,18 @@ http.createServer(async (req, res) => {
 
   const p = new URL(req.url, "http://x").pathname;
   if (p === "/api/poll") return poll(req, res);
-  if (p === "/api/session") return session(req, res);
+  if (p === "/api/session") {
+    const t = []; for await (const c of req) t.push(c);
+    try { req.body = JSON.parse(Buffer.concat(t).toString("utf8") || "{}"); } catch { req.body = {}; }
+    return session(req, res);
+  }
+  if (p === "/api/limites") return limites(req, res);
+  if (p === "/api/clave") return clave(req, res);
   if (p === "/api/send") {
-    let raw = "";
-    for await (const c of req) raw += c;
+    const trozos = [];
+    for await (const c of req) trozos.push(c);          // Buffers: así un emoji partido entre dos trozos no se rompe
+    const raw = Buffer.concat(trozos).toString("utf8");
+    if (raw.length > 4500000) { res.statusCode = 413; return res.json({ error: "Cuerpo demasiado grande" }); }
     try { req.body = raw ? JSON.parse(raw) : {}; } catch { req.body = {}; }
     return send(req, res);
   }

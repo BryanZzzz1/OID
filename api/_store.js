@@ -8,7 +8,8 @@ if (process.env.LOCAL_MOCK === "1") {
   const ses = new Map(), links = new Map();
   const vivo = (m, k) => { const v = m.get(k); if (v && v.exp <= Date.now()) { m.delete(k); return null; } return v || null; };
   const exp = () => Date.now() + TTL * 1000;
-  exports.crear = async (code, token) => { if (vivo(ses, code)) return false; ses.set(code, { v: token, exp: exp() }); return true; };
+  exports.crear = async (code, token, pub) => { if (vivo(ses, code)) return false; ses.set(code, { v: token, pub: pub || null, exp: exp() }); return true; };
+  exports.clave = async (code) => { const s = vivo(ses, code); return s ? { viva: true, pub: s.pub } : { viva: false, pub: null }; };
   exports.tokenOk = async (code, token) => { const s = vivo(ses, code); return !!s && s.v === token; };
   exports.put = async (code, url) => { if (!vivo(ses, code)) return false; links.set(code, { v: url, exp: exp() }); return true; };
   exports.take = async (code) => { const l = vivo(links, code); links.delete(code); if (l) ses.delete(code); return l ? l.v : null; };
@@ -30,7 +31,15 @@ async function cmd(args) {
   return (await r.json()).result;
 }
 
-exports.crear = async (code, token) => (await call(`/set/s:${code}/${token}/NX/EX/${TTL}`)) === "OK";
+exports.crear = async (code, token, pub) => {
+  if ((await call(`/set/s:${code}/${token}/NX/EX/${TTL}`)) !== "OK") return false;
+  if (pub) await cmd(["SET", `k:${code}`, pub, "EX", TTL]);       // clave pública de la pantalla (no es secreta)
+  return true;
+};
+exports.clave = async (code) => {
+  if ((await call(`/exists/s:${code}`)) !== 1) return { viva: false, pub: null };
+  return { viva: true, pub: (await call(`/get/k:${code}`)) || null };
+};
 exports.tokenOk = async (code, token) => (await call(`/get/s:${code}`)) === token;
 exports.put = async (code, url) => {
   if ((await call(`/exists/s:${code}`)) !== 1) return false; // solo hay buzón si la pantalla abrió esa sesión
@@ -39,6 +48,6 @@ exports.put = async (code, url) => {
 };
 exports.take = async (code) => {
   const v = await call(`/getdel/l:${code}`);
-  if (v) await call(`/del/s:${code}`);
+  if (v) { await call(`/del/s:${code}`); await call(`/del/k:${code}`); }
   return v;
 };

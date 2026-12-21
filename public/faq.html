@@ -157,7 +157,31 @@
         <li>El texto <b>nunca se abre ni se ejecuta</b>: solo se muestra.</li>
         <li>Máximo <b>2.000 caracteres</b>. Admite saltos de línea, acentos y emojis.</li>
         <li>Como los links, espera como máximo 2 minutos y se borra al entregarse.</li>
-        <li>La app decide sola: sin espacios y con forma de dirección (<code>algo.com</code>, <code>https://…</code>) es un link; el resto, texto.</li>
+        <li>Con el botón <b>+</b> eliges si es link o texto. Si no eliges, la app decide sola: sin espacios y con forma de dirección (<code>algo.com</code>, <code>https://…</code>) es un link; el resto, texto.</li>
+      </ul>
+    </div>
+  </details>
+        <details>
+    <summary><span class="q">¿Qué archivos puedo enviar?</span></summary>
+    <div class="resp">
+      <p>Cualquier archivo pequeño: imágenes, PDF, documentos, ZIP, RAR, APK, EXE… Se elige en la app con el botón <b>+</b> del campo, que también permite elegir si es un link o un texto. Desde otras apps (galería, gestor de archivos) también se puede usar <b>Compartir → OID</b>.</p>
+      <ul>
+        <li>Máximo <b>3 MB</b> por archivo. Para algo más grande conviene otro servicio.</li>
+        <li><b>Las imágenes se convierten a WebP</b> si no caben: se reducen y comprimen hasta ajustarse, aunque la foto original pese decenas de MB. Al convertir se pierden los metadatos de la foto (incluida la ubicación).</li>
+        <li>La pantalla enseña el nombre, el tipo, el tamaño, la fecha y la huella SHA-256, y comprueba que el archivo llegó íntegro.</li>
+        <li><b>Nunca se abre nada solo</b>: solo se descarga si pulsas Descargar. Los tipos que pueden ejecutar código (EXE, APK, BAT, HTML…) llevan un aviso.</li>
+      </ul>
+    </div>
+  </details>
+        <details>
+    <summary><span class="q">¿Está cifrado lo que envío?</span></summary>
+    <div class="resp">
+      <p>Sí, de extremo a extremo: <b>el servidor solo ve datos cifrados</b>, sin el contenido ni el nombre o tipo del archivo. Cada pantalla genera unas claves nuevas al mostrar el marcador (ECDH P‑256) y la clave privada no sale del navegador; la app cifra con AES‑256‑GCM y la pantalla descifra.</p>
+      <ul>
+        <li>Un cambio de un solo bit en el mensaje se detecta y se rechaza.</li>
+        <li>Tras enviar, la app y la pantalla muestran un <b>código de verificación de 4 cifras</b>. Si coincide, nadie se interpuso.</li>
+        <li><b>Límite honesto:</b> el marcador solo lleva 25 bits, así que no puede garantizar por sí solo que la clave de la pantalla es la correcta. Un servidor malicioso podría sustituirla; el código de verificación lo delata si lo comparas.</li>
+        <li>Si la pantalla es de una versión antigua que no cifra, la app lo avisa y solo permite enviar texto o links.</li>
       </ul>
     </div>
   </details>

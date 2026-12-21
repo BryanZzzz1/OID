@@ -1,7 +1,7 @@
 {
-  "versionCode": 40,
-  "versionName": "0.40",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.40/OID-release.apk",
-  "sha256": "db690597f7712889cf187416caf5226004b1c153fba1b073b10b0f48a4521b28",
-  "notas": "Al compartir hacia OID desde otra app, primero eliges marcador o código (con ejemplo animado). Enviar con marcador abre solo el escáner."
+  "versionCode": 41,
+  "versionName": "0.41",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.41/OID-release.apk",
+  "sha256": "4333cdbd7490c6827778279007c9b6159bff918515ca2c765f58a0382738e4d7",
+  "notas": "Nuevos widgets para la pantalla de inicio: Accesos de OID (Enviar, Recibir, Ofrecer, Escanear) y Rápido (Pegar y enviar, Escanear)."
 }

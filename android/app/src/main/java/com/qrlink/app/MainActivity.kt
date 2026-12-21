@@ -266,12 +266,46 @@ class MainActivity : AppCompatActivity() {
         irA(Pestana.ENVIAR, avisar = false)
         if (!openCvListo) estado("No se pudo cargar el lector del marcador en este dispositivo. Escribe el código.", Tipo.ERROR)
         leerIntent(intent)
+        leerAtajo(intent)
+    }
+
+    // ---------- Widgets: accesos rápidos desde la pantalla de inicio ----------
+
+    private var atajo: String? = null
+
+    private fun leerAtajo(i: Intent?) {
+        val a = i?.getStringExtra(Atajos.EXTRA) ?: return
+        i.removeExtra(Atajos.EXTRA)           // para que no se repita al girar la pantalla o volver
+        atajo = a
+        if (hasWindowFocus()) ejecutarAtajo()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) ejecutarAtajo()         // el portapapeles solo se puede leer con la app en primer plano y con foco
+    }
+
+    private fun ejecutarAtajo() {
+        val a = atajo ?: return
+        atajo = null
+        when (a) {
+            "enviar" -> irA(Pestana.ENVIAR)
+            "recibir" -> irA(Pestana.RECIBIR)
+            "ofrecer" -> irA(Pestana.OFRECER)
+            "escanear" -> { irA(Pestana.RECIBIR, avisar = false); escaneoRecibir = true; empezar() }      // lee marcadores de OID y de canciones de ONX
+            "pegar" -> {
+                irA(Pestana.ENVIAR, avisar = false)
+                pegar()
+                if (linkInput.text.toString().isNotBlank()) elegirComoEnviar()
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         leerIntent(intent)
+        leerAtajo(intent)
     }
 
     override fun onStop() {

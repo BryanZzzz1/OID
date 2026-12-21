@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">OID</string>
+    <string name="widget_accesos_desc">Accesos rápidos de OID: Enviar, Recibir, Ofrecer y Escanear.</string>
+    <string name="widget_rapido_desc">Pega lo que copiaste para enviarlo, o abre el escáner de marcadores.</string>
 </resources>

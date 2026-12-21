@@ -45,6 +45,17 @@ fun main(args: Array<String>) {
         println("código distinto rechazado=$malo")
         return
     }
+    // Modo "pull": el que envía muestra sesión, el que recibe escanea; comprueba claves, verificación e identificador iguales
+    if (args.firstOrNull() == "pull") {
+        val emisor = Cifrado.nuevoReceptor()
+        val quiero = Cifrado.cifrar(emisor.pub, 777, Cifrado.empaquetar("""{"k":"want"}""".toByteArray()))
+        val q = Cifrado.descifrarSesion(emisor, 777, quiero.pub, quiero.iv, quiero.ct)
+        println("want=" + String(q.meta) + " sas ${quiero.sas}/${q.sas} claveIgual=${quiero.clave.contentEquals(q.clave)} idIgual=${Cifrado.idPull(quiero.clave) == Cifrado.idPull(q.clave)}")
+        val (iv, ct) = Cifrado.cifrarConClave(q.clave, Cifrado.empaquetar("""{"k":"text","v":"entrega"}""".toByteArray(), byteArrayOf(9)))
+        val r = Cifrado.descifrarOferta(Cifrado.Oferta(Cifrado.idPull(quiero.clave), quiero.clave), iv, ct)
+        println("entrega=" + String(r.meta) + " datos=" + r.datos.joinToString(","))
+        return
+    }
     // Modo "oferta-cifrar <código> <entrada.bin> <salida.json>": cifra como la app una oferta, para que la web la descifre
     if (args.firstOrNull() == "oferta-cifrar") {
         val e = Cifrado.cifrarOferta(args[1], File(args[2]).readBytes())

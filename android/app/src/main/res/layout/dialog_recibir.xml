@@ -51,6 +51,15 @@
         android:textColor="?attr/oidAcento"
         android:textSize="12sp" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/recibirEscanear"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="O escanea el marcador de otro móvil que envía"
+        android:textColor="?attr/oidAcento"
+        android:textSize="12sp" />
+
     <TextView
         android:id="@+id/recibirResultado"
         android:layout_width="match_parent"

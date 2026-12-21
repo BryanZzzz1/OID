@@ -108,9 +108,12 @@ class MainActivity : AppCompatActivity() {
         runCatching { contentResolver.query(uri, arrayOf("last_modified"), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) modificado = c.getLong(0) } }
         return Elegido(uri, nombre, tam, contentResolver.getType(uri) ?: "application/octet-stream", modificado)
     }
-    private enum class Pestana { ESCANEAR, CODIGO, AJUSTES }
+    private enum class Pestana { ESCANEAR, CODIGO, OFRECER, AJUSTES }
     private lateinit var paginaEnviar: View
     private lateinit var paginaAjustes: View
+    private lateinit var paginaOfrecer: View
+    private lateinit var navOfrecer: View
+    private var escaneoRecibir = false      // la cámara lee el marcador de quien envía para recibir (en vez de enviar)
     private lateinit var menu: View
     private lateinit var navEscanear: View
     private lateinit var navCodigo: View
@@ -286,6 +289,8 @@ class MainActivity : AppCompatActivity() {
         chipArchivo = findViewById(R.id.chipArchivo)
         paginaEnviar = findViewById(R.id.paginaEnviar)
         paginaAjustes = findViewById(R.id.paginaAjustes)
+        paginaOfrecer = findViewById(R.id.paginaOfrecer)
+        navOfrecer = findViewById(R.id.navOfrecer)
         menu = findViewById(R.id.menu)
         navEscanear = findViewById(R.id.navEscanear)
         navCodigo = findViewById(R.id.navCodigo)
@@ -324,11 +329,12 @@ class MainActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        navEscanear.setOnClickListener { irA(Pestana.ESCANEAR) }
+        navEscanear.setOnClickListener { escaneoRecibir = false; irA(Pestana.ESCANEAR) }
+        navOfrecer.setOnClickListener { irA(Pestana.OFRECER) }
+        montarOfrecer()
         navCodigo.setOnClickListener { irA(Pestana.CODIGO) }
         navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
         findViewById<View>(R.id.navRecibir).setOnClickListener { dialogoRecibir() }
-        findViewById<View>(R.id.navOfrecer).setOnClickListener { dialogoOfrecer() }
         findViewById<View>(R.id.btnFaq).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SERVIDOR/faq.html")))
         }
@@ -368,26 +374,27 @@ class MainActivity : AppCompatActivity() {
     /** Cambia de pestaña del menú inferior. */
     private fun irA(p: Pestana, avisar: Boolean = true) {
         pestana = p
-        paginaEnviar.visibility = if (p == Pestana.AJUSTES) View.GONE else View.VISIBLE
+        paginaEnviar.visibility = if (p == Pestana.AJUSTES || p == Pestana.OFRECER) View.GONE else View.VISIBLE
+        paginaOfrecer.visibility = if (p == Pestana.OFRECER) View.VISIBLE else View.GONE
+        if (p != Pestana.ESCANEAR) escaneoRecibir = false
         paginaAjustes.visibility = if (p == Pestana.AJUSTES) View.VISIBLE else View.GONE
         panelEscanear.visibility = if (p == Pestana.ESCANEAR) View.VISIBLE else View.GONE
         panelCodigo.visibility = if (p == Pestana.CODIGO) View.VISIBLE else View.GONE
         if (p != Pestana.ESCANEAR) detenerCamara()
         val activo = colorAttr(R.attr.oidTinta)   // la pestaña activa es un bloque blanco: icono y texto en negro
         val apagado = colorAttr(R.attr.oidSuave)
-        listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
+        listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navOfrecer to Pestana.OFRECER, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
             val on = t == p
             val grupo = v as android.view.ViewGroup
             v.setBackgroundResource(if (on) R.drawable.bg_menu_activo else 0)
             (grupo.getChildAt(0) as ImageView).setColorFilter(if (on) activo else apagado)
             (grupo.getChildAt(1) as TextView).setTextColor(if (on) activo else apagado)
         }
-        findViewById<View>(R.id.navOfrecer).let { r -> val g = r as android.view.ViewGroup; (g.getChildAt(0) as ImageView).setColorFilter(apagado); (g.getChildAt(1) as TextView).setTextColor(apagado) }
         findViewById<View>(R.id.navRecibir).let { r -> val g = r as android.view.ViewGroup; (g.getChildAt(0) as ImageView).setColorFilter(apagado); (g.getChildAt(1) as TextView).setTextColor(apagado) }
         if (avisar) when (p) {
             Pestana.ESCANEAR -> estado("Apunta la cámara al marcador de la otra pantalla.", Tipo.INFO)
             Pestana.CODIGO -> estado("Escribe el código que aparece debajo del marcador.", Tipo.INFO)
-            Pestana.AJUSTES -> {}
+            Pestana.OFRECER, Pestana.AJUSTES -> {}
         }
     }
 
@@ -612,7 +619,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Panel de una ventana que recibe: indicador de carga, resultado, mensaje y el botón principal (Recibir -> Descargar -> Abrir). */
-    private inner class Panel(val d: Dialog, val carga: View, val resultado: TextView, val msg: TextView, val ir: MaterialButton) {
+    private inner class Panel(val cerrar: () -> Unit, val carga: View, val resultado: TextView, val msg: TextView, val ir: MaterialButton) {
         var accion: (() -> Unit)? = null
         fun ocupado(si: Boolean) = runOnUiThread { carga.visibility = if (si) View.VISIBLE else View.INVISIBLE; ir.isEnabled = !si }
         fun aviso(t: String, error: Boolean = false) = runOnUiThread {
@@ -675,7 +682,7 @@ class MainActivity : AppCompatActivity() {
                     p.aviso("Guardado en ${salida.donde}: $nombre (${formatoTam(escritos)}). Huella SHA-256 verificada.")
                     val uri = salida.uri
                     p.boton(if (uri != null) "Abrir" else "Listo") {
-                        if (uri == null) p.d.dismiss() else try {
+                        if (uri == null) p.cerrar() else try {
                             startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, tipo).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
                         } catch (e: Exception) { p.aviso("No hay una app para abrir este tipo de archivo. Búscalo en Descargas/OID.", true) }
                     }
@@ -699,9 +706,15 @@ class MainActivity : AppCompatActivity() {
         }
         val capa = d.findViewById<TextInputLayout>(R.id.recibirLayout)
         val campo = d.findViewById<TextInputEditText>(R.id.recibirCodigo)
-        val p = Panel(d, d.findViewById(R.id.recibirCarga), d.findViewById(R.id.recibirResultado), d.findViewById(R.id.recibirMsg), d.findViewById(R.id.recibirIr))
+        val p = Panel({ d.dismiss() }, d.findViewById(R.id.recibirCarga), d.findViewById(R.id.recibirResultado), d.findViewById(R.id.recibirMsg), d.findViewById(R.id.recibirIr))
         d.findViewById<View>(R.id.recibirCerrar).setOnClickListener { d.dismiss() }
         d.findViewById<View>(R.id.recibirMarcador).setOnClickListener { d.dismiss(); dialogoMarcador() }
+        d.findViewById<View>(R.id.recibirEscanear).setOnClickListener {
+            d.dismiss()
+            escaneoRecibir = true
+            irA(Pestana.ESCANEAR, avisar = false)
+            estado("Apunta la cámara al marcador del móvil que envía (Ofrecer → Mostrando mi marcador) y pulsa Empezar a escanear.", Tipo.INFO)
+        }
 
         fun preparar(codigo: String) {
             p.ocupado(true); p.resultado.visibility = View.GONE; p.msg.visibility = View.GONE
@@ -753,6 +766,74 @@ class MainActivity : AppCompatActivity() {
         "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>html,body{margin:0;height:100%;background:#fff}#q{width:88vw;height:88vw;margin:6vw}</style></head>" +
         "<body><div id=\"q\"></div><script>$oidJs</script><script>oidColor(\"$tinta\",\"$gris\");document.getElementById(\"q\").innerHTML=generarOidSvg($codigo,\"$estilo\");</script></body></html>"
 
+    private fun configurarWeb(web: android.webkit.WebView) {
+        val lado = minOf((resources.displayMetrics.widthPixels - 72 * resources.displayMetrics.density).toInt(), (300 * resources.displayMetrics.density).toInt())
+        web.layoutParams = web.layoutParams.apply { width = lado; height = lado }
+        web.settings.javaScriptEnabled = true      // solo ejecuta el dibujo local (oid.js); no carga nada de la red
+        web.settings.allowFileAccess = false; web.settings.allowContentAccess = false
+        web.setBackgroundColor(Color.WHITE)
+    }
+
+    /**
+     * Mantiene una sesión con marcador (el papel de la pantalla web): pide la sesión al servidor con una clave pública nueva, dibuja el marcador en [web],
+     * lo renueva antes de que caduque y, cuando otro móvil le manda algo cifrado, lo descifra, lo confirma al servidor y llama a [alLlegar]
+     * (con null si no se pudo descifrar). Corre en su propio hilo mientras [activo] sea true y termina tras la primera llegada.
+     */
+    private fun sesionMarcador(web: android.webkit.WebView, numero: TextView, aviso: (String, Boolean) -> Unit, activo: () -> Boolean,
+                               espera: String, alLlegar: (Cifrado.RecibidoSesion?) -> Unit) {
+        val tema = temaGuardado()
+        val tinta = tintaMarcador(tema)
+        val gris = if (esDuo(tema)) String.format("#%06X", temas[tema].second and 0xFFFFFF) else "#8A8A8A"
+        var estilo = "A"
+        Thread {
+            var receptor: Cifrado.Receptor? = null
+            var codigo = -1; var token = ""; var nacio = 0L
+            fun nueva(): Boolean {
+                val r = Cifrado.nuevoReceptor()
+                val rs = try { http("POST", "/api/session", """{"pub":"${r.pub}"}""".toByteArray()) } catch (e: Exception) { null }
+                if (rs == null || rs.codigo != 200) { aviso("Sin conexión, reintentando…", true); return false }
+                val j = JSONObject(rs.cuerpo)
+                receptor = r; codigo = j.getInt("code"); token = j.getString("token"); nacio = System.currentTimeMillis()
+                val permitidos = "ABCDEF".filter { estilosExcluidos(tema).indexOf(it) < 0 }.filter { it.toString() != estilo }
+                estilo = permitidos.random().toString()
+                val html = paginaMarcador(codigo, estilo, tinta, gris)
+                runOnUiThread {
+                    if (activo()) { web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null); numero.text = codigo.toString().reversed().chunked(3).joinToString(" ").reversed() }
+                }
+                aviso(espera, false)
+                return true
+            }
+            fun ack() = runCatching { http("GET", "/api/poll?code=$codigo&token=$token&ack=1") }
+            var fallos = 0
+            while (activo()) {
+                try {
+                    if (receptor == null || System.currentTimeMillis() - nacio > 110_000) { if (!nueva()) { Thread.sleep(3000); continue } }
+                    val rp = http("GET", "/api/poll?code=$codigo&token=$token")
+                    if (rp.codigo == 410) { receptor = null; continue }
+                    if (rp.codigo != 200) throw java.io.IOException("poll")
+                    if (fallos > 0) { fallos = 0; aviso(espera, false) }
+                    val j = JSONObject(rp.cuerpo)
+                    if (j.optBoolean("subiendo")) { nacio = System.currentTimeMillis(); aviso("Recibiendo un archivo grande…", false) }
+                    val enc = j.optJSONObject("enc")
+                    if (enc != null) {
+                        aviso("Descifrando…", false)
+                        val rec = try { Cifrado.descifrarSesion(receptor!!, codigo, enc.getString("pub"), enc.getString("iv"), enc.getString("ct")) } catch (e: Exception) { null }
+                        ack()      // descifrado o no, el servidor ya puede borrarlo
+                        if (rec == null) aviso("No se pudo descifrar lo recibido.", true)
+                        alLlegar(rec)
+                        break
+                    }
+                    Thread.sleep(2600)
+                } catch (e: Exception) {
+                    if (!activo()) break
+                    fallos++; aviso("Sin conexión, reintentando…", true)
+                    Thread.sleep(2600)
+                }
+            }
+        }.start()
+    }
+
+    /** Recibir con marcador: este móvil enseña su marcador y otro móvil lo escanea. */
     private fun dialogoMarcador() {
         val d = dialogoTema()
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -765,193 +846,244 @@ class MainActivity : AppCompatActivity() {
             attributes = attributes.apply { screenBrightness = 1f }      // la cámara del otro móvil lee mejor una pantalla brillante
         }
         val web = d.findViewById<android.webkit.WebView>(R.id.marcadorWeb)
-        val lado = minOf((resources.displayMetrics.widthPixels * 0.92 - 36 * resources.displayMetrics.density).toInt(), (320 * resources.displayMetrics.density).toInt())
-        web.layoutParams = web.layoutParams.apply { width = lado; height = lado }
-        web.settings.javaScriptEnabled = true      // solo ejecuta el dibujo local (oid.js); no carga nada de la red
-        web.settings.allowFileAccess = false; web.settings.allowContentAccess = false
-        web.setBackgroundColor(Color.WHITE)
+        configurarWeb(web)
         val numero = d.findViewById<TextView>(R.id.marcadorNumero)
-        val p = Panel(d, d.findViewById(R.id.marcadorCarga), d.findViewById(R.id.marcadorResultado), d.findViewById(R.id.marcadorMsg), d.findViewById(R.id.marcadorIr))
+        val p = Panel({ d.dismiss() }, d.findViewById(R.id.marcadorCarga), d.findViewById(R.id.marcadorResultado), d.findViewById(R.id.marcadorMsg), d.findViewById(R.id.marcadorIr))
         d.findViewById<View>(R.id.marcadorCerrar).setOnClickListener { d.dismiss() }
         p.ir.setOnClickListener { p.accion?.invoke() }
         p.ir.visibility = View.GONE
-
-        val tema = temaGuardado()
-        val tinta = tintaMarcador(tema)
-        val gris = if (esDuo(tema)) String.format("#%06X", temas[tema].second and 0xFFFFFF) else "#8A8A8A"
         var vivo = true
-        var estilo = "A"
         d.setOnDismissListener { vivo = false; runCatching { web.destroy() } }
+        sesionMarcador(web, numero, { t, e -> p.aviso(t, e) }, { vivo }, "Esperando. En el otro móvil abre Ofrecer y escanea este marcador (o escribe el número).") { rec ->
+            vivo = false
+            if (rec != null) {
+                runOnUiThread { p.ir.visibility = View.VISIBLE; web.visibility = View.GONE; numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f }   // debe verse igual en el móvil que envió
+                mostrarRecibido(p, rec.meta, rec.datos) {}
+            }
+        }
+        d.show()
+    }
 
+    /** Recibir escaneando: el móvil que envía muestra su marcador (Ofrecer → Mostrando mi marcador); aquí se lee, se pide recibir y se espera la entrega. */
+    private fun recibirPorMarcador(codigo: Int) {
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_marcador)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setDimAmount(0.85f)
+        }
+        d.findViewById<TextView>(R.id.marcadorTitulo).text = "Recibir de otro móvil"
+        d.findViewById<View>(R.id.marcadorWeb).visibility = View.GONE
+        val numero = d.findViewById<TextView>(R.id.marcadorNumero).apply { textSize = 18f; text = "Conectando…" }
+        val p = Panel({ d.dismiss() }, d.findViewById(R.id.marcadorCarga), d.findViewById(R.id.marcadorResultado), d.findViewById(R.id.marcadorMsg), d.findViewById(R.id.marcadorIr))
+        d.findViewById<View>(R.id.marcadorCerrar).setOnClickListener { d.dismiss() }
+        p.ir.setOnClickListener { p.accion?.invoke() }
+        p.ir.visibility = View.GONE
+        var vivo = true
+        d.setOnDismissListener { vivo = false }
+        p.ocupado(true)
         Thread {
-            var receptor: Cifrado.Receptor? = null
-            var codigo = -1; var token = ""; var nacio = 0L; var fallos = 0
-            fun nueva(): Boolean {
-                val r = Cifrado.nuevoReceptor()
-                val rs = try { http("POST", "/api/session", """{"pub":"${r.pub}"}""".toByteArray()) } catch (e: Exception) { null }
-                if (rs == null || rs.codigo != 200) { p.aviso("Sin conexión, reintentando…", true); return false }
-                val j = JSONObject(rs.cuerpo)
-                receptor = r; codigo = j.getInt("code"); token = j.getString("token"); nacio = System.currentTimeMillis(); fallos = 0
-                val permitidos = "ABCDEF".filter { estilosExcluidos(tema).indexOf(it) < 0 }.filter { it.toString() != estilo }
-                estilo = permitidos.random().toString()
-                val html = paginaMarcador(codigo, estilo, tinta, gris)
-                runOnUiThread {
-                    if (vivo) { web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null); numero.text = codigo.toString().reversed().chunked(3).joinToString(" ").reversed() }
-                }
-                p.aviso("Esperando. En el otro móvil abre la app y escanea este marcador (o escribe el número).")
-                return true
-            }
-            while (vivo) {
-                try {
-                    if (receptor == null || System.currentTimeMillis() - nacio > 110_000) { if (!nueva()) { Thread.sleep(3000); continue } }
-                    val rp = http("GET", "/api/poll?code=$codigo&token=$token")
-                    if (rp.codigo == 410) { receptor = null; continue }
-                    if (rp.codigo != 200) throw java.io.IOException("poll")
-                    if (fallos > 0) { fallos = 0; p.aviso("Esperando. En el otro móvil abre la app y escanea este marcador (o escribe el número).") }
-                    val j = JSONObject(rp.cuerpo)
-                    if (j.optBoolean("subiendo")) { nacio = System.currentTimeMillis(); p.aviso("Recibiendo un archivo grande…") }
-                    val enc = j.optJSONObject("enc")
-                    if (enc != null) {
-                        vivo = false
-                        p.aviso("Descifrando…")
-                        val rec = try { Cifrado.descifrarSesion(receptor!!, codigo, enc.getString("pub"), enc.getString("iv"), enc.getString("ct")) }
-                        catch (e: Exception) {
-                            runCatching { http("GET", "/api/poll?code=$codigo&token=$token&ack=1") }
-                            p.aviso("No se pudo descifrar lo recibido.", true); break
-                        }
-                        runCatching { http("GET", "/api/poll?code=$codigo&token=$token&ack=1") }      // ya está descifrado: el servidor puede borrarlo
-                        runOnUiThread {
-                            p.ir.visibility = View.VISIBLE; web.visibility = View.GONE
-                            numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f     // debe verse igual en el móvil que envió
-                        }
-                        mostrarRecibido(p, rec.meta, rec.datos) {}
-                        break
+            try {
+                val rc = http("GET", "/api/clave?code=$codigo")
+                if (rc.codigo != 200) { p.aviso(mensajeDe(rc), true); return@Thread p.ocupado(false) }
+                val pub = JSONObject(rc.cuerpo).optString("pub").takeIf { it.isNotEmpty() && it != "null" }
+                if (pub == null) { p.aviso("Ese móvil tiene una versión antigua que no cifra. Que actualice la app.", true); return@Thread p.ocupado(false) }
+                val s = Cifrado.cifrar(pub, codigo, Cifrado.empaquetar("""{"k":"want"}""".toByteArray()))
+                val r = http("POST", "/api/send", """{"code":$codigo,"enc":{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}"}}""".toByteArray())
+                if (r.codigo != 200) { p.aviso(mensajeDe(r), true); return@Thread p.ocupado(false) }
+                runOnUiThread { numero.text = "Verificación ${s.sas}" }
+                p.aviso("Esperando a que el otro móvil confirme. Debe ver la misma verificación.")
+                val id = Cifrado.idPull(s.clave)
+                val fin = System.currentTimeMillis() + 120_000
+                while (vivo && System.currentTimeMillis() < fin) {
+                    val ro = runCatching { http("GET", "/api/oferta?id=$id") }.getOrNull()
+                    if (ro != null && ro.codigo == 200) {
+                        val o = JSONObject(ro.cuerpo)
+                        val rec = try { Cifrado.descifrarOferta(Cifrado.Oferta(id, s.clave), o.getString("iv"), o.getString("ct")) }
+                        catch (e: Exception) { p.aviso("No se pudo descifrar lo recibido.", true); return@Thread p.ocupado(false) }
+                        runOnUiThread { p.ir.visibility = View.VISIBLE }
+                        return@Thread mostrarRecibido(p, rec.meta, rec.datos) { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) }
                     }
-                    Thread.sleep(2600)
-                } catch (e: Exception) {
-                    if (!vivo) break
-                    fallos++; p.aviso("Sin conexión, reintentando…", true)
-                    Thread.sleep(2600)
+                    Thread.sleep(1500)
                 }
-            }
+                if (vivo) p.aviso("El otro móvil no confirmó a tiempo. Vuelve a escanear.", true)
+                p.ocupado(false)
+            } catch (e: Exception) { p.aviso("Error: ${e.message}", true); p.ocupado(false) }
         }.start()
         d.show()
     }
 
-    /** Móvil -> otro móvil o PC: se escribe un texto o se elige un archivo, se cifra con un código de 10 caracteres y se deja 2 minutos en el servidor. */
-    private fun dialogoOfrecer() {
-        val d = dialogoTema()
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        d.setContentView(R.layout.dialog_ofrecer)
-        d.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            setDimAmount(0.8f)
-        }
-        val paso1 = d.findViewById<View>(R.id.ofrecerPaso1)
-        val capa = d.findViewById<TextInputLayout>(R.id.ofrecerLayout)
-        val campo = d.findViewById<TextInputEditText>(R.id.ofrecerTexto)
-        val chip = d.findViewById<TextView>(R.id.ofrecerArchivo)
-        val elegir = d.findViewById<MaterialButton>(R.id.ofrecerElegir)
-        val codigoVista = d.findViewById<TextView>(R.id.ofrecerCodigo)
-        val p = Panel(d, d.findViewById(R.id.ofrecerCarga), TextView(this), d.findViewById(R.id.ofrecerMsg), d.findViewById(R.id.ofrecerIr))
-        p.ir.text = "Generar código"
+    // ---------- Página Ofrecer: texto, links y documentos (PDF, Word, Excel) a otro móvil o PC, con código o con marcador ----------
 
-        var elegido: Elegido? = archivo                      // lo que ya había elegido en la pantalla principal se aprovecha
-        if (elegido == null) campo.setText(linkInput.text)
-        var idOferta: String? = null
-        var vivo = false
+    private val DOCUMENTOS = Regex("\\.(pdf|docx?|xlsx?)$", RegexOption.IGNORE_CASE)
+    private val TIPOS_DOCUMENTO = arrayOf("application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    private var ofElegido: Elegido? = null
+    @Volatile private var ofVivo = false
+    @Volatile private var ofId: String? = null      // oferta ya subida y todavía sin entregar
+
+    /** Qué se envía: un link o un texto (JSON k = url o text) o un documento (pequeño en el sobre; grande en trozos cifrados). */
+    private fun prepararContenido(e: Elegido?, texto: String, info: (String) -> Unit): Pair<JSONObject, ByteArray> {
+        if (e == null) {
+            val esUrl = esLink(texto)
+            val v = if (esUrl && !Regex("^[a-z][a-z0-9+.-]*:", RegexOption.IGNORE_CASE).containsMatchIn(texto)) "https://$texto" else texto
+            return Pair(JSONObject().put("k", if (esUrl) "url" else "text").put("v", v), ByteArray(0))
+        }
+        val lim = runCatching { JSONObject(http("GET", "/api/limites").cuerpo) }.getOrNull()
+        val limite = lim?.optInt("archivo", 1_000_000) ?: 1_000_000
+        val grande = lim?.optLong("grande", 0L) ?: 0L
+        if (grande > 0 && (e.tam < 0 || e.tam > limite)) return Pair(subirGrande(e, null, grande, info), ByteArray(0))
+        info("Preparando el documento…")
+        return prepararArchivo(e, limite).let { Pair(it.first, it.second) }
+    }
+
+    private var terminarOfrecer: (() -> Unit)? = null
+
+    private fun montarOfrecer() {
+        val capa = findViewById<TextInputLayout>(R.id.ofLayout)
+        val campo = findViewById<TextInputEditText>(R.id.ofTexto)
+        val chip = findViewById<TextView>(R.id.ofArchivo)
+        val elegir = findViewById<MaterialButton>(R.id.ofElegir)
+        val entrada = findViewById<View>(R.id.ofEntrada)
+        val resultado = findViewById<View>(R.id.ofResultado)
+        val codigoVista = findViewById<TextView>(R.id.ofCodigo)
+        val web = findViewById<android.webkit.WebView>(R.id.ofWeb)
+        val numero = findViewById<TextView>(R.id.ofNumero)
+        val accion = findViewById<MaterialButton>(R.id.ofAccion)
+        val p = Panel({ terminarOfrecer?.invoke() }, findViewById(R.id.ofCarga), TextView(this), findViewById(R.id.ofMsg), accion)
+        configurarWeb(web)
 
         fun mostrarArchivo() {
-            val e = elegido
+            val e = ofElegido
             chip.visibility = if (e == null) View.GONE else View.VISIBLE
             if (e != null) chip.text = e.nombre + (if (e.tam >= 0) " · ${formatoTam(e.tam)}" else "") + "   (toca para quitar)"
             campo.isEnabled = e == null
-            elegir.text = if (e == null) "Elegir un archivo" else "Cambiar de archivo"
+            elegir.text = if (e == null) "Elegir un documento (PDF, Word o Excel)" else "Cambiar de documento"
         }
         mostrarArchivo()
-        chip.setOnClickListener { elegido = null; mostrarArchivo() }
+        chip.setOnClickListener { ofElegido = null; mostrarArchivo() }
         elegir.setOnClickListener {
             destinoArchivo = { uri ->
                 val e = describirUri(uri)
-                if (EJECUTABLES.containsMatchIn(e.nombre)) { capa.error = "No se envían programas (APK, EXE…). Elige un documento, una imagen o un texto." }
-                else { capa.error = null; elegido = e; mostrarArchivo() }
+                if (!DOCUMENTOS.containsMatchIn(e.nombre)) capa.error = "Solo documentos PDF, Word o Excel. No se envían fotos ni programas."
+                else { capa.error = null; ofElegido = e; mostrarArchivo() }
             }
-            elegirArchivo.launch(arrayOf("*/*"))
+            elegirArchivo.launch(TIPOS_DOCUMENTO)
         }
-        d.setOnDismissListener {
-            val id = idOferta
-            if (vivo && id != null) Thread { runCatching { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) } }.start()   // cerrar cancela: se borra del servidor
-            vivo = false; destinoArchivo = null
-        }
-        d.findViewById<View>(R.id.ofrecerCerrar).setOnClickListener { d.dismiss() }
 
-        // Alternativa al código: pasar lo elegido a la pantalla de escaneo para enviarlo al marcador del otro móvil
-        d.findViewById<View>(R.id.ofrecerEscanear).setOnClickListener {
-            val e = elegido
+        /** Lo que hay en pantalla, validado; null (con aviso en el campo) si falta algo. */
+        fun contenido(): Pair<Elegido?, String>? {
+            val e = ofElegido
             val t = campo.text.toString().trim()
-            if (e == null && t.isEmpty()) { capa.error = "Escribe un texto o elige un archivo"; return@setOnClickListener }
-            if (e == null && t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return@setOnClickListener }
-            d.dismiss()
-            if (e != null) fijarArchivo(e.uri) else fijarTexto(t)
-            irA(Pestana.ESCANEAR, avisar = false)
-        }
-
-        fun generar() {
-            val archivoElegido = elegido
-            val texto = campo.text.toString().trim()
-            if (archivoElegido == null && texto.isEmpty()) { capa.error = "Escribe un texto o elige un archivo"; return }
-            if (archivoElegido == null && texto.codePointCount(0, texto.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return }
+            if (e == null && t.isEmpty()) { capa.error = "Escribe un texto o un link, o elige un documento"; return null }
+            if (e == null && t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return null }
             capa.error = null
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(campo.windowToken, 0)
-            p.ocupado(true); p.msg.visibility = View.GONE
+            return Pair(e, t)
+        }
+        fun abrirResultado(conMarcador: Boolean) {
+            entrada.visibility = View.GONE; resultado.visibility = View.VISIBLE
+            codigoVista.visibility = View.GONE; accion.visibility = View.GONE; p.accion = null
+            web.visibility = if (conMarcador) View.VISIBLE else View.GONE
+            numero.visibility = if (conMarcador) View.VISIBLE else View.GONE
+            numero.textSize = 26f
+            p.msg.visibility = View.GONE
+            ofVivo = true; ofId = null
+        }
+        /** Espera a que el otro lado descargue la oferta [id] (el servidor la borra al entregarla) o a que caduque. */
+        fun esperarEntrega(id: String, consejo: String) {
+            val fin = System.currentTimeMillis() + 118_000
+            while (ofVivo && ofId != null) {
+                val resta = ((fin - System.currentTimeMillis()) / 1000).toInt()
+                if (resta <= 0) { ofVivo = false; ofId = null; p.aviso("Caducó. Pulsa Terminar y vuelve a intentarlo.", true); break }
+                val r = runCatching { http("GET", "/api/oferta?id=$id&existe=1") }.getOrNull()
+                if (r != null && r.codigo == 404 && fin - System.currentTimeMillis() > 3000) { ofVivo = false; ofId = null; p.aviso("Entregado: ya lo recibieron. Se borró del servidor."); break }
+                if (r != null && r.codigo == 200) p.aviso("$consejo Caduca en $resta s.")
+                Thread.sleep(2000)
+            }
+        }
+        terminarOfrecer = {
+            val id = ofId
+            if (ofVivo && id != null) Thread { runCatching { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) } }.start()   // terminar cancela: se borra del servidor
+            ofVivo = false; ofId = null
+            runOnUiThread { resultado.visibility = View.GONE; entrada.visibility = View.VISIBLE; accion.visibility = View.GONE; p.ocupado(false) }
+        }
+        findViewById<View>(R.id.ofTerminar).setOnClickListener { terminarOfrecer?.invoke() }
+        accion.setOnClickListener { p.accion?.invoke() }
+
+        // Con código: se cifra con 10 caracteres que se escriben en Recibir (otro móvil o web)
+        findViewById<View>(R.id.ofBtnCodigo).setOnClickListener {
+            val (e, t) = contenido() ?: return@setOnClickListener
+            abrirResultado(false); p.ocupado(true)
             Thread {
                 try {
-                    val lim = runCatching { JSONObject(http("GET", "/api/limites").cuerpo) }.getOrNull()
-                    val limite = lim?.optInt("archivo", 1_000_000) ?: 1_000_000
-                    val grande = lim?.optLong("grande", 0L) ?: 0L
-                    var datos = ByteArray(0)
-                    val meta: JSONObject = if (archivoElegido != null) {
-                        if (!archivoElegido.tipo.startsWith("image/") && grande > 0 && (archivoElegido.tam < 0 || archivoElegido.tam > limite)) subirGrande(archivoElegido, null, grande) { p.aviso(it) }
-                        else { p.aviso("Preparando el archivo…"); prepararArchivo(archivoElegido, limite).also { datos = it.second }.first }
-                    } else JSONObject().put("k", "text").put("v", texto)
+                    val (meta, datos) = prepararContenido(e, t) { p.aviso(it) }
+                    if (!ofVivo) return@Thread
                     p.aviso("Cifrando…")
                     var codigo = ""; var sobre: Cifrado.Sobre2? = null
                     for (intento in 0 until 3) {
                         codigo = Cifrado.codigoNuevo()
-                        val s = Cifrado.cifrarOferta(codigo, Cifrado.empaquetar(meta.toString().toByteArray(), datos))
-                        val r = http("POST", "/api/oferta", """{"id":"${s.id}","iv":"${s.iv}","ct":"${s.ct}"}""".toByteArray(), espera = 60000)
-                        if (r.codigo == 409) continue                       // código ya usado: casi imposible, se prueba otro
+                        val sb = Cifrado.cifrarOferta(codigo, Cifrado.empaquetar(meta.toString().toByteArray(), datos))
+                        val r = http("POST", "/api/oferta", """{"id":"${sb.id}","iv":"${sb.iv}","ct":"${sb.ct}"}""".toByteArray(), espera = 60000)
+                        if (r.codigo == 409) continue
                         if (r.codigo != 200) throw IllegalStateException(mensajeDe(r))
-                        sobre = s; break
+                        sobre = sb; break
                     }
-                    val s = sobre ?: throw IllegalStateException("No se pudo reservar un código. Inténtalo otra vez.")
-                    idOferta = s.id; vivo = true
-                    val fin = System.currentTimeMillis() + 118_000
+                    val sb = sobre ?: throw IllegalStateException("No se pudo reservar un código. Inténtalo otra vez.")
+                    ofId = sb.id
                     runOnUiThread {
-                        paso1.visibility = View.GONE
                         codigoVista.text = Cifrado.formatoCodigo(codigo); codigoVista.visibility = View.VISIBLE
-                        p.ir.text = "Copiar código"
+                        accion.visibility = View.VISIBLE; accion.text = "Copiar código"
                         p.accion = {
                             (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("OID", codigo))
-                            p.ir.text = "¡Copiado!"
+                            accion.text = "¡Copiado!"
                         }
                     }
                     p.ocupado(false)
-                    while (vivo) {
-                        val resta = ((fin - System.currentTimeMillis()) / 1000).toInt()
-                        if (resta <= 0) { vivo = false; p.aviso("El código caducó. Cierra y genera otro.", true); break }
-                        val r = runCatching { http("GET", "/api/oferta?id=${s.id}&existe=1") }.getOrNull()
-                        if (r != null && r.codigo == 404 && fin - System.currentTimeMillis() > 3000) { vivo = false; p.aviso("Entregado: ya lo descargaron. Se borró del servidor."); break }
-                        if (r != null && r.codigo == 200) p.aviso("En el otro móvil abre Recibir y escribe el código (o en la web, Recibir con código). Caduca en $resta s.")
-                        Thread.sleep(2000)
-                    }
-                } catch (e: Exception) { p.aviso(e.message ?: "No se pudo preparar el envío.", true); p.ocupado(false) }
+                    esperarEntrega(sb.id, "En el otro móvil abre Recibir y escribe el código (o en la web, Recibir con código).")
+                } catch (ex: Exception) { p.aviso(ex.message ?: "No se pudo preparar el envío.", true); p.ocupado(false) }
             }.start()
         }
-        p.ir.setOnClickListener { val a = p.accion; if (a != null) a() else generar() }
-        d.show()
+
+        // Con marcador: este móvil enseña su marcador; el otro lo escanea en Recibir, y aquí se confirma con la verificación
+        findViewById<View>(R.id.ofBtnMarcador).setOnClickListener {
+            val (e, t) = contenido() ?: return@setOnClickListener
+            abrirResultado(true); p.ocupado(false)
+            sesionMarcador(web, numero, { m, err -> p.aviso(m, err) }, { ofVivo }, "Esperando. En el otro móvil abre Recibir → escanear marcador y apunta a esta pantalla.") { rec ->
+                if (rec == null) return@sesionMarcador
+                val quiere = runCatching { JSONObject(String(rec.meta)).optString("k") == "want" }.getOrDefault(false)
+                if (!quiere) { ofVivo = false; return@sesionMarcador p.aviso("Llegó algo inesperado. Pulsa Terminar.", true) }
+                runOnUiThread { web.visibility = View.GONE; numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f; accion.visibility = View.VISIBLE; accion.text = "Enviar" }
+                p.aviso("Otro móvil quiere recibir. Si ve la misma verificación (${rec.sas}), pulsa Enviar. Si no, pulsa Terminar.")
+                p.accion = {
+                    p.accion = null; p.ocupado(true)
+                    Thread {
+                        try {
+                            val (meta, datos) = prepararContenido(e, t) { p.aviso(it) }
+                            if (!ofVivo) return@Thread
+                            p.aviso("Cifrando…")
+                            val id = Cifrado.idPull(rec.clave)
+                            val (iv, ct) = Cifrado.cifrarConClave(rec.clave, Cifrado.empaquetar(meta.toString().toByteArray(), datos))
+                            val r = http("POST", "/api/oferta", """{"id":"$id","iv":"$iv","ct":"$ct"}""".toByteArray(), espera = 60000)
+                            if (r.codigo != 200) throw IllegalStateException(mensajeDe(r))
+                            ofId = id
+                            runOnUiThread { accion.visibility = View.GONE }
+                            p.ocupado(false)
+                            esperarEntrega(id, "Enviado. Esperando a que el otro móvil lo descargue.")
+                        } catch (ex: Exception) { p.aviso(ex.message ?: "No se pudo enviar.", true); p.ocupado(false) }
+                    }.start()
+                }
+            }
+        }
+
+        // Escaneando: pasa lo elegido a la pantalla de escaneo para enviarlo al marcador del otro móvil
+        findViewById<View>(R.id.ofBtnEscanear).setOnClickListener {
+            val (e, t) = contenido() ?: return@setOnClickListener
+            if (e != null) fijarArchivo(e.uri) else fijarTexto(t)
+            irA(Pestana.ESCANEAR, avisar = false)
+        }
     }
 
     private class SalidaDescargas(val flujo: java.io.OutputStream, val donde: String, val uri: Uri?, val borrar: () -> Unit)
@@ -1033,7 +1165,7 @@ class MainActivity : AppCompatActivity() {
     // ---------- Cámara y lectura del marcador ----------
 
     private fun empezar() {
-        if (linkValido() == null) return
+        if (!escaneoRecibir && linkValido() == null) return
         if (!openCvListo) return estado("El lector del marcador no está disponible. Usa la opción Código.", Tipo.ERROR)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) iniciarCamara()
         else pedirCamara.launch(Manifest.permission.CAMERA)
@@ -1099,7 +1231,7 @@ class MainActivity : AppCompatActivity() {
                             visor.colorMarco = if (esClaro(temaGuardado())) 0xFFF4F4F1.toInt() else colorAttr(R.attr.oidAcento)
                             confirmarConVibracion()
                             visor.postDelayed({ detenerCamara() }, 350)   // deja ver el marco en verde un instante
-                            enviar(codigo, "Marcador leído")
+                            if (escaneoRecibir) { escaneoRecibir = false; recibirPorMarcador(codigo) } else enviar(codigo, "Marcador leído")
                         }
                     }
                 }

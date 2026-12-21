@@ -32,7 +32,7 @@ import javax.crypto.spec.SecretKeySpec
  * Solo usa clases estándar de Java para poder probarse en el PC.
  */
 object Cifrado {
-    class Sobre(val pub: String, val iv: String, val ct: String, val sas: String)
+    class Sobre(val pub: String, val iv: String, val ct: String, val sas: String, val clave: ByteArray = ByteArray(0))
 
     private val curva: ECParameterSpec by lazy {
         AlgorithmParameters.getInstance("EC").apply { init(ECGenParameterSpec("secp256r1")) }.getParameterSpec(ECParameterSpec::class.java)
@@ -70,7 +70,7 @@ object Cifrado {
 
     // ---------- Móvil que muestra el marcador (recibe). Es el papel que hace la pantalla web ----------
     class Receptor(val priv: java.security.PrivateKey, val pubRaw: ByteArray) { val pub: String get() = Base64.getEncoder().encodeToString(pubRaw) }
-    class RecibidoSesion(val meta: ByteArray, val datos: ByteArray, val sas: String)
+    class RecibidoSesion(val meta: ByteArray, val datos: ByteArray, val sas: String, val clave: ByteArray = ByteArray(0))
 
     /** Par de claves nuevo para una sesión; la privada no sale del teléfono. */
     fun nuevoReceptor(): Receptor {
@@ -93,7 +93,7 @@ object Cifrado {
         val pt = cifra.doFinal(d.decode(ctB64))
         val n = ((pt[0].toInt() and 0xFF) shl 24) or ((pt[1].toInt() and 0xFF) shl 16) or ((pt[2].toInt() and 0xFF) shl 8) or (pt[3].toInt() and 0xFF)
         require(n >= 0 && n <= pt.size - 4) { "formato" }
-        return RecibidoSesion(pt.copyOfRange(4, 4 + n), pt.copyOfRange(4 + n, pt.size), sas)
+        return RecibidoSesion(pt.copyOfRange(4, 4 + n), pt.copyOfRange(4 + n, pt.size), sas, clave)
     }
 
     fun cifrar(pubWebB64: String, codigo: Int, plano: ByteArray, azar: SecureRandom = SecureRandom()): Sobre {
@@ -116,7 +116,7 @@ object Cifrado {
             updateAAD("OID$codigo".toByteArray())
         }
         val e = Base64.getEncoder()
-        return Sobre(e.encodeToString(pubApp), e.encodeToString(iv), e.encodeToString(cifra.doFinal(plano)), sas)
+        return Sobre(e.encodeToString(pubApp), e.encodeToString(iv), e.encodeToString(cifra.doFinal(plano)), sas, clave)
     }
 
     // ---------- Web -> móvil (código largo). Debe coincidir con public/cifrado.js ----------
@@ -160,6 +160,24 @@ object Cifrado {
     }
 
     class Recibido(val meta: ByteArray, val datos: ByteArray)
+
+    // ---------- Recibir escaneando el marcador de quien envía ----------
+    // El que recibe escanea el marcador (sesión del que envía), manda un "quiero recibir" cifrado con ECDH y los dos ya comparten una clave.
+    // El que envía, tras confirmar la verificación de 4 dígitos, deja el envío como oferta bajo un identificador derivado de esa clave.
+
+    /** Identificador (32 hex) de la oferta que el emisor deja para esa clave compartida. */
+    fun idPull(clave: ByteArray): String = hmac(clave, "OID-pull".toByteArray()).copyOf(16).joinToString("") { "%02x".format(it) }
+
+    /** Cifra un envío con la clave compartida; mismo formato de sobre que las ofertas por código. Devuelve (iv, ct) en base64. */
+    fun cifrarConClave(clave: ByteArray, plano: ByteArray, azar: SecureRandom = SecureRandom()): Pair<String, String> {
+        val iv = ByteArray(12).also { azar.nextBytes(it) }
+        val cifra = Cipher.getInstance("AES/GCM/NoPadding").apply {
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(clave, "AES"), GCMParameterSpec(128, iv))
+            updateAAD("OID-oferta".toByteArray())
+        }
+        val e = Base64.getEncoder()
+        return Pair(e.encodeToString(iv), e.encodeToString(cifra.doFinal(plano)))
+    }
 
     /** Descifra un sobre de la web. Lanza excepción si el código no es el correcto o el sobre fue manipulado. */
     fun descifrarOferta(oferta: Oferta, ivB64: String, ctB64: String): Recibido {

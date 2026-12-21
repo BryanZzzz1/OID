@@ -292,6 +292,200 @@
 
         </LinearLayout>
 
+        <!-- Pestaña Ofrecer: texto, links y documentos a otro móvil o PC -->
+        <ScrollView
+            android:id="@+id/paginaOfrecer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/Etiqueta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="0dp"
+                    android:text="Ofrecer a otro móvil o PC" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:text="Texto, links y documentos (PDF, Word, Excel). Va cifrado de extremo a extremo y se borra del servidor al entregarse o a los 2 minutos."
+                    android:textColor="?attr/oidSuave"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/ofEntrada"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/ofLayout"
+                        style="@style/Campo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Escribe un texto o pega un link"
+                        app:counterEnabled="true"
+                        app:counterMaxLength="2000">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/ofTexto"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top|start"
+                            android:inputType="textMultiLine|textCapSentences"
+                            android:maxLines="6"
+                            android:minLines="3" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:id="@+id/ofArchivo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_dialogo"
+                        android:padding="12dp"
+                        android:textColor="?attr/oidAcento"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ofElegir"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="10dp"
+                        android:text="Elegir un documento (PDF, Word o Excel)"
+                        android:textColor="?attr/oidAcento"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="?attr/oidLinea" />
+
+                    <TextView
+                        style="@style/Etiqueta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Cómo enviarlo" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ofBtnCodigo"
+                        style="@style/BotonOid"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Con un código" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ofBtnMarcador"
+                        style="@style/BotonOid"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Mostrando mi marcador" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ofBtnEscanear"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Escaneando el marcador del otro"
+                        android:textColor="?attr/oidAcento"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="?attr/oidLinea" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/ofResultado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/ofCarga"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:indeterminate="true"
+                        android:visibility="invisible"
+                        app:indicatorColor="?attr/oidAcento"
+                        app:trackColor="?attr/oidLinea"
+                        app:trackCornerRadius="0dp" />
+
+                    <TextView
+                        android:id="@+id/ofCodigo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_dialogo"
+                        android:fontFamily="monospace"
+                        android:gravity="center"
+                        android:padding="16dp"
+                        android:textColor="?attr/oidAcento"
+                        android:textIsSelectable="true"
+                        android:textSize="30sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <WebView
+                        android:id="@+id/ofWeb"
+                        android:layout_width="280dp"
+                        android:layout_height="280dp"
+                        android:layout_gravity="center_horizontal"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/ofNumero"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="monospace"
+                        android:gravity="center"
+                        android:textColor="?attr/oidAcento"
+                        android:textSize="26sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/ofMsg"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:fontFamily="monospace"
+                        android:textColor="?attr/oidSuave"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ofAccion"
+                        style="@style/BotonOid"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ofTerminar"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Terminar"
+                        android:textColor="?attr/oidAcento"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="?attr/oidLinea" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
         <!-- Pestaña Ajustes: servidor y actualizaciones -->
         <LinearLayout
             android:id="@+id/paginaAjustes"

@@ -8,6 +8,7 @@
     android:padding="18dp">
 
     <TextView
+        android:id="@+id/marcadorTitulo"
         style="@style/Etiqueta"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

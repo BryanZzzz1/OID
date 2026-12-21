@@ -1,6 +1,7 @@
 // Buzón temporal por código de sesión (25 bits, el que lleva el marcador OID).
 // Con LOCAL_MOCK=1 usa memoria. En Vercel usa Upstash Redis con caducidad.
 const TTL = 120; // segundos
+const TTL_COMPARTIR = 30 * 86400; // lo compartido con un marcador o enlace dura 30 días
 const TTL_TROZO = 600; // los trozos de archivos grandes viven más: subir 50 MB desde el móvil tarda
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -26,6 +27,9 @@ if (process.env.LOCAL_MOCK === "1") {
   exports.ofrecer = async (id, v) => { if (vivo(ofertas, id)) return false; ofertas.set(id, { v, exp: exp() }); return true; };
   exports.ver = async (id) => { const o = vivo(ofertas, id); return o ? o.v : null; };
   exports.borrar = async (id) => { ofertas.delete(id); return true; };
+  const compartidos = new Map();   // enlaces/marcadores para compartir (canciones, búsquedas, playlists de ONX)
+  exports.compartir = async (c, v) => { if (vivo(compartidos, c)) return false; compartidos.set(c, { v, exp: Date.now() + TTL_COMPARTIR * 1000 }); return true; };
+  exports.leerCompartido = async (c) => { const x = vivo(compartidos, c); return x ? x.v : null; };
   const cuentas = new Map();   // limitador: contador con caducidad
   exports.contar = async (k, ventana, peso) => { let c = vivo(cuentas, k); if (!c) { c = { v: 0, exp: Date.now() + ventana * 1000 }; cuentas.set(k, c); } c.v += peso; return c.v; };
   return;
@@ -74,6 +78,10 @@ exports.take = async (code) => {
 exports.ofrecer = async (id, v) => (await cmd(["SET", `o:${id}`, v, "NX", "EX", TTL])) === "OK";
 exports.ver = async (id) => (await call(`/get/o:${id}`)) || null;
 exports.borrar = async (id) => { await call(`/del/o:${id}`); return true; };
+
+// Compartir: guarda un JSON bajo un código de 64 bits al azar (no se puede adivinar). Solo se crea si el código está libre.
+exports.compartir = async (c, v) => (await cmd(["SET", `c:${c}`, v, "NX", "EX", TTL_COMPARTIR])) === "OK";
+exports.leerCompartido = async (c) => (await cmd(["GET", `c:${c}`])) || null;
 
 // Limitador: suma "peso" a un contador que caduca a los "ventana" segundos y devuelve el total.
 exports.contar = async (k, ventana, peso) => {

@@ -236,6 +236,15 @@ node dev.js        # http://localhost:3000
 | `/api/limites` | `GET`. Límites de texto, archivo y trozo. |
 | `/app/` | Página de pruebas para enviar escribiendo el código. |
 
+## Marcador musical «Surco» y enlaces para compartir (en desarrollo)
+
+Para compartir con ONX (el reproductor del mismo autor) hay un segundo marcador, **Surco**: un disco con 92 rayitas en espiral que lleva 4 bits de tipo, 64 bits y 24 bits de verificación. Con el tipo `10` el marcador lleva el ID de una canción de YouTube; con el tipo `11` lleva un **código de enlace** de 11 caracteres que apunta a lo que se compartió.
+
+- **Servidor:** `POST /api/compartir` guarda 30 días una canción, una búsqueda o una playlist (solo esos tres tipos, con datos de forma fija; nunca direcciones web) y devuelve el código. `GET /api/compartir?c=<código>` lo devuelve. Límites por IP: 30 enlaces y 2 MB por hora. Usa el mismo Upstash que el resto, sin variables nuevas.
+- **Página `/c/<código>`:** muestra lo compartido como texto, con «Abrir en ONX» (`onx://c/<código>`) y la descarga de OID y de ONX. Nunca se abre sola.
+- **Código:** generador en `public/oid-musica.js`, detector de referencia en `tools/oid_surco.py` (pruebas: `tools/test_surco.py`) y su versión Kotlin en `OidSurcoDetector.kt`. Detalle de lectura en imágenes simuladas: 100 % en limpio, pequeño, inclinado, desenfocado, poca luz y capturas comprimidas; con reflejo fuerte 75–97 % y 62–85 % con todo mal a la vez (varía entre muestras).
+- **Falta:** que la app abra ONX al leer un Surco, que ONX reciba `onx://` y que cree los enlaces de búsquedas y playlists. La app todavía no lee este marcador. Nada de esto se probó con una cámara real.
+
 ## Pruebas del marcador
 
 El detector de referencia ([`tools/oid_detector.py`](tools/oid_detector.py)) y sus pruebas ([`tools/test_oid.py`](tools/test_oid.py)):

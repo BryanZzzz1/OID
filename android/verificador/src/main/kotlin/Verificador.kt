@@ -1,6 +1,7 @@
 import com.qrlink.app.Grande
 import com.qrlink.app.Cifrado
 import com.qrlink.app.OidDetector
+import com.qrlink.app.OidSurcoDetector
 import org.opencv.core.Core
 import org.opencv.imgcodecs.Imgcodecs
 import java.io.File
@@ -78,7 +79,7 @@ fun main(args: Array<String>) {
     val salida = StringBuilder()
     File(args[0]).listFiles { f -> f.extension == "png" }!!.sortedBy { it.name }.forEach { f ->
         val gris = Imgcodecs.imread(f.absolutePath, Imgcodecs.IMREAD_GRAYSCALE)
-        val cods = OidDetector.detectarTodos(gris)
+        val cods = if (args.size > 2 && args[2] == "surco") OidSurcoDetector.detectarTodos(gris).map { "${it.tipo}:${it.id}" } else OidDetector.detectarTodos(gris)
         gris.release()
         salida.append(f.name).append('\t').append(cods.joinToString(",")).append('\n')
     }

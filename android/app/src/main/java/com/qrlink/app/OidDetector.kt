@@ -323,6 +323,9 @@ object OidDetector {
         } finally { c2f.release() }
     }
 
+    /** Para otros detectores de círculos (marcador musical): [cx, cy, eje1, eje2, ángulo] o null. */
+    internal fun esCirculoInterno(c: MatOfPoint): DoubleArray? = esCirculo(c)?.let { doubleArrayOf(it.cx, it.cy, it.a, it.b, it.ang) }
+
     /** Busca marcadores en una imagen en gris (CV_8UC1). Devuelve los códigos hallados. */
     fun detectarTodos(gray: Mat, soloElPrimero: Boolean = false): List<Int> {
         val hallados = ArrayList<Int>()

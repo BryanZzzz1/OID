@@ -13,6 +13,7 @@ const limites = require("./api/limites");
 const clave = require("./api/clave");
 const oferta = require("./api/oferta");
 const trozo = require("./api/trozo");
+const compartir = require("./api/compartir");
 const PUBLIC = path.join(__dirname, "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
 
@@ -38,6 +39,15 @@ http.createServer(async (req, res) => {
     req.query = Object.fromEntries(new URL(req.url, "http://x").searchParams);
     return trozo(req, res);
   }
+  if (p === "/api/compartir") {
+    const t = []; for await (const c of req) t.push(c);
+    const raw = Buffer.concat(t).toString("utf8");
+    if (raw.length > 100000) { res.statusCode = 413; return res.json({ error: "Cuerpo demasiado grande" }); }
+    try { req.body = raw ? JSON.parse(raw) : {}; } catch { req.body = {}; }
+    req.query = Object.fromEntries(new URL(req.url, "http://x").searchParams);
+    return compartir(req, res);
+  }
+  if (/^\/c\/[^/]+\/?$/.test(p)) req.url = "/c.html";      // igual que la reescritura de vercel.json
   if (p === "/api/oferta") {
     const t = []; for await (const c of req) t.push(c);
     const raw = Buffer.concat(t).toString("utf8");
@@ -55,7 +65,8 @@ http.createServer(async (req, res) => {
     return send(req, res);
   }
 
-  let f = path.join(PUBLIC, p.endsWith("/") ? p + "index.html" : p);
+  const p2 = new URL(req.url, "http://x").pathname;
+  let f = path.join(PUBLIC, p2.endsWith("/") ? p2 + "index.html" : p2);
   if (!f.startsWith(PUBLIC) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end("No encontrado"); }
   res.setHeader("Content-Type", TYPES[path.extname(f)] || "application/octet-stream");
   fs.createReadStream(f).pipe(res);

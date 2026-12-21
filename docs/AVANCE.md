@@ -46,6 +46,10 @@ Historial reciente de la app: 0.19 móvil a móvil · 0.20 Ofrecer con ventana p
 - Guardado en `Descargas/OID`, descarga de archivos grandes desde la app y el actualizador en un teléfono real.
 - iOS: no existe.
 
+## 3b. Compartir con ONX (en curso, 21-dic-2026)
+
+Marcador musical «Surco» (`public/oid-musica.js`, detectores en `tools/oid_surco.py` y `OidSurcoDetector.kt`) y servidor de enlaces `api/compartir.js` + página `/c/<código>`. La función «Compartir con marcador» ya está en una rama de ONX (`marcador-musical`, sin publicar). Pendiente: lectura en la app de OID, enlace `onx://` en ONX, enlaces de búsquedas y playlists, y prueba con cámara real.
+
 ## 4. Pendiente
 
 **Seguridad**

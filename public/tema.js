@@ -17,8 +17,15 @@ var OID_TEMAS = [
   { id: "b-cian", nombre: "Blanco y cian", ac: "#F4F4F1", rgb: "255,255,255", sec: "#5CEBFF", secRgb: "92,235,255" },
   { id: "b-naranja", nombre: "Blanco y naranja", ac: "#F4F4F1", rgb: "255,255,255", sec: "#FFA94D", secRgb: "255,169,77" }
   ,
-  // Tema claro: toda la página (marcador incluido) con los colores invertidos: fondo blanco, letras y tinta negras
-  { id: "claro", nombre: "Claro (invertido)", ac: "#F4F4F1", rgb: "255,255,255", claro: true }
+  // Temas claros: toda la página con los colores invertidos (fondo blanco). "deep" es el tono que se ve; "ac" es su inverso, porque la página se invierte entera.
+  // El marcador no se invierte: mk es el color de su tinta (el mismo de los temas oscuros, ya probado con la detección).
+  { id: "claro", nombre: "Claro", ac: "#F4F4F1", rgb: "255,255,255", claro: true, deep: "#0B0B0E" },
+  { id: "c-rosa", nombre: "Claro rosa", ac: "#3DE7A4", rgb: "61,231,164", claro: true, deep: "#C2185B", mk: "#FF6FB5", ex: "BF" },
+  { id: "c-rojo", nombre: "Claro rojo", ac: "#39D7D7", rgb: "57,215,215", claro: true, deep: "#C62828", mk: "#FF7A70", ex: "BF" },
+  { id: "c-purpura", nombre: "Claro púrpura", ac: "#92D726", rgb: "146,215,38", claro: true, deep: "#6D28D9", mk: "#C9A0FF", ex: "B" },
+  { id: "c-limon", nombre: "Claro limón", ac: "#A085FF", rgb: "160,133,255", claro: true, deep: "#5F7A00", mk: "#D8FF3D" },
+  { id: "c-cian", nombre: "Claro cian", ac: "#F18B6F", rgb: "241,139,111", claro: true, deep: "#0E7490", mk: "#5CEBFF" },
+  { id: "c-naranja", nombre: "Claro naranja", ac: "#3DBEF3", rgb: "61,190,243", claro: true, deep: "#C2410C", mk: "#FFA94D", ex: "B" }
 ];
 // Estilos de marcador permitidos con el tema actual
 function oidEstilosPermitidos(todos) {
@@ -33,7 +40,8 @@ function oidAplicaTema(id) {
   r.setProperty("--ac", t.ac); r.setProperty("--ac-rgb", t.rgb);
   r.setProperty("--sec", t.sec || t.ac); r.setProperty("--sec-rgb", t.secRgb || t.rgb);
   var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", "#000000");
-  if (typeof oidColor === "function") oidColor(t.ac, t.sec);
+  if (typeof oidColor === "function") oidColor(t.mk || t.ac, t.sec);
+  if (t.claro) document.documentElement.setAttribute("data-claro", "1"); else document.documentElement.removeAttribute("data-claro");
   try { localStorage.setItem("oid-tema", t.id); } catch (e) {}
   document.documentElement.setAttribute("data-tema", t.id);
   document.dispatchEvent(new CustomEvent("oid-tema", { detail: t }));
@@ -45,14 +53,35 @@ function oidAplicaTema(id) {
   oidAplicaTema(guardado || "blanco");
 })();
 
-// Fila de muestras de color (una por tema) dentro de [contenedor]
+// Selector de color desplegable: un botón con el tema actual que abre un panel con las paletas agrupadas
+function oidMuestra(t) { return t.claro ? "linear-gradient(135deg,#ffffff 50%," + t.deep + " 50%)" : t.sec ? "linear-gradient(135deg," + t.ac + " 50%," + t.sec + " 50%)" : t.ac; }
 function oidMontaTemas(contenedor) {
-  function marca() { var id = document.documentElement.getAttribute("data-tema"); for (var i = 0; i < contenedor.children.length; i++) contenedor.children[i].className = contenedor.children[i].getAttribute("data-id") === id ? "on" : ""; }
-  OID_TEMAS.forEach(function (t) {
-    var b = document.createElement("button");
-    b.type = "button"; b.style.background = t.claro ? "linear-gradient(135deg,#ffffff 50%,#0b0b0e 50%)" : t.sec ? "linear-gradient(135deg," + t.ac + " 50%," + t.sec + " 50%)" : t.ac; b.title = t.nombre; b.setAttribute("aria-label", "Color " + t.nombre); b.setAttribute("data-id", t.id);
-    b.onclick = function () { oidAplicaTema(t.id); marca(); };
-    contenedor.appendChild(b);
+  var GRUPOS = [["Un color", function (t) { return !t.claro && !t.sec; }], ["Blanco y color", function (t) { return !!t.sec; }], ["Claros", function (t) { return !!t.claro; }]];
+  var boton = document.createElement("button"), panel = document.createElement("div");
+  boton.type = "button"; boton.className = "tema-boton"; boton.setAttribute("aria-haspopup", "true"); boton.setAttribute("aria-expanded", "false");
+  boton.innerHTML = '<i></i><span>Color</span>';
+  panel.className = "tema-panel"; panel.hidden = true; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Paletas de color");
+  var botones = [];
+  GRUPOS.forEach(function (g) {
+    var h = document.createElement("p"); h.textContent = g[0]; panel.appendChild(h);
+    var fila = document.createElement("div"); fila.className = "tema-fila"; panel.appendChild(fila);
+    OID_TEMAS.filter(g[1]).forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button"; b.style.background = oidMuestra(t); b.title = t.nombre; b.setAttribute("aria-label", "Color " + t.nombre); b.setAttribute("data-id", t.id);
+      b.onclick = function () { oidAplicaTema(t.id); marca(); abre(false); };
+      fila.appendChild(b); botones.push(b);
+    });
   });
-  marca();
+  function marca() {
+    var id = document.documentElement.getAttribute("data-tema"), t = OID_TEMAS[0];
+    OID_TEMAS.forEach(function (x) { if (x.id === id) t = x; });
+    botones.forEach(function (b) { b.className = b.getAttribute("data-id") === id ? "on" : ""; });
+    boton.firstChild.style.background = oidMuestra(t); boton.lastChild.textContent = t.nombre;
+  }
+  function abre(si) { panel.hidden = !si; boton.setAttribute("aria-expanded", si ? "true" : "false"); }
+  boton.onclick = function (e) { e.stopPropagation(); abre(panel.hidden); };
+  panel.onclick = function (e) { e.stopPropagation(); };
+  document.addEventListener("click", function () { abre(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") abre(false); });
+  contenedor.appendChild(boton); contenedor.appendChild(panel); marca();
 }

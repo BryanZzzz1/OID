@@ -1,7 +1,7 @@
 {
-  "versionCode": 15,
-  "versionName": "0.15",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.15/OID-release.apk",
-  "sha256": "55a5e5c63a699cd8e94e21882ac6bdb02643811b7d60bc8f551aac202f266199",
-  "notas": "Tema Claro (colores invertidos) en Ajustes."
+  "versionCode": 16,
+  "versionName": "0.16",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.16/OID-release.apk",
+  "sha256": "a9f9385c8fc11c34e360dee188b8436b6a833c4a7d24472db436448395f4782e",
+  "notas": "Selector de color desplegable y siete temas claros (uno por color)."
 }

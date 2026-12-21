@@ -330,19 +330,16 @@
                     android:textColor="?attr/oidSuave"
                     android:textSize="14sp" />
 
-                <LinearLayout
-                    android:id="@+id/temasFila"
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnColor"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="52dp"
                     android:layout_marginTop="14dp"
-                    android:orientation="horizontal" />
-
-                <LinearLayout
-                    android:id="@+id/temasFila2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal" />
+                    android:text="Color"
+                    android:textColor="?attr/oidAcento"
+                    app:cornerRadius="0dp"
+                    app:strokeColor="?attr/oidLinea" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

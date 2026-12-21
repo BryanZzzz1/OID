@@ -50,16 +50,21 @@ body{margin:0;color:var(--texto);background:transparent;font-family:"Helvetica N
 
 @media (prefers-reduced-motion:reduce){ .fondo,.fondo::before,.peligro{animation:none} .fondo::before{display:none} }
 
-/* Paleta de color: esquina superior derecha de la página */
-.temas{position:absolute;top:.8rem;right:1rem;z-index:30;display:grid;grid-template-columns:repeat(7,20px);gap:.4rem;padding:.5rem;background:rgba(0,0,0,.6);border:1px solid var(--linea)}
-.temas button{width:20px;height:20px;padding:0;border:1px solid rgba(var(--ac-rgb),.35);cursor:pointer;clip-path:polygon(0 0,calc(100% - 6px) 0,100% 6px,100% 100%,0 100%)}
-.temas button:hover{transform:translateY(-1px)}
-.temas button.on{outline:2px solid var(--ac);outline-offset:2px}
-@media (max-width:560px){.temas{top:.4rem;right:.4rem;transform:scale(.9);transform-origin:top right}}
-
-/* Tema claro: se invierte toda la página; lo que no debe invertirse (previsualizaciones, paleta) se vuelve a invertir */
-html[data-tema="claro"]{filter:invert(1)}
-html[data-tema="claro"] .temas,html[data-tema="claro"] #arch-vista img,html[data-tema="claro"] #arch-vista iframe,html[data-tema="claro"] #visor img{filter:invert(1)}
-html[data-tema="claro"] .temas{background:rgba(255,255,255,.85)}
-html[data-tema="claro"] .temas button{border-color:#8a8a8a}
-html[data-tema="claro"] .qrbox{filter:invert(1)}   /* el marcador no se invierte: el detector lee tinta clara sobre fondo oscuro (ver README) */
+/* Selector de color desplegable: esquina superior derecha de la página */
+.temas{position:absolute;top:.8rem;right:1rem;z-index:30}
+.tema-boton{display:flex;align-items:center;gap:.55rem;height:34px;padding:0 .8rem .0 .6rem;cursor:pointer;background:rgba(0,0,0,.6);color:var(--ac);border:1px solid var(--linea);
+  font-family:var(--mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%)}
+.tema-boton i{width:16px;height:16px;border:1px solid rgba(var(--ac-rgb),.45);display:block}
+.tema-boton:hover{background:rgba(var(--ac-rgb),.12)}
+.tema-panel{position:absolute;right:0;top:calc(100% + 6px);width:min(260px,calc(100vw - 1.5rem));padding:.8rem .9rem .9rem;background:#0a0a0b;border:1px solid var(--linea)}
+.tema-panel[hidden]{display:none}
+.tema-panel p{margin:.5rem 0 .4rem;font-family:var(--mono);font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
+.tema-panel p:first-child{margin-top:0}
+.tema-fila{display:flex;flex-wrap:wrap;gap:.5rem}
+.tema-panel button{width:26px;height:26px;padding:0;border:1px solid rgba(var(--ac-rgb),.35);cursor:pointer;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,0 100%)}
+.tema-panel button:hover{transform:translateY(-1px)}
+.tema-panel button.on{outline:2px solid var(--ac);outline-offset:2px}
+/* Temas claros: se invierte toda la página; lo que no debe invertirse (previsualizaciones, muestras de color, marcador) se vuelve a invertir */
+html[data-claro]{filter:invert(1)}
+html[data-claro] #arch-vista img,html[data-claro] #arch-vista iframe,html[data-claro] #visor img,html[data-claro] .tema-panel button,html[data-claro] .tema-boton i{filter:invert(1)}
+html[data-claro] .qrbox{filter:invert(1)}   /* el marcador no se invierte: el detector lee tinta clara sobre fondo oscuro (ver README) */

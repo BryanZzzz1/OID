@@ -182,4 +182,52 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>
+
+    <style name="Theme.QRLink.ClaroRosa" parent="Theme.QRLink.Claro">
+        <item name="oidAcento">#C2185B</item>
+        <item name="oidLinea">#42C2185B</item>
+        <item name="oidCampo">#0DC2185B</item>
+        <item name="oidBorde">#66C2185B</item>
+        <item name="oidFranja">#C2185B</item>
+    </style>
+
+    <style name="Theme.QRLink.ClaroRojo" parent="Theme.QRLink.Claro">
+        <item name="oidAcento">#C62828</item>
+        <item name="oidLinea">#42C62828</item>
+        <item name="oidCampo">#0DC62828</item>
+        <item name="oidBorde">#66C62828</item>
+        <item name="oidFranja">#C62828</item>
+    </style>
+
+    <style name="Theme.QRLink.ClaroPurpura" parent="Theme.QRLink.Claro">
+        <item name="oidAcento">#6D28D9</item>
+        <item name="oidLinea">#426D28D9</item>
+        <item name="oidCampo">#0D6D28D9</item>
+        <item name="oidBorde">#666D28D9</item>
+        <item name="oidFranja">#6D28D9</item>
+    </style>
+
+    <style name="Theme.QRLink.ClaroLimon" parent="Theme.QRLink.Claro">
+        <item name="oidAcento">#5F7A00</item>
+        <item name="oidLinea">#425F7A00</item>
+        <item name="oidCampo">#0D5F7A00</item>
+        <item name="oidBorde">#665F7A00</item>
+        <item name="oidFranja">#5F7A00</item>
+    </style>
+
+    <style name="Theme.QRLink.ClaroCian" parent="Theme.QRLink.Claro">
+        <item name="oidAcento">#0E7490</item>
+        <item name="oidLinea">#420E7490</item>
+        <item name="oidCampo">#0D0E7490</item>
+        <item name="oidBorde">#660E7490</item>
+        <item name="oidFranja">#0E7490</item>
+    </style>
+
+    <style name="Theme.QRLink.ClaroNaranja" parent="Theme.QRLink.Claro">
+        <item name="oidAcento">#C2410C</item>
+        <item name="oidLinea">#42C2410C</item>
+        <item name="oidCampo">#0DC2410C</item>
+        <item name="oidBorde">#66C2410C</item>
+        <item name="oidFranja">#C2410C</item>
+    </style>
 </resources>

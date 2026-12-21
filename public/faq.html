@@ -157,7 +157,7 @@
         <li>El texto <b>nunca se abre ni se ejecuta</b>: solo se muestra.</li>
         <li>Máximo <b>2.000 caracteres</b>. Admite saltos de línea, acentos y emojis.</li>
         <li>Como los links, espera como máximo 2 minutos y se borra al entregarse.</li>
-        <li>Con el botón <b>+</b> eliges si es link o texto. Si no eliges, la app decide sola: sin espacios y con forma de dirección (<code>algo.com</code>, <code>https://…</code>) es un link; el resto, texto.</li>
+        <li>Con el botón <b>+</b> de la app eliges si es link o texto. <b>Texto</b> abre una ventana flotante con contador de caracteres, cómoda para escribir o pegar. Si escribes directamente en el campo, la app decide sola: sin espacios y con forma de dirección (<code>algo.com</code>, <code>https://…</code>) es un link; el resto, texto.</li>
       </ul>
     </div>
   </details>
@@ -168,7 +168,7 @@
       <ul>
         <li>Máximo <b>3 MB</b> por archivo. Para algo más grande conviene otro servicio.</li>
         <li><b>Las imágenes se convierten a WebP</b> si no caben: se reducen y comprimen hasta ajustarse, aunque la foto original pese decenas de MB. Al convertir se pierden los metadatos de la foto (incluida la ubicación).</li>
-        <li>La pantalla enseña el nombre, el tipo, el tamaño, la fecha y la huella SHA-256, y comprueba que el archivo llegó íntegro.</li>
+        <li>La pantalla enseña el nombre, el tipo, el tamaño, la fecha y la huella SHA-256, y comprueba que el archivo llegó íntegro (más detalle en «¿Cómo se ve lo que llega a la pantalla?»).</li>
         <li><b>Nunca se abre nada solo</b>: solo se descarga si pulsas Descargar. Los tipos que pueden ejecutar código (EXE, APK, BAT, HTML…) llevan un aviso.</li>
       </ul>
     </div>
@@ -183,6 +183,21 @@
         <li><b>Límite honesto:</b> el marcador solo lleva 25 bits, así que no puede garantizar por sí solo que la clave de la pantalla es la correcta. Un servidor malicioso podría sustituirla; el código de verificación lo delata si lo comparas.</li>
         <li>Si la pantalla es de una versión antigua que no cifra, la app lo avisa y solo permite enviar texto o links.</li>
       </ul>
+    </div>
+  </details>
+        <details>
+    <summary><span class="q">¿Cómo se ve lo que llega a la pantalla?</span></summary>
+    <div class="resp">
+      <p>Cada cosa se abre en una ventana propia y siempre puedes descargarla con el botón <b>Descargar</b>.</p>
+      <ul>
+        <li><b>Imágenes:</b> vista previa con sus dimensiones; al tocarla se amplía a pantalla completa.</li>
+        <li><b>PDF:</b> se muestra dentro de la ventana con el visor del navegador, y también puedes abrirlo en una pestaña.</li>
+        <li><b>Archivos de texto</b> (TXT, JSON, CSV, MD, LOG…): se leen como texto plano, sin interpretarse nunca.</li>
+        <li><b>Cualquier otro archivo</b> (ZIP, RAR, APK, EXE…): no se abre, solo se descarga. Los que pueden ejecutar código llevan un aviso.</li>
+        <li><b>APK, EXE y similares:</b> el navegador suele bloquear su descarga directa, así que la ventana ofrece <b>Empaquetar en ZIP</b>: crea el ZIP en tu equipo, sin subir nada a ningún servidor. Se usa ZIP y no RAR porque RAR es un formato propietario que no se puede crear desde una web; ZIP lo abre cualquier sistema.</li>
+        <li><b>Texto:</b> aparece en una ventana con el botón Copiar.</li>
+      </ul>
+      <p>La pantalla comprueba la huella SHA-256 del archivo y te dice si coincide. Además, <b>lo recibido no se borra del buzón hasta que la pantalla lo ha descifrado</b>: si la descarga se corta, el envío no se pierde y se reintenta mientras la sesión siga viva (2 minutos).</p>
     </div>
   </details>
         <details>

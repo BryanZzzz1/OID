@@ -8,6 +8,11 @@ import android.content.pm.PackageManager
 import android.provider.OpenableColumns
 import android.text.InputType
 import android.view.Gravity
+import android.app.Dialog
+import android.graphics.drawable.ColorDrawable
+import android.view.ViewGroup
+import android.view.Window
+import android.view.WindowManager
 import android.widget.PopupMenu
 import java.security.MessageDigest
 import android.net.Uri
@@ -444,7 +449,7 @@ class MainActivity : AppCompatActivity() {
         m.setOnMenuItemClickListener {
             when (it.itemId) {
                 1 -> usarCampo(Modo.LINK, "https://…", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
-                2 -> usarCampo(Modo.TEXTO, "Escribe o pega tu texto", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+                2 -> dialogoTexto()
                 3 -> pedirArchivo(arrayOf("image/*"))
                 4 -> pedirArchivo(arrayOf("application/pdf"))
                 else -> pedirArchivo(arrayOf("*/*"))
@@ -462,6 +467,39 @@ class MainActivity : AppCompatActivity() {
         linkInput.maxLines = 3
         linkInput.requestFocus()
         (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(linkInput, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    /** Ventana flotante para escribir el texto con comodidad (contador de 2.000 caracteres). */
+    private fun dialogoTexto() {
+        val d = Dialog(this)
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_texto)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+            setDimAmount(0.8f)
+        }
+        val campo = d.findViewById<TextInputEditText>(R.id.dialogoTexto)
+        val capa = d.findViewById<TextInputLayout>(R.id.dialogoLayout)
+        if (modo == Modo.TEXTO) campo.setText(linkInput.text)
+        campo.setSelection(campo.text?.length ?: 0)
+        d.findViewById<View>(R.id.dialogoCancelar).setOnClickListener { d.dismiss() }
+        d.findViewById<View>(R.id.dialogoListo).setOnClickListener {
+            val t = campo.text.toString().trim()
+            if (t.isEmpty()) { capa.error = "Escribe algo para enviar"; return@setOnClickListener }
+            if (t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return@setOnClickListener }
+            quitarArchivo()
+            modo = Modo.TEXTO
+            linkInput.setText(t)
+            linkLayout.hint = "Texto (toca para editar)"
+            linkInput.isFocusable = false
+            linkInput.isFocusableInTouchMode = false
+            linkInput.setOnClickListener { if (modo == Modo.TEXTO) dialogoTexto() }
+            estado("Texto listo. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+            d.dismiss()
+        }
+        d.show()
     }
 
     private fun pedirArchivo(tipos: Array<String>) { tipoPedido = tipos; elegirArchivo.launch(tipos) }
@@ -497,12 +535,15 @@ class MainActivity : AppCompatActivity() {
         estado("Archivo listo. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
     }
 
+    /** Vuelve al campo normal (link o texto escrito a mano) y suelta el archivo si lo había. */
     private fun quitarArchivo() {
-        if (archivo == null && modo != Modo.ARCHIVO) return
         archivo = null
         modo = Modo.AUTO
         chipArchivo.visibility = View.GONE
         linkInput.isEnabled = true
+        linkInput.isFocusable = true
+        linkInput.isFocusableInTouchMode = true
+        linkInput.setOnClickListener(null)
         linkLayout.hint = "Link o texto"
         linkInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
     }
@@ -691,6 +732,7 @@ class MainActivity : AppCompatActivity() {
                 // 3) Cifrado de extremo a extremo; sin clave (web antigua) solo se admite texto o link, sin cifrar
                 val cuerpo: ByteArray; var sas: String? = null
                 if (pub != null) {
+                    estado("Cifrando…", Tipo.INFO, cargando = true)
                     val s = Cifrado.cifrar(pub, codigo, Cifrado.empaquetar(meta.toString().toByteArray(), datos))
                     sas = s.sas
                     cuerpo = """{"code":$codigo,"enc":{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}"}}""".toByteArray()
@@ -698,9 +740,11 @@ class MainActivity : AppCompatActivity() {
                     if (tipoEnvio == "file") return@Thread estado("Esa pantalla es de una versión antigua que no cifra. Recarga la web e inténtalo de nuevo.", Tipo.ERROR)
                     cuerpo = JSONObject().put("code", codigo).put(if (tipoEnvio == "url") "url" else "text", meta.getString("v")).toString().toByteArray()
                 }
+                estado("Subiendo ${formatoTam(cuerpo.size.toLong())}…", Tipo.INFO, cargando = true)
                 val r = http("POST", "/api/send", cuerpo, espera = 60000)
                 if (r.codigo == 200) {
                     estado(if (sas != null) "Enviado y cifrado. Verificación: $sas (debe verse igual en la pantalla)." else "Enviado (sin cifrar: la pantalla es antigua).", Tipo.OK)
+                    runOnUiThread { if (modo == Modo.ARCHIVO) quitarArchivo() }
                     runOnUiThread { confirmarConVibracion() }
                 } else estado(mensajeDe(r), Tipo.ERROR)
             } catch (e: IllegalStateException) {

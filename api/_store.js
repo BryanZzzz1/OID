@@ -12,6 +12,8 @@ if (process.env.LOCAL_MOCK === "1") {
   exports.clave = async (code) => { const s = vivo(ses, code); return s ? { viva: true, pub: s.pub } : { viva: false, pub: null }; };
   exports.tokenOk = async (code, token) => { const s = vivo(ses, code); return !!s && s.v === token; };
   exports.put = async (code, url) => { if (!vivo(ses, code)) return false; links.set(code, { v: url, exp: exp() }); return true; };
+  exports.peek = async (code) => { const l = vivo(links, code); return l ? l.v : null; };
+  exports.ack = async (code) => { links.delete(code); ses.delete(code); return true; };
   exports.take = async (code) => { const l = vivo(links, code); links.delete(code); if (l) ses.delete(code); return l ? l.v : null; };
   return;
 }
@@ -46,6 +48,9 @@ exports.put = async (code, url) => {
   await cmd(["SET", `l:${code}`, url, "EX", TTL]);
   return true;
 };
+// Los envíos cifrados se leen sin borrarlos y se borran cuando la pantalla confirma que los descifró (ack): si la descarga falla, no se pierden.
+exports.peek = async (code) => (await call(`/get/l:${code}`)) || null;
+exports.ack = async (code) => { await call(`/del/l:${code}`); await call(`/del/s:${code}`); await call(`/del/k:${code}`); return true; };
 exports.take = async (code) => {
   const v = await call(`/getdel/l:${code}`);
   if (v) { await call(`/del/s:${code}`); await call(`/del/k:${code}`); }

@@ -164,7 +164,7 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 - El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
 - La lectura con la cámara de un móvil real se probó en una versión anterior de la app; el diseño actual (menú inferior), el actualizador y el cargador de carretera todavía no se han probado en un móvil, porque aquí no hay emulador.
 
-**APK ya compilado:** versión 0.3 en las [*Releases*](https://github.com/BryanZzzz1/QRLINK/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
+**APK ya compilado:** versión 0.3 en las [*Releases*](https://github.com/BryanZzzz1/OID/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
 
 ```bash
 cd android

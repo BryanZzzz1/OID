@@ -108,10 +108,12 @@ class MainActivity : AppCompatActivity() {
         runCatching { contentResolver.query(uri, arrayOf("last_modified"), null, null, null)?.use { c -> if (c.moveToFirst() && !c.isNull(0)) modificado = c.getLong(0) } }
         return Elegido(uri, nombre, tam, contentResolver.getType(uri) ?: "application/octet-stream", modificado)
     }
-    private enum class Pestana { ESCANEAR, CODIGO, OFRECER, AJUSTES }
+    private enum class Pestana { ESCANEAR, CODIGO, OFRECER, RECIBIR, AJUSTES }
     private lateinit var paginaEnviar: View
     private lateinit var paginaAjustes: View
     private lateinit var paginaOfrecer: View
+    private lateinit var paginaRecibir: View
+    private lateinit var navRecibir: View
     private lateinit var navOfrecer: View
     private var escaneoRecibir = false      // la cámara lee el marcador de quien envía para recibir (en vez de enviar)
     private lateinit var menu: View
@@ -289,6 +291,8 @@ class MainActivity : AppCompatActivity() {
         paginaEnviar = findViewById(R.id.paginaEnviar)
         paginaAjustes = findViewById(R.id.paginaAjustes)
         paginaOfrecer = findViewById(R.id.paginaOfrecer)
+        paginaRecibir = findViewById(R.id.paginaRecibir)
+        navRecibir = findViewById(R.id.navRecibir)
         navOfrecer = findViewById(R.id.navOfrecer)
         menu = findViewById(R.id.menu)
         navEscanear = findViewById(R.id.navEscanear)
@@ -327,9 +331,10 @@ class MainActivity : AppCompatActivity() {
         navEscanear.setOnClickListener { escaneoRecibir = false; irA(Pestana.ESCANEAR) }
         navOfrecer.setOnClickListener { irA(Pestana.OFRECER) }
         montarOfrecer()
+        montarRecibir()
         navCodigo.setOnClickListener { irA(Pestana.CODIGO) }
         navAjustes.setOnClickListener { irA(Pestana.AJUSTES) }
-        findViewById<View>(R.id.navRecibir).setOnClickListener { dialogoRecibir() }
+        navRecibir.setOnClickListener { irA(Pestana.RECIBIR) }
         findViewById<View>(R.id.btnFaq).setOnClickListener {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SERVIDOR/faq.html")))
         }
@@ -369,7 +374,8 @@ class MainActivity : AppCompatActivity() {
     /** Cambia de pestaña del menú inferior. */
     private fun irA(p: Pestana, avisar: Boolean = true) {
         pestana = p
-        paginaEnviar.visibility = if (p == Pestana.AJUSTES || p == Pestana.OFRECER) View.GONE else View.VISIBLE
+        paginaEnviar.visibility = if (p == Pestana.AJUSTES || p == Pestana.OFRECER || p == Pestana.RECIBIR) View.GONE else View.VISIBLE
+        paginaRecibir.visibility = if (p == Pestana.RECIBIR) View.VISIBLE else View.GONE
         paginaOfrecer.visibility = if (p == Pestana.OFRECER) View.VISIBLE else View.GONE
         if (p != Pestana.ESCANEAR) escaneoRecibir = false
         paginaAjustes.visibility = if (p == Pestana.AJUSTES) View.VISIBLE else View.GONE
@@ -378,18 +384,17 @@ class MainActivity : AppCompatActivity() {
         if (p != Pestana.ESCANEAR) detenerCamara()
         val activo = colorAttr(R.attr.oidTinta)   // la pestaña activa es un bloque blanco: icono y texto en negro
         val apagado = colorAttr(R.attr.oidSuave)
-        listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navOfrecer to Pestana.OFRECER, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
+        listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navOfrecer to Pestana.OFRECER, navRecibir to Pestana.RECIBIR, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
             val on = t == p
             val grupo = v as android.view.ViewGroup
             v.setBackgroundResource(if (on) R.drawable.bg_menu_activo else 0)
             (grupo.getChildAt(0) as ImageView).setColorFilter(if (on) activo else apagado)
             (grupo.getChildAt(1) as TextView).setTextColor(if (on) activo else apagado)
         }
-        findViewById<View>(R.id.navRecibir).let { r -> val g = r as android.view.ViewGroup; (g.getChildAt(0) as ImageView).setColorFilter(apagado); (g.getChildAt(1) as TextView).setTextColor(apagado) }
         if (avisar) when (p) {
             Pestana.ESCANEAR -> estado("Apunta la cámara al marcador de la otra pantalla.", Tipo.INFO)
             Pestana.CODIGO -> estado("Escribe el código que aparece debajo del marcador.", Tipo.INFO)
-            Pestana.OFRECER, Pestana.AJUSTES -> {}
+            Pestana.OFRECER, Pestana.RECIBIR, Pestana.AJUSTES -> {}
         }
     }
 
@@ -688,62 +693,6 @@ class MainActivity : AppCompatActivity() {
         p.ocupado(false)
     }
 
-    /** Recibir: se escribe el código largo que enseña la web u otro móvil; la app descarga el envío, lo descifra y ofrece guardarlo en Descargas. */
-    private fun dialogoRecibir() {
-        val d = dialogoTema()
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        d.setContentView(R.layout.dialog_recibir)
-        d.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
-            setDimAmount(0.8f)
-        }
-        val capa = d.findViewById<TextInputLayout>(R.id.recibirLayout)
-        val campo = d.findViewById<TextInputEditText>(R.id.recibirCodigo)
-        val p = Panel({ d.dismiss() }, d.findViewById(R.id.recibirCarga), d.findViewById(R.id.recibirResultado), d.findViewById(R.id.recibirMsg), d.findViewById(R.id.recibirIr))
-        d.findViewById<View>(R.id.recibirCerrar).setOnClickListener { d.dismiss() }
-        d.findViewById<View>(R.id.recibirMarcador).setOnClickListener { d.dismiss(); dialogoMarcador() }
-        d.findViewById<View>(R.id.recibirEscanear).setOnClickListener {
-            d.dismiss()
-            escaneoRecibir = true
-            irA(Pestana.ESCANEAR, avisar = false)
-            empezar()
-        }
-
-        fun preparar(codigo: String) {
-            p.ocupado(true); p.resultado.visibility = View.GONE; p.msg.visibility = View.GONE
-            hilo.execute {
-                try {
-                    p.aviso("Derivando la clave…")
-                    val of = Cifrado.derivarOferta(codigo)
-                    p.aviso("Buscando el envío…")
-                    val r = http("GET", "/api/oferta?id=${of.id}", espera = 60000)
-                    if (r.codigo == 404) { p.aviso("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.", true); return@execute p.ocupado(false) }
-                    if (r.codigo != 200) { p.aviso(mensajeDe(r), true); return@execute p.ocupado(false) }
-                    val o = JSONObject(r.cuerpo)
-                    val rec = try { Cifrado.descifrarOferta(of, o.getString("iv"), o.getString("ct")) }
-                    catch (e: Exception) { p.aviso("No se pudo descifrar: el código no corresponde o el envío fue alterado.", true); return@execute p.ocupado(false) }
-                    mostrarRecibido(p, rec.meta, rec.datos) { http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray()) }
-                } catch (e: Exception) { p.aviso("Error: ${e.message}", true); p.ocupado(false) }
-            }
-        }
-        p.ir.setOnClickListener {
-            val a = p.accion
-            if (a != null) return@setOnClickListener a()
-            val codigo = Cifrado.normalizarCodigo(campo.text.toString())
-            if (codigo == null) { capa.error = "Son 10 letras y números (sin O, I, 0 ni 1)"; return@setOnClickListener }
-            capa.error = null
-            preparar(codigo)
-        }
-        campo.addTextChangedListener(object : TextWatcher {          // si cambia el código, se vuelve a empezar
-            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
-            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) { if (p.accion != null) { p.accion = null; p.ir.text = "Recibir con el código"; p.resultado.visibility = View.GONE; p.msg.visibility = View.GONE } }
-        })
-        d.show()
-    }
-
     // ---------- Recibir con marcador: este móvil enseña su marcador OID y otro móvil lo escanea (como hace la web) ----------
 
     /** Estilos del marcador que se excluyen con cada tema porque con poca luz bajaban del 95 % de detección (mismos que en public/tema.js). */
@@ -835,86 +784,127 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    /** Recibir con marcador: este móvil enseña su marcador y otro móvil lo escanea. */
-    private fun dialogoMarcador() {
-        val d = dialogoTema()
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        d.setContentView(R.layout.dialog_marcador)
-        d.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setDimAmount(0.85f)
-            addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            attributes = attributes.apply { screenBrightness = 1f }      // la cámara del otro móvil lee mejor una pantalla brillante
+    // ---------- Página Recibir: con un código o sin código (escaneando el marcador de quien envía o mostrando el propio) ----------
+
+    @Volatile private var rcVivo = false
+    @Volatile private var rcSinScroll = false
+    private var rcReiniciar: (() -> Unit)? = null
+    private var iniciarPull: ((Int) -> Unit)? = null
+
+    private fun montarRecibir() {
+        val capa = findViewById<TextInputLayout>(R.id.rcLayout)
+        val campo = findViewById<TextInputEditText>(R.id.rcCodigo)
+        val entrada = findViewById<View>(R.id.rcEntrada)
+        val opciones = findViewById<View>(R.id.rcOpciones)
+        val web = findViewById<android.webkit.WebView>(R.id.rcWeb)
+        val numero = findViewById<TextView>(R.id.rcNumero)
+        val resultado = findViewById<TextView>(R.id.rcResultado)
+        val terminar = findViewById<View>(R.id.rcTerminar)
+        val p = Panel({ rcReiniciar?.invoke() }, findViewById(R.id.rcCarga), resultado, findViewById(R.id.rcMsg), findViewById(R.id.rcIr))
+        configurarWeb(web, 36, 0.5)
+        paginaRecibir.setOnTouchListener { _, _ -> rcSinScroll }      // con el marcador a la vista la página no se desliza
+
+        fun pantallaBrillante(si: Boolean) {
+            if (si) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            window.attributes = window.attributes.apply { screenBrightness = if (si) 1f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
         }
-        val web = d.findViewById<android.webkit.WebView>(R.id.marcadorWeb)
-        configurarWeb(web, 72, 0.5)
-        val numero = d.findViewById<TextView>(R.id.marcadorNumero)
-        val p = Panel({ d.dismiss() }, d.findViewById(R.id.marcadorCarga), d.findViewById(R.id.marcadorResultado), d.findViewById(R.id.marcadorMsg), d.findViewById(R.id.marcadorIr))
-        d.findViewById<View>(R.id.marcadorCerrar).setOnClickListener { d.dismiss() }
-        p.ir.setOnClickListener { p.accion?.invoke() }
-        p.ir.visibility = View.GONE
-        var vivo = true
-        d.setOnDismissListener { vivo = false; runCatching { web.destroy() } }
-        sesionMarcador(web, numero, { t, e -> p.aviso(t, e) }, { vivo }, "Esperando que lo escaneen.") { rec ->
-            vivo = false
-            if (rec != null) {
-                runOnUiThread { p.ir.visibility = View.VISIBLE; web.visibility = View.GONE; numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f }   // debe verse igual en el móvil que envió
-                mostrarRecibido(p, rec.meta, rec.datos) {}
+        fun reiniciar() {
+            rcVivo = false; rcSinScroll = false
+            runOnUiThread {
+                entrada.visibility = View.VISIBLE; opciones.visibility = View.VISIBLE
+                web.visibility = View.GONE; numero.visibility = View.GONE; resultado.visibility = View.GONE; p.msg.visibility = View.GONE; terminar.visibility = View.GONE
+                p.ir.visibility = View.VISIBLE; p.ir.text = "Recibir con el código"; p.accion = null; p.ocupado(false)
+                pantallaBrillante(false)
             }
         }
-        d.show()
-    }
-
-    /** Recibir escaneando: el móvil que envía muestra su marcador (Ofrecer → Mostrando mi marcador); aquí se lee, se pide recibir y se espera la entrega. */
-    private fun recibirPorMarcador(codigo: Int) {
-        val d = dialogoTema()
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        d.setContentView(R.layout.dialog_marcador)
-        d.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-            setDimAmount(0.85f)
+        rcReiniciar = ::reiniciar
+        /** Pasa de la pantalla de inicio a una operación en marcha (con o sin marcador a la vista). */
+        fun enMarcha(conWeb: Boolean) {
+            entrada.visibility = View.GONE; opciones.visibility = View.GONE; terminar.visibility = View.VISIBLE
+            resultado.visibility = View.GONE; p.msg.visibility = View.GONE
+            web.visibility = if (conWeb) View.VISIBLE else View.GONE
+            numero.visibility = if (conWeb) View.VISIBLE else View.GONE
+            numero.textSize = 28f
         }
-        d.findViewById<TextView>(R.id.marcadorTitulo).text = "Recibir de otro móvil"
-        d.findViewById<View>(R.id.marcadorWeb).visibility = View.GONE
-        val numero = d.findViewById<TextView>(R.id.marcadorNumero).apply { textSize = 18f; text = "Conectando…" }
-        val p = Panel({ d.dismiss() }, d.findViewById(R.id.marcadorCarga), d.findViewById(R.id.marcadorResultado), d.findViewById(R.id.marcadorMsg), d.findViewById(R.id.marcadorIr))
-        d.findViewById<View>(R.id.marcadorCerrar).setOnClickListener { d.dismiss() }
-        p.ir.setOnClickListener { p.accion?.invoke() }
-        p.ir.visibility = View.GONE
-        var vivo = true
-        d.setOnDismissListener { vivo = false }
-        p.ocupado(true)
-        Thread {
-            try {
-                val rc = http("GET", "/api/clave?code=$codigo")
-                if (rc.codigo != 200) { p.aviso(mensajeDe(rc), true); return@Thread p.ocupado(false) }
-                val pub = JSONObject(rc.cuerpo).optString("pub").takeIf { it.isNotEmpty() && it != "null" }
-                if (pub == null) { p.aviso("Ese móvil tiene una versión antigua que no cifra. Que actualice la app.", true); return@Thread p.ocupado(false) }
-                val s = Cifrado.cifrar(pub, codigo, Cifrado.empaquetar("""{"k":"want"}""".toByteArray()))
-                val r = http("POST", "/api/send", """{"code":$codigo,"enc":{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}"}}""".toByteArray())
-                if (r.codigo != 200) { p.aviso(mensajeDe(r), true); return@Thread p.ocupado(false) }
-                runOnUiThread { numero.text = "Verificación ${s.sas}" }
-                p.aviso("Esperando confirmación.")
-                val id = Cifrado.idPull(s.clave)
-                val fin = System.currentTimeMillis() + 120_000
-                while (vivo && System.currentTimeMillis() < fin) {
-                    val ro = runCatching { http("GET", "/api/oferta?id=$id") }.getOrNull()
-                    if (ro != null && ro.codigo == 200) {
-                        val o = JSONObject(ro.cuerpo)
-                        val rec = try { Cifrado.descifrarOferta(Cifrado.Oferta(id, s.clave), o.getString("iv"), o.getString("ct")) }
-                        catch (e: Exception) { p.aviso("No se pudo descifrar lo recibido.", true); return@Thread p.ocupado(false) }
-                        runOnUiThread { p.ir.visibility = View.VISIBLE }
-                        return@Thread mostrarRecibido(p, rec.meta, rec.datos) { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) }
-                    }
-                    Thread.sleep(1500)
+        terminar.setOnClickListener { reiniciar() }
+
+        // Con código
+        fun preparar(codigo: String) {
+            enMarcha(false); p.ocupado(true)
+            hilo.execute {
+                try {
+                    p.aviso("Derivando la clave…")
+                    val of = Cifrado.derivarOferta(codigo)
+                    p.aviso("Buscando el envío…")
+                    val r = http("GET", "/api/oferta?id=${of.id}", espera = 60000)
+                    if (r.codigo == 404) { p.aviso("No hay nada con ese código. Revisa que esté bien escrito y que no hayan pasado 2 minutos.", true); return@execute p.ocupado(false) }
+                    if (r.codigo != 200) { p.aviso(mensajeDe(r), true); return@execute p.ocupado(false) }
+                    val o = JSONObject(r.cuerpo)
+                    val rec = try { Cifrado.descifrarOferta(of, o.getString("iv"), o.getString("ct")) }
+                    catch (e: Exception) { p.aviso("No se pudo descifrar: el código no corresponde o el envío fue alterado.", true); return@execute p.ocupado(false) }
+                    mostrarRecibido(p, rec.meta, rec.datos) { http("POST", "/api/oferta", """{"id":"${of.id}","ack":true}""".toByteArray()) }
+                } catch (e: Exception) { p.aviso("Error: ${e.message}", true); p.ocupado(false) }
+            }
+        }
+        p.ir.setOnClickListener {
+            val a = p.accion
+            if (a != null) return@setOnClickListener a()
+            val codigo = Cifrado.normalizarCodigo(campo.text.toString())
+            if (codigo == null) { capa.error = "Son 10 letras y números (sin O, I, 0 ni 1)"; return@setOnClickListener }
+            capa.error = null
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(campo.windowToken, 0)
+            preparar(codigo)
+        }
+
+        // Sin código (1): escanear el marcador de quien envía
+        findViewById<View>(R.id.rcEscanear).setOnClickListener { escaneoRecibir = true; empezar() }
+
+        // Sin código (2): mostrar el marcador propio para que lo escanee quien envía
+        findViewById<View>(R.id.rcMostrar).setOnClickListener {
+            rcVivo = true; rcSinScroll = true; enMarcha(true); p.ir.visibility = View.GONE; pantallaBrillante(true)
+            sesionMarcador(web, numero, { t, e -> p.aviso(t, e) }, { rcVivo }, "Esperando que lo escaneen.") { rec ->
+                rcVivo = false; rcSinScroll = false
+                if (rec != null) {
+                    runOnUiThread { p.ir.visibility = View.VISIBLE; web.visibility = View.GONE; numero.text = "Verificación ${rec.sas}"; numero.textSize = 18f }   // debe verse igual en el móvil que envió
+                    mostrarRecibido(p, rec.meta, rec.datos) {}
                 }
-                if (vivo) p.aviso("No confirmaron a tiempo.", true)
-                p.ocupado(false)
-            } catch (e: Exception) { p.aviso("Error: ${e.message}", true); p.ocupado(false) }
-        }.start()
-        d.show()
+            }
+        }
+
+        // Tras escanear el marcador de quien envía: se pide recibir, se comparan los 4 dígitos y se espera la entrega
+        iniciarPull = { codigo ->
+            irA(Pestana.RECIBIR, avisar = false)
+            rcVivo = true; enMarcha(true); web.visibility = View.GONE; p.ir.visibility = View.GONE
+            numero.textSize = 18f; numero.text = "Conectando…"; p.ocupado(true)
+            Thread {
+                try {
+                    val rc = http("GET", "/api/clave?code=$codigo")
+                    if (rc.codigo != 200) { p.aviso(mensajeDe(rc), true); return@Thread p.ocupado(false) }
+                    val pub = JSONObject(rc.cuerpo).optString("pub").takeIf { it.isNotEmpty() && it != "null" }
+                    if (pub == null) { p.aviso("Ese móvil tiene una versión antigua que no cifra. Que actualice la app.", true); return@Thread p.ocupado(false) }
+                    val s = Cifrado.cifrar(pub, codigo, Cifrado.empaquetar("""{"k":"want"}""".toByteArray()))
+                    val r = http("POST", "/api/send", """{"code":$codigo,"enc":{"pub":"${s.pub}","iv":"${s.iv}","ct":"${s.ct}"}}""".toByteArray())
+                    if (r.codigo != 200) { p.aviso(mensajeDe(r), true); return@Thread p.ocupado(false) }
+                    runOnUiThread { numero.text = "Verificación ${s.sas}" }
+                    p.aviso("Esperando confirmación.")
+                    val id = Cifrado.idPull(s.clave)
+                    val fin = System.currentTimeMillis() + 120_000
+                    while (rcVivo && System.currentTimeMillis() < fin) {
+                        val ro = runCatching { http("GET", "/api/oferta?id=$id") }.getOrNull()
+                        if (ro != null && ro.codigo == 200) {
+                            val o = JSONObject(ro.cuerpo)
+                            val rec = try { Cifrado.descifrarOferta(Cifrado.Oferta(id, s.clave), o.getString("iv"), o.getString("ct")) }
+                            catch (e: Exception) { p.aviso("No se pudo descifrar lo recibido.", true); return@Thread p.ocupado(false) }
+                            runOnUiThread { p.ir.visibility = View.VISIBLE }
+                            return@Thread mostrarRecibido(p, rec.meta, rec.datos) { http("POST", "/api/oferta", """{"id":"$id","ack":true}""".toByteArray()) }
+                        }
+                        Thread.sleep(1500)
+                    }
+                    if (rcVivo) p.aviso("No confirmaron a tiempo.", true)
+                    p.ocupado(false)
+                } catch (e: Exception) { p.aviso("Error: ${e.message}", true); p.ocupado(false) }
+            }.start()
+        }
     }
 
     // ---------- Página Ofrecer: texto, links y documentos (PDF, Word, Excel) a otro móvil o PC, con código o con marcador ----------
@@ -1260,7 +1250,7 @@ class MainActivity : AppCompatActivity() {
                             visor.colorMarco = if (esClaro(temaGuardado())) 0xFFF4F4F1.toInt() else colorAttr(R.attr.oidAcento)
                             confirmarConVibracion()
                             visor.postDelayed({ detenerCamara() }, 350)   // deja ver el marco en verde un instante
-                            if (escaneoRecibir) { escaneoRecibir = false; recibirPorMarcador(codigo) } else enviar(codigo, "Marcador leído")
+                            if (escaneoRecibir) { escaneoRecibir = false; iniciarPull?.invoke(codigo) } else enviar(codigo, "Marcador leído")
                         }
                     }
                 }

@@ -434,6 +434,165 @@
             </LinearLayout>
         </ScrollView>
 
+        <!-- Pestaña Recibir: con código, o sin código escaneando o mostrando un marcador -->
+        <ScrollView
+            android:id="@+id/paginaRecibir"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="12dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:id="@+id/rcCarga"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:indeterminate="true"
+                    android:visibility="invisible"
+                    app:indicatorColor="?attr/oidAcento"
+                    app:trackColor="?attr/oidLinea"
+                    app:trackCornerRadius="0dp" />
+
+                <LinearLayout
+                    android:id="@+id/rcEntrada"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Etiqueta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="0dp"
+                        android:text="Recibir" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/rcLayout"
+                        style="@style/Campo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Código de 10 caracteres">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/rcCodigo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:inputType="textCapCharacters|textNoSuggestions|textVisiblePassword"
+                            android:maxLength="11"
+                            android:singleLine="true" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                </LinearLayout>
+
+                <WebView
+                    android:id="@+id/rcWeb"
+                    android:layout_width="280dp"
+                    android:layout_height="280dp"
+                    android:layout_gravity="center_horizontal"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/rcNumero"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:textColor="?attr/oidAcento"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/rcResultado"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_dialogo"
+                    android:maxLines="8"
+                    android:padding="12dp"
+                    android:scrollbars="vertical"
+                    android:textColor="?attr/oidAcento"
+                    android:textIsSelectable="true"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/rcMsg"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="monospace"
+                    android:textColor="?attr/oidSuave"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rcIr"
+                    style="@style/BotonOid"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="14dp"
+                    android:text="Recibir con el código" />
+
+                <LinearLayout
+                    android:id="@+id/rcOpciones"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Etiqueta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="O sin código" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/rcEscanear"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:text="Escanear el marcador de quien envía"
+                        android:textColor="?attr/oidAcento"
+                        android:textSize="13sp"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="?attr/oidAcento" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/rcMostrar"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Mostrar mi marcador para que me envíen"
+                        android:textColor="?attr/oidAcento"
+                        android:textSize="13sp"
+                        app:cornerRadius="0dp"
+                        app:strokeColor="?attr/oidAcento" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rcTerminar"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="8dp"
+                    android:text="Terminar"
+                    android:textColor="?attr/oidAcento"
+                    android:visibility="gone"
+                    app:cornerRadius="0dp"
+                    app:strokeColor="?attr/oidLinea" />
+            </LinearLayout>
+        </ScrollView>
+
         <!-- Pestaña Ajustes: servidor y actualizaciones -->
         <LinearLayout
             android:id="@+id/paginaAjustes"

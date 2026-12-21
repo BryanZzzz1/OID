@@ -5,4 +5,6 @@
     <attr name="oidLinea" format="color" />
     <attr name="oidCampo" format="color" />
     <attr name="oidBorde" format="color" />
+    <attr name="oidSuave" format="color" />
+    <attr name="oidFranja" format="color" />
 </resources>

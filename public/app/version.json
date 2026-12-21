@@ -1,7 +1,7 @@
 {
-  "versionCode": 13,
-  "versionName": "0.13",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.13/OID-release.apk",
-  "sha256": "af026cc3488911221c1c6132181eba47b6e0e06f9c84de964c6a7f787c6f3f1f",
-  "notas": "Temas de color (Ajustes), archivos de hasta 10 MB sin programas, botón Descargar al recibir."
+  "versionCode": 14,
+  "versionName": "0.14",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.14/OID-release.apk",
+  "sha256": "36ff8196fc8a2231d29bdedb01837b76ce10edd93e3beb05293ecaa735271460",
+  "notas": "13 paletas de color (seis con blanco como principal) en Ajustes."
 }

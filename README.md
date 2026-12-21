@@ -118,7 +118,7 @@ La especificación exacta del formato está en [`public/oid.js`](public/oid.js).
 
 - **Emparejar pantallas y móviles** para pasar links, textos (hasta 2.000 caracteres) y archivos de hasta 10 MB (imágenes, PDF, documentos, ZIP; no se envían programas como APK o EXE…), como en esta web. Los archivos de más de 3 MB se comprimen si conviene y viajan en trozos cifrados de 2 MB; las imágenes grandes se convierten a WebP en el móvil. La pantalla nunca abre nada sola: muestra el texto y ofrece descargar los archivos con su huella SHA-256. También funciona al revés: la web cifra el envío en el navegador y muestra un código de 10 caracteres que se escribe en **Recibir** en la app (caduca en 2 minutos y se borra al descargarlo).
 - **Enviar y recibir con código**: la web cifra el envío en el navegador y muestra un código de 10 caracteres (clave por PBKDF2). Se recibe escribiéndolo en **Recibir** de la app o en **Recibir con código** de otra web (PC a PC). El archivo se descarga con un botón y se guarda en `Descargas/OID`; caduca en 2 minutos y se borra al descargarlo.
-- **Temas de color**: siete tonos (blanco, rosa, rojo, púrpura, limón, cian y naranja) en la web y en la app (Ajustes). Solo cambian el tono, no el diseño; en la web el marcador también cambia de color.
+- **Temas de color**: 13 paletas en la web (esquina superior derecha) y en la app (Ajustes): siete de un solo color (blanco, rosa, rojo, púrpura, limón, cian y naranja) y seis con el blanco como principal y un acento de color. Solo cambian el tono, no el diseño; en las de un solo color el marcador también toma el color, y en las de blanco principal sigue en blanco.
 - **Cifrado de extremo a extremo**: ECDH P-256 + HKDF-SHA256 + AES-256-GCM. El servidor solo guarda datos cifrados durante 2 minutos. Detalle y límites en [`public/cifrado.js`](public/cifrado.js) y en el FAQ; prueba cruzada app↔web en [`tools/test_cifrado.js`](tools/test_cifrado.js).
 - **Identificar objetos**: cada marcador es un código único ligado a un serial, un nombre, notas y hasta 5 atributos personalizados.
 - **Generarse sin red**: el marcador se dibuja en SVG en el propio móvil y se puede exportar.
@@ -249,7 +249,7 @@ Para los 6 estilos: [`tools/test_estilos.py`](tools/test_estilos.py) (degradacio
 | Naranja, púrpura | Estilo B (Cinta) falla con poca luz (66 % y 19 %): se excluye con esos colores |
 | Rosa, rojo | B y F (Sello radial) fallan con poca luz (0–5 %): se excluyen; E con reflejo fuerte baja a 83–87 % |
 
-Un tono más oscuro (probé rojo `#FF3B30` y púrpura `#A66BFF`) falla ya con poca luz en el estilo A, por eso los acentos son claros. Son imágenes simuladas, no cámaras reales: conviene probarlo con el móvil.
+Las seis paletas con blanco principal mantienen la tinta del marcador en blanco, así que leen igual que el blanco (solo se tiñen los microtextos); probadas con rosa, rojo, púrpura y limón. Un tono más oscuro (probé rojo `#FF3B30` y púrpura `#A66BFF`) falla ya con poca luz en el estilo A, por eso los acentos son claros. Son imágenes simuladas, no cámaras reales: conviene probarlo con el móvil.
 
 ## Límites
 

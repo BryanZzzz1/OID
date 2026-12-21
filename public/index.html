@@ -37,7 +37,7 @@
   .estilos span{font-family:var(--mono);font-size:.78rem;letter-spacing:.1em;color:var(--g2);border:1px solid var(--linea);padding:.55rem 0;text-align:center;clip-path:polygon(0 0,calc(100% - 7px) 0,100% 7px,100% 100%,7px 100%,0 calc(100% - 7px));transition:background .25s,color .25s}
   .estilos span.on{background:var(--blanco);color:#000;border-color:var(--blanco)}
   .pie{display:flex;align-items:center;justify-content:space-between;gap:1rem}
-  .barras{flex:1;height:26px;background:repeating-linear-gradient(90deg,var(--ac) 0 2px,transparent 2px 5px,var(--ac) 5px 6px,transparent 6px 10px,var(--ac) 10px 13px,transparent 13px 15px);opacity:.85}
+  .barras{flex:1;height:26px;background:repeating-linear-gradient(90deg,var(--sec) 0 2px,transparent 2px 5px,var(--sec) 5px 6px,transparent 6px 10px,var(--sec) 10px 13px,transparent 13px 15px);opacity:.85}
   .pie b{font-family:var(--mono);font-size:.78rem;letter-spacing:.12em}
 
   .info{padding:clamp(1.2rem,2.8vw,1.9rem);display:flex;flex-direction:column;gap:1.1rem}
@@ -146,6 +146,7 @@
 </head>
 <body>
 <div class="fondo" aria-hidden="true"></div>
+<div class="temas" id="temas" role="group" aria-label="Color"></div>
 
 <main>
   <section class="bloque marco">
@@ -175,7 +176,7 @@
       </button>
     </div>
     <div class="peligro" aria-hidden="true"></div>
-    <div class="mas"><a href="/faq.html">Preguntas frecuentes →</a><div class="temas" id="temas" role="group" aria-label="Color"></div></div>
+    <p class="mas"><a href="/faq.html">Preguntas frecuentes →</a></p>
   </section>
 </main>
 

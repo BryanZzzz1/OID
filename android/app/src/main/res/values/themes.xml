@@ -5,6 +5,8 @@
         <item name="oidLinea">#42F4F4F1</item>
         <item name="oidCampo">#0DF4F4F1</item>
         <item name="oidBorde">#66F4F4F1</item>
+        <item name="oidSuave">#A6A6A6</item>
+        <item name="oidFranja">?attr/oidAcento</item>
         <item name="colorPrimary">?attr/oidAcento</item>
         <item name="colorOnPrimary">@color/tinta</item>
         <item name="colorPrimaryContainer">?attr/oidAcento</item>
@@ -14,7 +16,7 @@
         <item name="colorSurface">@color/card</item>
         <item name="colorOnSurface">?attr/oidAcento</item>
         <item name="colorSurfaceVariant">?attr/oidLinea</item>
-        <item name="colorOnSurfaceVariant">@color/suave</item>
+        <item name="colorOnSurfaceVariant">?attr/oidSuave</item>
         <item name="colorOutline">?attr/oidBorde</item>
         <item name="android:windowBackground">@drawable/bg_fondo</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -33,7 +35,7 @@
     <style name="Etiqueta">
         <item name="android:paddingTop">22dp</item>
         <item name="android:paddingBottom">8dp</item>
-        <item name="android:textColor">@color/suave</item>
+        <item name="android:textColor">?attr/oidSuave</item>
         <item name="android:textSize">11sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.18</item>
@@ -101,5 +103,59 @@
         <item name="oidLinea">#42FFA94D</item>
         <item name="oidCampo">#0DFFA94D</item>
         <item name="oidBorde">#66FFA94D</item>
+    </style>
+
+    <!-- Blanco como principal; el color solo acentúa líneas, etiquetas y franjas -->
+    <style name="Theme.QRLink.BRosa" parent="Theme.QRLink">
+        <item name="oidLinea">#47FF6FB5</item>
+        <item name="oidCampo">#0DFF6FB5</item>
+        <item name="oidBorde">#70FF6FB5</item>
+        <item name="oidSuave">#D9FF6FB5</item>
+        <item name="oidFranja">#FF6FB5</item>
+    </style>
+
+    <!-- Blanco como principal; el color solo acentúa líneas, etiquetas y franjas -->
+    <style name="Theme.QRLink.BRojo" parent="Theme.QRLink">
+        <item name="oidLinea">#47FF7A70</item>
+        <item name="oidCampo">#0DFF7A70</item>
+        <item name="oidBorde">#70FF7A70</item>
+        <item name="oidSuave">#D9FF7A70</item>
+        <item name="oidFranja">#FF7A70</item>
+    </style>
+
+    <!-- Blanco como principal; el color solo acentúa líneas, etiquetas y franjas -->
+    <style name="Theme.QRLink.BPurpura" parent="Theme.QRLink">
+        <item name="oidLinea">#47C9A0FF</item>
+        <item name="oidCampo">#0DC9A0FF</item>
+        <item name="oidBorde">#70C9A0FF</item>
+        <item name="oidSuave">#D9C9A0FF</item>
+        <item name="oidFranja">#C9A0FF</item>
+    </style>
+
+    <!-- Blanco como principal; el color solo acentúa líneas, etiquetas y franjas -->
+    <style name="Theme.QRLink.BLimon" parent="Theme.QRLink">
+        <item name="oidLinea">#47D8FF3D</item>
+        <item name="oidCampo">#0DD8FF3D</item>
+        <item name="oidBorde">#70D8FF3D</item>
+        <item name="oidSuave">#D9D8FF3D</item>
+        <item name="oidFranja">#D8FF3D</item>
+    </style>
+
+    <!-- Blanco como principal; el color solo acentúa líneas, etiquetas y franjas -->
+    <style name="Theme.QRLink.BCian" parent="Theme.QRLink">
+        <item name="oidLinea">#475CEBFF</item>
+        <item name="oidCampo">#0D5CEBFF</item>
+        <item name="oidBorde">#705CEBFF</item>
+        <item name="oidSuave">#D95CEBFF</item>
+        <item name="oidFranja">#5CEBFF</item>
+    </style>
+
+    <!-- Blanco como principal; el color solo acentúa líneas, etiquetas y franjas -->
+    <style name="Theme.QRLink.BNaranja" parent="Theme.QRLink">
+        <item name="oidLinea">#47FFA94D</item>
+        <item name="oidCampo">#0DFFA94D</item>
+        <item name="oidBorde">#70FFA94D</item>
+        <item name="oidSuave">#D9FFA94D</item>
+        <item name="oidFranja">#FFA94D</item>
     </style>
 </resources>

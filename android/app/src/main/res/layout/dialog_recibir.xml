@@ -61,7 +61,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:fontFamily="monospace"
-        android:textColor="@color/suave"
+        android:textColor="?attr/oidSuave"
         android:textSize="12sp"
         android:visibility="gone" />
 

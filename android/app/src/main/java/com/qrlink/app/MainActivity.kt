@@ -129,17 +129,22 @@ class MainActivity : AppCompatActivity() {
         Triple("Blanco", 0xFFF4F4F1.toInt(), R.style.Theme_QRLink), Triple("Rosa", 0xFFFF6FB5.toInt(), R.style.Theme_QRLink_Rosa),
         Triple("Rojo", 0xFFFF7A70.toInt(), R.style.Theme_QRLink_Rojo), Triple("Púrpura", 0xFFC9A0FF.toInt(), R.style.Theme_QRLink_Purpura),
         Triple("Limón", 0xFFD8FF3D.toInt(), R.style.Theme_QRLink_Limon), Triple("Cian", 0xFF5CEBFF.toInt(), R.style.Theme_QRLink_Cian),
-        Triple("Naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_Naranja))
+        Triple("Naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_Naranja),
+        // Blanco como principal; el color acentúa líneas, etiquetas y franjas
+        Triple("Blanco y rosa", 0xFFFF6FB5.toInt(), R.style.Theme_QRLink_BRosa), Triple("Blanco y rojo", 0xFFFF7A70.toInt(), R.style.Theme_QRLink_BRojo),
+        Triple("Blanco y púrpura", 0xFFC9A0FF.toInt(), R.style.Theme_QRLink_BPurpura), Triple("Blanco y limón", 0xFFD8FF3D.toInt(), R.style.Theme_QRLink_BLimon),
+        Triple("Blanco y cian", 0xFF5CEBFF.toInt(), R.style.Theme_QRLink_BCian), Triple("Blanco y naranja", 0xFFFFA94D.toInt(), R.style.Theme_QRLink_BNaranja))
+    private fun esDuo(i: Int) = i >= 7
     /** Fila de muestras de color en Ajustes. Al elegir una se guarda y la pantalla se vuelve a crear con ese tema. */
     private fun montarTemas() {
         val fila = findViewById<android.widget.LinearLayout>(R.id.temasFila)
+        val fila2 = findViewById<android.widget.LinearLayout>(R.id.temasFila2)
         val d = resources.displayMetrics.density
         temas.forEachIndexed { i, t ->
             val v = View(this)
-            val lado = (36 * d).toInt()
-            v.layoutParams = android.widget.LinearLayout.LayoutParams(lado, lado).apply { marginEnd = (10 * d).toInt() }
-            v.background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(t.second)
+            val lado = (30 * d).toInt()
+            v.layoutParams = android.widget.LinearLayout.LayoutParams(lado, lado).apply { marginEnd = (8 * d).toInt() }
+            v.background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR, if (esDuo(i)) intArrayOf(0xFFF4F4F1.toInt(), 0xFFF4F4F1.toInt(), t.second, t.second) else intArrayOf(t.second, t.second)).apply {
                 setStroke(if (i == temaGuardado()) (3 * d).toInt() else (1 * d).toInt(), if (i == temaGuardado()) Color.WHITE else 0x66FFFFFF)
             }
             v.contentDescription = "Color ${t.first}"
@@ -149,7 +154,7 @@ class MainActivity : AppCompatActivity() {
                     recreate()
                 }
             }
-            fila.addView(v)
+            (if (esDuo(i)) fila2 else fila).addView(v)
         }
     }
 
@@ -241,7 +246,7 @@ class MainActivity : AppCompatActivity() {
         versionTitulo = findViewById(R.id.versionTitulo)
         actualizarTexto = findViewById(R.id.actualizarTexto)
         progresoActualizar = findViewById(R.id.progresoActualizar)
-        progreso.colorear(colorAttr(R.attr.oidAcento)); progresoActualizar.colorear(colorAttr(R.attr.oidAcento))
+        progreso.colorear(colorAttr(R.attr.oidFranja)); progresoActualizar.colorear(colorAttr(R.attr.oidFranja))
         montarTemas()
         btnActualizar = findViewById(R.id.btnActualizar)
 
@@ -308,7 +313,7 @@ class MainActivity : AppCompatActivity() {
         panelCodigo.visibility = if (p == Pestana.CODIGO) View.VISIBLE else View.GONE
         if (p != Pestana.ESCANEAR) detenerCamara()
         val activo = ContextCompat.getColor(this, R.color.tinta)   // la pestaña activa es un bloque blanco: icono y texto en negro
-        val apagado = ContextCompat.getColor(this, R.color.suave)
+        val apagado = colorAttr(R.attr.oidSuave)
         listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
             val on = t == p
             val grupo = v as android.view.ViewGroup

@@ -58,7 +58,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Lleva un link, texto o archivo a otra pantalla"
-                    android:textColor="@color/suave"
+                    android:textColor="?attr/oidSuave"
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
@@ -181,7 +181,7 @@
                             android:layout_marginTop="12dp"
                             android:gravity="center"
                             android:text="Apunta la cámara al marcador que muestra la otra pantalla"
-                            android:textColor="@color/suave"
+                            android:textColor="?attr/oidSuave"
                             android:textSize="15sp" />
                     </LinearLayout>
                 </FrameLayout>
@@ -327,7 +327,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="Solo cambia el tono, no el diseño."
-                    android:textColor="@color/suave"
+                    android:textColor="?attr/oidSuave"
                     android:textSize="14sp" />
 
                 <LinearLayout
@@ -335,6 +335,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="14dp"
+                    android:orientation="horizontal" />
+
+                <LinearLayout
+                    android:id="@+id/temasFila2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
                     android:orientation="horizontal" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -367,7 +374,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:text="Comprobando actualizaciones…"
-                    android:textColor="@color/suave"
+                    android:textColor="?attr/oidSuave"
                     android:textSize="14sp" />
 
                 <com.qrlink.app.CarreteraView
@@ -409,7 +416,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="Cómo funciona la conexión, a dónde se envían los links y qué datos se guardan. Desde aquí también puedes abrir la web de OID."
-                    android:textColor="@color/suave"
+                    android:textColor="?attr/oidSuave"
                     android:textSize="14sp" />
 
                 <LinearLayout
@@ -564,7 +571,7 @@
                 android:letterSpacing="0.1"
                 android:text="Recibir"
                 android:textAllCaps="true"
-                android:textColor="@color/suave"
+                android:textColor="?attr/oidSuave"
                 android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>

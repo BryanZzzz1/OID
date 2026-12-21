@@ -1,7 +1,7 @@
 {
-  "versionCode": 29,
-  "versionName": "0.29",
-  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.29/OID-release.apk",
-  "sha256": "9595578fbc8c32d98d823a3418d5bedc00afc2375b5434018459a58e49cfa7bf",
-  "notas": "El selector Enviar/Recibir del escáner ahora se distingue: el elegido va relleno y con una marca."
+  "versionCode": 30,
+  "versionName": "0.30",
+  "apkUrl": "https://github.com/BryanZzzz1/OID/releases/download/v0.30/OID-release.apk",
+  "sha256": "4b260556f53415eeb4ad0b69695e54aee8f63be563a0d5ee9cd1139181267453",
+  "notas": "La ventana «Abrir en ONX» ahora tiene el estilo de OID (bloque con borde y botones rectos)."
 }

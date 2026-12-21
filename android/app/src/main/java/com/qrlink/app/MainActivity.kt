@@ -1362,14 +1362,29 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
+    /** Ventana de confirmación con el estilo de OID (bloque con borde, botones rectos), en lugar del diálogo gris de Android. */
+    private fun dialogoOid(titulo: String, texto: String, aceptar: String, alAceptar: () -> Unit) {
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_confirmar)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setDimAmount(0.8f)
+        }
+        d.findViewById<TextView>(R.id.confTitulo).text = titulo
+        d.findViewById<TextView>(R.id.confTexto).text = texto
+        d.findViewById<TextView>(R.id.confAceptar).text = aceptar
+        d.findViewById<View>(R.id.confCancelar).setOnClickListener { d.dismiss() }
+        d.findViewById<View>(R.id.confAceptar).setOnClickListener { d.dismiss(); alAceptar() }
+        d.show()
+    }
+
     private fun preguntarAbrirOnx(titulo: String, texto: String, enlace: String) {
-        android.app.AlertDialog.Builder(this)
-            .setTitle(titulo).setMessage(texto)
-            .setPositiveButton("Abrir en ONX") { _, _ ->
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                catch (_: Exception) { estado("No tienes ONX instalado o esta versión no abre estos enlaces todavía. Descárgalo en github.com/BryanZzzz1/ONX.", Tipo.ERROR) }
-            }
-            .setNegativeButton("Cancelar", null).show()
+        dialogoOid(titulo, texto, "Abrir en ONX") {
+            try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(enlace)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (_: Exception) { estado("No tienes ONX instalado o esta versión no abre estos enlaces todavía. Descárgalo en github.com/BryanZzzz1/ONX.", Tipo.ERROR) }
+        }
     }
 
     // ---------- Código escrito a mano ----------

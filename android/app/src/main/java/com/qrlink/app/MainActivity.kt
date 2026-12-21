@@ -51,6 +51,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val SERVIDOR = "https://oid-marker.vercel.app"
+        private const val MAX_TEXTO = 2000
     }
 
     private enum class Tipo { INFO, OK, ERROR }
@@ -189,7 +190,7 @@ class MainActivity : AppCompatActivity() {
         btnActualizar = findViewById(R.id.btnActualizar)
 
         vista.implementationMode = PreviewView.ImplementationMode.COMPATIBLE   // permite bordes redondeados
-        estado("Pega o comparte un link y elige cómo conectar.", Tipo.INFO)
+        estado("Pega o comparte un link o texto y elige cómo conectar.", Tipo.INFO)
     }
 
     private fun configurarEventos() {
@@ -368,22 +369,27 @@ class MainActivity : AppCompatActivity() {
         irA(Pestana.ESCANEAR, avisar = false)
         // Si ya hay permiso de cámara, abre el visor directamente: un toque menos
         if (openCvListo && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) empezar()
-        else estado("Link recibido. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
+        else estado("Recibido. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
     }
 
     private fun pegar() {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val t = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
         if (t.isEmpty()) estado("El portapapeles está vacío.", Tipo.ERROR)
-        else { linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Link pegado.", Tipo.OK) }
+        else { linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Pegado.", Tipo.OK) }
     }
 
-    /** Devuelve el link si hay uno; si no, marca el campo con un error. */
+    /** Devuelve el contenido (link o texto) si hay; si no, marca el campo con un error. */
     private fun linkValido(): String? {
         val l = linkInput.text.toString().trim()
+        if (!esLink(l) && l.codePointCount(0, l.length) > MAX_TEXTO) {
+            linkLayout.error = "Máximo $MAX_TEXTO caracteres"
+            estado("El texto es muy largo: máximo $MAX_TEXTO caracteres.", Tipo.ERROR)
+            return null
+        }
         if (l.isEmpty()) {
-            linkLayout.error = "Falta el link que quieres enviar"
-            estado("Primero pega o comparte el link.", Tipo.ERROR)
+            linkLayout.error = "Falta el link o texto que quieres enviar"
+            estado("Primero pega o comparte el link o texto.", Tipo.ERROR)
             return null
         }
         return l
@@ -486,10 +492,15 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Envío ----------
 
+    /** Es un link si no tiene espacios y empieza por http(s):// o parece un dominio (algo.com, www.algo.com/ruta). Si no, es texto. */
+    private fun esLink(s: String): Boolean =
+        Regex("^https?://\\S+$", RegexOption.IGNORE_CASE).matches(s) || Regex("^[\\w-]+(\\.[\\w-]+)*\\.[a-z]{2,}(/\\S*)?$", RegexOption.IGNORE_CASE).matches(s)
+
     private fun enviar(codigo: Int, origen: String) {
         val base = SERVIDOR
-        val link = linkInput.text.toString().trim()
-        if (link.isEmpty()) return estado("Primero pega o comparte el link.", Tipo.ERROR)
+        val contenido = linkInput.text.toString().trim()
+        if (contenido.isEmpty()) return estado("Primero pega o comparte el link o texto.", Tipo.ERROR)
+        val comoLink = esLink(contenido)
         estado("$origen ($codigo). Enviando…", Tipo.INFO, cargando = true)
         btnEnviarCodigo.isEnabled = false
 
@@ -499,7 +510,7 @@ class MainActivity : AppCompatActivity() {
                 c.requestMethod = "POST"; c.doOutput = true
                 c.connectTimeout = 8000; c.readTimeout = 8000
                 c.setRequestProperty("Content-Type", "application/json")
-                c.outputStream.use { it.write(JSONObject().put("code", codigo).put("url", link).toString().toByteArray()) }
+                c.outputStream.use { it.write(JSONObject().put("code", codigo).put(if (comoLink) "url" else "text", contenido).toString().toByteArray()) }
                 val http = c.responseCode
                 val cuerpo = (if (http < 400) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
                 if (http == 200) {

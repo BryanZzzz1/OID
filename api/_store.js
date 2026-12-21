@@ -22,11 +22,19 @@ async function call(path) {
   return (await r.json()).result;
 }
 
+// Comando por POST con cuerpo JSON: el valor (texto de hasta 2000 caracteres) no cabe de forma segura en la URL
+async function cmd(args) {
+  if (!URL_ || !TOKEN) throw new Error("Falta conectar la base de datos (Upstash Redis)");
+  const r = await fetch(URL_, { method: "POST", headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error(`Redis respondió ${r.status}`);
+  return (await r.json()).result;
+}
+
 exports.crear = async (code, token) => (await call(`/set/s:${code}/${token}/NX/EX/${TTL}`)) === "OK";
 exports.tokenOk = async (code, token) => (await call(`/get/s:${code}`)) === token;
 exports.put = async (code, url) => {
   if ((await call(`/exists/s:${code}`)) !== 1) return false; // solo hay buzón si la pantalla abrió esa sesión
-  await call(`/set/l:${code}/${encodeURIComponent(url)}/EX/${TTL}`);
+  await cmd(["SET", `l:${code}`, url, "EX", TTL]);
   return true;
 };
 exports.take = async (code) => {

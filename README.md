@@ -116,7 +116,7 @@ La especificación exacta del formato está en [`public/oid.js`](public/oid.js).
 
 ## Qué puede hacer OID
 
-- **Emparejar pantallas y móviles** para pasar links, como en esta web.
+- **Emparejar pantallas y móviles** para pasar links y textos (hasta 2.000 caracteres; la pantalla muestra el texto en una ventana con botón de copiar y nunca lo abre), como en esta web.
 - **Identificar objetos**: cada marcador es un código único ligado a un serial, un nombre, notas y hasta 5 atributos personalizados.
 - **Generarse sin red**: el marcador se dibuja en SVG en el propio móvil y se puede exportar.
 - **Guardarse en la nube o en local**: una bóveda local en el móvil (SQLite) o un servidor, según un interruptor.

@@ -8,6 +8,9 @@ module.exports = async (req, res) => {
   if (!Number.isInteger(code) || code < 0 || code >= 2 ** 25 || !/^[a-f0-9]{32}$/.test(token)) return res.status(400).json({ error: "Sesión no válida" });
   try {
     if (!(await tokenOk(code, token))) return res.status(410).json({ error: "Sesión caducada" });
-    res.json({ url: (await take(code)) || null });
+    const v = await take(code);
+    if (!v) return res.json({ url: null });
+    if (v.startsWith("t:")) return res.json({ text: v.slice(2) });
+    res.json({ url: v.startsWith("u:") ? v.slice(2) : v });
   } catch (e) { res.status(500).json({ error: e.message }); }
 };

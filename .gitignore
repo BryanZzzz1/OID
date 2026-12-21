@@ -19,3 +19,7 @@ android/local.properties
 **/.gradle/
 .kotlin/
 dist/
+
+# Claves de firma de la app (nunca se suben)
+keystore.properties
+*.jks

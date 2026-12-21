@@ -1,7 +1,7 @@
 {
   "versionCode": 3,
   "versionName": "0.3",
-  "apkUrl": "https://github.com/BryanZzzz1/QRLINK/releases/download/v0.3/OID-debug.apk",
-  "sha256": "062706ed8cc4f2ae4b06e3b0a5f8cc76c686abca63d8a57db63c9a69a3d52233",
-  "notas": "Menú inferior, diseño negro y buscador en el FAQ."
+  "apkUrl": "https://github.com/BryanZzzz1/QRLINK/releases/download/v0.3/OID-release.apk",
+  "sha256": "84ce87178a000199511185167a1b9e3192e462bb425cb87b991ea8e5cee43ef4",
+  "notas": "Nuevo diseño en negro, menú inferior y nuevo logo."
 }

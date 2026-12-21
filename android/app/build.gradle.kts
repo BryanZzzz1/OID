@@ -1,5 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
+}
+
+// Datos de la clave de firma: están en android/keystore.properties, que no se sube a Git
+val firma = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -14,6 +22,28 @@ android {
         versionName = "0.3"
         // Solo móviles de 64 bits (casi todos). Reduce el APK de ~145 MB a ~45 MB.
         ndk { abiFilters += "arm64-v8a" }
+    }
+
+    signingConfigs {
+        if (firma.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            manifestPlaceholders["cleartext"] = "true"    // permite probar contra el PC por wifi (http://IP:3000)
+        }
+        release {
+            manifestPlaceholders["cleartext"] = "false"   // la versión release solo habla por https
+            isDebuggable = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
     }
 
     compileOptions {

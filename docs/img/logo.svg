@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="OID">
+  <defs>
+    <pattern id="raya" width="8" height="4" patternUnits="userSpaceOnUse" patternTransform="skewX(-45)">
+      <rect width="4" height="4" fill="#f4f4f1"/>
+    </pattern>
+  </defs>
+  <path d="M1 1H49.6L63 14.4V63H14.4L1 49.6Z" fill="#0b0b0c" stroke="#f4f4f1" stroke-width="2" stroke-linejoin="miter"/>
+  <path d="M9 9h6M9 9v6" fill="none" stroke="#f4f4f1" stroke-opacity=".55" stroke-width="1.4"/>
+  <path d="M10 49.5h44v4H10z" fill="url(#raya)"/>
+  <g transform="translate(1 0)" fill="#f4f4f1" stroke="none">
+    <path fill-rule="evenodd" d="M10 21h9a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V24a3 3 0 0 1 3-3zm1.5 5.2a.7.7 0 0 0-.7.7v8.2a.7.7 0 0 0 .7.7h6a.7.7 0 0 0 .7-.7v-8.2a.7.7 0 0 0-.7-.7z"/>
+    <rect x="27.5" y="21" width="5" height="22"/>
+    <path d="M40.5 23.5h3a8.5 8.5 0 0 1 0 17h-3z" fill="none" stroke="#f4f4f1" stroke-width="5" stroke-linejoin="miter"/>
+  </g>
+</svg>

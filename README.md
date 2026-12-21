@@ -10,7 +10,7 @@
 
 <br>
 
-<img src="docs/img/web-inicio.png" alt="Web de OID: marcador a la izquierda y pasos a la derecha, en negro con tonos blancos" width="760">
+<img src="docs/img/web-inicio.png" alt="Web de OID: bloque del marcador a la izquierda e instrucciones a la derecha, en negro" width="760">
 
 </div>
 
@@ -52,26 +52,37 @@ sequenceDiagram
 
 ## Diseño
 
-Toda la interfaz es **negra con tonos blancos y plateados**, en estilo *liquid glass*: tarjetas de vidrio translúcido con un reflejo claro en el borde y el brillo arriba a la izquierda.
+La interfaz sigue una línea de **diseño gráfico en negro**, inspirada en el estilo *Graphic Realism* de Marathon (Bungie): el diseño gráfico como lenguaje del mundo, con jerarquía clara y poca superficie decorativa. Aquí se traduce a un solo color: **negro, blanco hueso y grises**.
+
+**Rasgos del estilo**
+
+- **Bloques de bordes duros** con dos esquinas cortadas, en lugar de tarjetas redondeadas.
+- **Tipografía pesada en mayúsculas** para los títulos, y **microtexto técnico** en monoespaciada para etiquetas, contadores y estados (`EN ESCUCHA`, `SESIÓN 120 S`, `REV. 02`).
+- **Rayas de advertencia** en movimiento: son la barra de carga mientras se abre el link.
+- **Fondo vivo:** rejilla que se desplaza despacio, ruido fino y una barra de escaneo que baja por la pantalla. Se detiene si el sistema pide "reducir movimiento".
+- **Botones de bloque blanco** con una esquina cortada.
+- **Código de barras decorativo** y numeración (`01`, `02`, `03`) en los pasos y en las preguntas.
 
 **Web**
 
-- **Fondo vivo:** luces blancas y plateadas que se mueven y cambian de forma sobre negro, sin colores. Se desactiva si el sistema pide "reducir movimiento".
-- **Dos tarjetas del mismo tamaño:** el marcador y las instrucciones miden lo mismo; en el móvil se apilan con el mismo ancho.
-- **Sin franjas:** el color de la barra del navegador coincide con la página, así que no se nota el borde arriba en el móvil.
-- **El marcador siempre sobre blanco**, para que la cámara lo lea bien.
-- **Barra de carga con aspecto de carretera** antes de abrir el link: asfalto, línea discontinua en movimiento y un avance iluminado.
-- **Preguntas frecuentes** con buscador que resalta lo encontrado, filtros por tema (lo básico, posibilidades, límites), botón para expandir o contraer todo, datos clave del marcador y una llamada final. Se enfoca el buscador con la tecla `/`.
+- Dos bloques del mismo tamaño: el marcador y las instrucciones; en el móvil se apilan con el mismo ancho.
+- El marcador va sobre un cuadro blanco, porque la cámara necesita ese margen claro para leerlo. El resto del bloque es negro.
+- La barra del navegador del móvil es negra como la página, así que no se nota ninguna franja.
+- **Preguntas frecuentes** con estilo de documentación: temas en un lateral (en el móvil pasan a una fila deslizable), buscador que resalta lo encontrado, contador por tema y botón para expandir o contraer todo. La tecla `/` enfoca el buscador y `Esc` lo limpia.
 
 <div align="center">
-<img src="docs/img/web-recibido.png" alt="Pantalla de link recibido con la barra de carga en forma de carretera" width="640"><br>
-<img src="docs/img/web-faq.png" alt="Preguntas frecuentes con buscador y filtros" width="500">
+<img src="docs/img/web-recibido.png" alt="Pantalla de link recibido con la barra de rayas de advertencia" width="640"><br>
+<img src="docs/img/web-faq.png" alt="Preguntas frecuentes: temas a un lado, buscador y filas numeradas" width="560">
 <img src="docs/img/web-movil.png" alt="La web en un móvil" width="250">
 </div>
 
-**App Android:** mismo negro y vidrio, con un **menú inferior** de tres pestañas (Escanear, Código y Ajustes). Más abajo se describe.
+**Logo:** un bloque negro de esquinas cortadas con las letras OID en blanco hueso, una marca de esquina y una franja de advertencia. Está en [`public/logo.svg`](public/logo.svg) y se repite en el ícono de la app y en los íconos de la web.
 
-La base visual compartida está en [`public/liquid.css`](public/liquid.css).
+<div align="center"><img src="docs/img/logo.svg" alt="Logo de OID" width="120"></div>
+
+**App Android:** mismo negro, bloques rectos y microtexto, con un **menú inferior** de tres pestañas (Escanear, Código y Ajustes). La pestaña activa es un bloque blanco. Más abajo se describe.
+
+La base visual compartida de la web está en [`public/oid.css`](public/oid.css).
 
 ## El marcador
 
@@ -127,9 +138,9 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 - Pestaña **Código**: escribir a mano los números que aparecen bajo el marcador.
 - Pestaña **Ajustes**: servidor (por defecto `https://oid-marker.vercel.app`) y actualizaciones de la app.
 - Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado.
-- **Menú inferior** de vidrio flotante con las tres pestañas; se esconde mientras el teclado está abierto.
+- **Menú inferior** con las tres pestañas; la activa es un bloque blanco. Se esconde mientras el teclado está abierto.
 - **Actualizador integrado**: se actualiza sin desinstalar (ver más abajo).
-- Diseño negro de vidrio translúcido, con la misma línea visual que la web.
+- Diseño negro de bloques rectos y microtexto técnico, con la misma línea visual que la web.
 
 **Cómo está hecha**
 
@@ -138,26 +149,27 @@ App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el ma
 | `MainActivity.kt` | Una sola pantalla con tres pestañas (menú inferior): link, escanear, código, estado, servidor y actualizaciones. Envía con `POST /api/send`. |
 | `OidDetector.kt` | Lector del marcador con OpenCV: contornos, perspectiva y umbral local por celda. Es el mismo algoritmo que `tools/oid_detector.py`. |
 | `VisorView.kt` | Marco de escaneo sobre la cámara. |
-| `CarreteraView.kt` | Cargador con aspecto de carretera. |
+| `CarreteraView.kt` | Cargador de rayas de advertencia, igual que la barra de la web. |
 | `Actualizador.kt` | Busca, descarga, verifica e instala versiones nuevas. |
 
 **Datos técnicos**
 
 - Cámara con CameraX 1.3, lectura con OpenCV 4.11, Material 3. `minSdk 26`, `targetSdk 35`, compilada con SDK 36.
-- Solo arm64 (casi todos los móviles actuales). El APK pesa unos 31 MB.
+- Solo arm64 (casi todos los móviles actuales). El APK release pesa unos 28 MB.
 - Permisos: cámara, internet e instalar paquetes (solo para el actualizador).
-- El APK es de **depuración**, firmado con la clave de depuración. Para publicarlo en una tienda habría que firmarlo con una clave propia, quitar `usesCleartextTraffic` del manifiesto y compilar en modo *release*.
+- La build **release** está firmada con una clave propia, no es depurable y solo habla por https (`usesCleartextTraffic` es `false`). La build *debug* sí permite http, para probar contra el PC por wifi. Para una tienda como Google Play falta generar un `.aab` y revisar la política de instalación de paquetes del actualizador.
 
 **Qué está probado y qué no**
 
 - El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
 - La lectura con la cámara de un móvil real se probó en una versión anterior de la app; el diseño actual (menú inferior), el actualizador y el cargador de carretera todavía no se han probado en un móvil, porque aquí no hay emulador.
 
-**APK ya compilado:** versión 0.3 en [`dist/OID-debug.apk`](dist/OID-debug.apk) de esta rama (unos 29 MB). No hay capturas de la app porque no pude ejecutarla aquí.
+**APK ya compilado:** versión 0.3 en las [*Releases*](https://github.com/BryanZzzz1/QRLINK/releases) del repositorio (archivo `OID-release.apk`). No hay capturas de la app porque no se pudo ejecutar en un emulador.
 
 ```bash
 cd android
-./gradlew assembleDebug        # APK en app/build/outputs/apk/debug/
+./gradlew assembleDebug        # APK de depuración en app/build/outputs/apk/debug/
+./gradlew assembleRelease      # APK release, firmado (ver "Firmar la app")
 ```
 
 Requisitos: JDK 17, Android SDK (plataforma 36) y un archivo `android/local.properties` con `sdk.dir=<ruta del SDK>`.
@@ -172,7 +184,20 @@ Para publicar una versión nueva:
 2. Crea una *Release* en GitHub (por ejemplo `v0.3`) y adjunta el APK.
 3. Actualiza `public/app/version.json` con el nuevo `versionCode`, `versionName`, `apkUrl` y el SHA-256 del APK (`Get-FileHash <apk>`), y despliega la web.
 
-Guarda una copia de `debug.keystore` (la clave con la que se firma): si se pierde, hay que desinstalar para instalar una versión firmada con otra.
+### Firmar la app
+
+La build release se firma con una clave propia que **no está en el repositorio**. Los datos van en `android/keystore.properties` (ignorado por Git):
+
+```properties
+storeFile=F:/ruta/a/oid-release.jks
+storePassword=...
+keyAlias=oid
+keyPassword=...
+```
+
+Sin ese archivo, `assembleRelease` genera un APK sin firmar. **Guarda una copia segura de la clave `.jks` y de sus contraseñas:** Android solo instala una actualización firmada con la misma clave que la instalada. Si se pierde, los usuarios tendrían que desinstalar la app para instalar una versión firmada con otra clave.
+
+La versión de depuración que se instaló antes usa otra clave, así que **no se actualiza encima** con la release: hay que desinstalarla una vez.
 
 El detector de Kotlin se verifica en el PC con el proyecto [`android/verificador`](android/verificador), que ejecuta el mismo `OidDetector.kt` sobre imágenes.
 
@@ -229,7 +254,7 @@ Estas cifras salen de **imágenes simuladas**, no de cámaras reales.
 
 ```
 api/        funciones serverless: session, send, poll y el buzón temporal (_store)
-public/     web (inicio y FAQ), marcador (oid.js), logo y página de pruebas /app
+public/     web (inicio y FAQ), estilos (oid.css), marcador (oid.js), logo y página de pruebas /app
 tools/      detector de referencia y pruebas del marcador (Python)
 android/    app nativa (Kotlin) y verificador del detector
 docs/       imágenes de este README

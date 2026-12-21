@@ -234,7 +234,7 @@ class MainActivity : AppCompatActivity() {
         panelEscanear.visibility = if (p == Pestana.ESCANEAR) View.VISIBLE else View.GONE
         panelCodigo.visibility = if (p == Pestana.CODIGO) View.VISIBLE else View.GONE
         if (p != Pestana.ESCANEAR) detenerCamara()
-        val activo = ContextCompat.getColor(this, R.color.acento)
+        val activo = ContextCompat.getColor(this, R.color.tinta)   // la pestaña activa es un bloque blanco: icono y texto en negro
         val apagado = ContextCompat.getColor(this, R.color.suave)
         listOf(navEscanear to Pestana.ESCANEAR, navCodigo to Pestana.CODIGO, navAjustes to Pestana.AJUSTES).forEach { (v, t) ->
             val on = t == p

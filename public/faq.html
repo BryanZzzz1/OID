@@ -51,53 +51,46 @@
   <header><img src="/logo.svg" alt="OID"></header>
   <a class="volver" href="/">← Volver al marcador</a>
   <h1>Preguntas frecuentes</h1>
-  <p class="intro">Qué es el marcador OID, qué podía hacer en su proyecto original y qué hace en esta web. Cada capacidad indica si está realmente en el código o solo en el informe del proyecto.</p>
-  <div class="leyenda">
-    <span><span class="etq ok">Implementado</span> está en el código</span>
-    <span><span class="etq mid">Parcial</span> existe con límites</span>
-    <span><span class="etq plan">Planeado</span> aún no existe</span>
-  </div>
+  <p class="intro">Qué es el marcador OID, qué se puede hacer con él y cuáles son sus límites.</p>
 
   <h2>Lo básico</h2>
 
   <details open>
     <summary><span class="q">¿Qué es un marcador OID?</span></summary>
     <div class="resp">
-      <p>Un marcador visual propio para identificar un objeto o, aquí, una sesión. <b>No es un QR</b> ni usa su estándar: solo lo leen las apps que conocen su formato.</p>
-      <p>La versión original (v1) es una rejilla de 6×6 celdas que el proyecto llama <i>telar</i>: 3 bits de ancla (<code>101</code>), 25 bits de identificador y 8 bits de checksum. Con 25 bits hay <b>33.554.432</b> identificadores posibles.</p>
+      <p>Un marcador visual propio que identifica un objeto o, en esta web, una sesión. <b>No es un QR</b> ni usa su estándar: solo lo leen las apps que conocen su formato.</p>
+      <p>Cada marcador lleva un identificador de 25 bits, así que hay <b>33.554.432</b> identificadores posibles.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Cómo se lee?</span><span class="etq ok">Implementado</span></summary>
+    <summary><span class="q">¿Cómo está construido?</span></summary>
     <div class="resp">
-      <p>La cámara captura un fotograma y OpenCV hace esto, todo en el dispositivo y sin internet:</p>
+      <ul>
+        <li>Un marco oscuro redondeado, un hueco blanco y una rejilla de 7×7 celdas redondeadas; la celda ancla lleva un punto blanco.</li>
+        <li><b>Tres esquinas negras y una blanca</b> indican hacia dónde está girado, así que se lee en cualquier ángulo.</li>
+        <li>Lleva 4 bits de versión, 25 bits de identificador y un <b>CRC-16</b> que detecta lecturas erróneas.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Cómo se lee?</span></summary>
+    <div class="resp">
+      <p>La cámara captura un fotograma y OpenCV hace esto en el propio dispositivo, sin internet:</p>
       <ul>
         <li>Lo pasa a blanco y negro y busca cuadriláteros.</li>
-        <li>Corrige la perspectiva a un cuadrado de 160 px y lee las 36 celdas.</li>
-        <li>Comprueba el ancla <code>101</code> y el checksum (<code>ID % 255</code>).</li>
+        <li>Corrige la perspectiva y lee las celdas, comparando cada una con el marco y el hueco que la rodean, lo que ayuda con los reflejos.</li>
+        <li>Comprueba la orientación, la versión y el CRC.</li>
         <li>Si todo cuadra, devuelve el identificador.</li>
       </ul>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Qué cambió en la versión 2 (la de esta web)?</span></summary>
-    <div class="resp">
-      <ul>
-        <li>Rejilla de 7×7 con <b>tres esquinas negras y una blanca</b>: el detector sabe cómo está girado, así que se lee en cualquier ángulo. La v1 solo se leía en una orientación.</li>
-        <li><b>Versión + CRC-16</b> en lugar del checksum de 8 bits: los falsos positivos bajan mucho.</li>
-        <li>Cada celda se compara con el marco y el hueco blanco que la rodean, no con un umbral global: aguanta mejor los reflejos de pantalla.</li>
-        <li>Se conserva el aspecto del telar (marco redondeado, celdas redondeadas, punto en la celda ancla), con esquinas algo menos redondeadas porque las muy redondeadas desplazan la lectura.</li>
-      </ul>
-      <p>La v1 y la v2 <b>no son compatibles</b> entre sí.</p>
-    </div>
-  </details>
-
-  <details>
     <summary><span class="q">¿Qué hace OID en esta web?</span></summary>
     <div class="resp">
-      <p>Cada pantalla muestra un marcador v2 que lleva un código de sesión de 25 bits. La app lo lee y envía el link a esa sesión; la pantalla lo recibe y lo abre. No hay cuentas: el link espera como máximo 2 minutos y se borra al entregarse.</p>
+      <p>Cada pantalla muestra un marcador con un código de sesión de 25 bits. La app lo lee y envía el link a esa sesión; la pantalla lo recibe y lo abre. No hay cuentas: el link espera como máximo 2 minutos y se borra al entregarse.</p>
     </div>
   </details>
 
@@ -108,106 +101,113 @@
     </div>
   </details>
 
-  <h2>Qué se podía hacer con un OID (proyecto original)</h2>
+  <h2>Posibilidades</h2>
 
   <details>
-    <summary><span class="q">¿Qué datos se asocian a un OID?</span><span class="etq ok">Implementado</span></summary>
+    <summary><span class="q">¿Para qué sirve un OID?</span></summary>
     <div class="resp">
-      <p>Un serial (por ejemplo <code>OID-X1</code>), una designación o nombre, notas de telemetría y hasta <b>5 atributos personalizados</b>, todo ligado al código numérico de 25 bits.</p>
+      <p>Para identificar cosas con un código único y legible por cámara. Por ejemplo:</p>
+      <ul>
+        <li>Emparejar una pantalla con un móvil, como en esta web.</li>
+        <li>Etiquetar objetos de un inventario.</li>
+        <li>Seguir activos físicos y consultar su ficha al escanearlos.</li>
+      </ul>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Cómo se crea un OID?</span><span class="etq ok">Implementado</span></summary>
+    <summary><span class="q">¿Qué datos se asocian a un OID?</span></summary>
     <div class="resp">
-      <p>Con la función <i>Forjar OID</i>: se escriben serial y nombre, se elige un código al azar entre 1 y 33.554.430 y se dibuja el marcador en SVG. El SVG se puede generar en el propio móvil, sin red, guardarlo en el almacenamiento interno y exportarlo a Descargas; también existe una función en la nube (<code>generar-oid</code>) que lo forja y lo guarda.</p>
-      <p>Al ser al azar, no vi en el código ninguna comprobación de que el código no esté repetido.</p>
+      <p>Un serial (por ejemplo <code>OID-X1</code>), una designación o nombre, notas de telemetría y hasta <b>5 atributos personalizados</b>, todo ligado al código de 25 bits.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Dónde se guardan los datos?</span><span class="etq ok">Implementado</span></summary>
+    <summary><span class="q">¿Cómo se crea un OID?</span></summary>
     <div class="resp">
-      <p>En uno de dos sitios, que se elige con un interruptor de Configuración (<i>Destino del inventario</i>): la nube (Supabase) o una bóveda local en el móvil (SQLite).</p>
+      <p>Se elige un código al azar entre 1 y 33.554.430 y se dibuja el marcador en SVG. El SVG se puede generar en el propio móvil, sin red, guardarlo y exportarlo a Descargas; también puede forjarlo una función en la nube.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Funciona sin internet?</span><span class="etq mid">Parcial</span></summary>
+    <summary><span class="q">¿Dónde se guardan los datos?</span></summary>
     <div class="resp">
-      <p>Leer el marcador sí, porque OpenCV corre en el móvil. Al buscar el objeto prueba primero la nube y, si falla o no lo encuentra, usa la bóveda local, marcándolo como <code>[MODO OFFLINE]</code>.</p>
-      <p>Límites: lo guardado solo en un móvil no existe en los demás, y no hay sincronización automática.</p>
+      <p>En la nube o en una bóveda local en el móvil (SQLite), según un interruptor de configuración.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Se pueden leer también QR y texto?</span><span class="etq ok">Implementado</span></summary>
+    <summary><span class="q">¿Funciona sin internet?</span></summary>
+    <div class="resp">
+      <p>Leer el marcador sí, porque la lectura corre en el móvil. Para buscar el objeto prueba primero la nube y, si falla o no lo encuentra, usa la bóveda local, marcándolo como modo sin conexión.</p>
+      <p>Lo guardado solo en un móvil no existe en los demás.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary><span class="q">¿Se pueden leer también QR y texto?</span></summary>
     <div class="resp">
       <p>Sí. El escáner tiene tres modos que se cambian con un botón:</p>
       <ul>
-        <li><b>OID</b>: OpenCV.</li>
-        <li><b>QR</b> y códigos de barras: ML Kit.</li>
-        <li><b>OCR</b>: PaddleOCR, para leer texto.</li>
+        <li><b>OID</b>: el marcador propio.</li>
+        <li><b>QR</b> y códigos de barras.</li>
+        <li><b>OCR</b>: lectura de texto.</li>
       </ul>
-      <p>Además genera códigos QR en PNG (512 px) y los guarda en Descargas.</p>
+      <p>Además puede generar códigos QR en PNG y guardarlos en Descargas.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Para qué sirve el modo OCR?</span><span class="etq ok">Implementado</span></summary>
+    <summary><span class="q">¿Para qué sirve el modo OCR?</span></summary>
     <div class="resp">
-      <p>Lee el texto de una placa metálica o una etiqueta dañada, donde un código óptico falla, y busca ese texto como identificador. Corre en el móvil con modelos PaddleOCR que vienen incluidos en el proyecto.</p>
+      <p>Lee el texto de una placa metálica o una etiqueta dañada, donde un código óptico falla, y busca ese texto como identificador. Corre en el móvil.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Qué es la Bóveda?</span><span class="etq ok">Implementado</span></summary>
+    <summary><span class="q">¿Qué es la Bóveda?</span></summary>
     <div class="resp">
-      <p>La pantalla con el inventario guardado, tanto el local como el de la nube, con etiquetas como <code>OID LOCAL</code>, <code>OID WEB</code> y <code>NUBE WEB</code>.</p>
+      <p>La pantalla con el inventario guardado, tanto el local como el de la nube, con etiquetas que indican su origen.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Qué es el ledger?</span><span class="etq mid">Parcial</span></summary>
+    <summary><span class="q">¿Qué es el registro de eventos?</span></summary>
     <div class="resp">
-      <p>Un registro de eventos por OID (código, evento y metadatos) que se guarda en la nube. El código registra dos eventos:</p>
-      <ul>
-        <li><code>ACTIVO_FORJADO</code> cuando se crea un OID.</li>
-        <li><code>ESCANEADO_EN_TERRENO</code> cuando se lee, con el modelo del dispositivo, el motor de visión y la hora.</li>
-      </ul>
-      <p>El informe del proyecto también cita <code>SIGHTING</code>, <code>TRANSFER</code> y <code>AUDIT</code>, pero hoy no se usan.</p>
+      <p>Un historial por OID, guardado en la nube, que anota cuándo se crea y cuándo se lee, con el modelo del dispositivo, el motor de visión y la hora.</p>
     </div>
   </details>
 
-  <h2>Límites y lo que falta</h2>
+  <h2>Límites</h2>
 
   <details>
     <summary><span class="q">¿Se puede falsificar un marcador?</span></summary>
     <div class="resp">
-      <p>Sí. El checksum (v1) o el CRC (v2) detecta errores de lectura, pero <b>no es una firma</b>: cualquiera puede dibujar un marcador válido para cualquier código. Para garantizar autenticidad habría que validar el código contra un servidor o añadir una firma.</p>
+      <p>Sí. El CRC detecta errores de lectura, pero <b>no es una firma</b>: cualquiera puede dibujar un marcador válido para cualquier código. Para garantizar autenticidad hay que validar el código contra un servidor o añadir una firma.</p>
     </div>
   </details>
 
   <details>
-    <summary><span class="q">¿Los registros del ledger son inmutables?</span><span class="etq mid">Parcial</span></summary>
-    <div class="resp">
-      <p>El informe lo afirma, pero depende de las reglas de acceso de Supabase, que no están en el repositorio. Además, si no hay red, el evento se pierde: no existe una cola que lo reenvíe después.</p>
-    </div>
-  </details>
-
-  <details>
-    <summary><span class="q">¿Qué estaba previsto y aún no existe?</span><span class="etq plan">Planeado</span></summary>
+    <summary><span class="q">¿Qué dificulta la lectura?</span></summary>
     <div class="resp">
       <ul>
-        <li>Sincronización automática de los registros locales con WorkManager.</li>
-        <li>Superponer la información del objeto sobre la cámara (realidad aumentada).</li>
-        <li>Cifrar la base local con SQLCipher.</li>
-        <li>Un modelo YOLOv8 para manuscritos viene en los recursos del proyecto, pero ningún código lo usa todavía.</li>
+        <li>Un <b>reflejo fuerte</b> sobre la pantalla.</li>
+        <li>Un marcador muy pequeño en la imagen: en pruebas con imágenes simuladas, desde unos 40 px de lado se lee bien.</li>
+        <li>Una inclinación extrema o una imagen movida.</li>
       </ul>
+      <p>Ayuda bajar el brillo de la pantalla, mantener el móvil firme y ponerlo a unos 20–40 cm.</p>
     </div>
   </details>
 
-  <footer>Fuente: el proyecto original del marcador OID (código e informe). Las capacidades marcadas se contrastaron con el código; no se probaron en un dispositivo.</footer>
+  <details>
+    <summary><span class="q">¿El registro de eventos es inmutable?</span></summary>
+    <div class="resp">
+      <p>No por sí mismo: depende de las reglas de acceso del servidor. Y si no hay red en ese momento, el evento no se guarda.</p>
+    </div>
+  </details>
+
+
+  <footer>Los límites de lectura se midieron con imágenes simuladas, no con cámaras reales.</footer>
 </main>
 </body>
 </html>

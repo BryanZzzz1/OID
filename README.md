@@ -91,24 +91,64 @@ La especificación exacta del formato está en [`public/oid.js`](public/oid.js).
 - **Llevar un historial de eventos** por OID (creación y lectura, con dispositivo y hora).
 - **Entrar por escritura manual**: el código numérico sirve cuando no se puede escanear.
 
-Todo esto con más detalle en las [preguntas frecuentes](https://qqrlinkk.vercel.app/faq.html) de la web.
+Todo esto con más detalle en las [preguntas frecuentes](https://oid-marker.vercel.app/faq.html) de la web.
 
 ## App Android
 
-App nativa en Kotlin, en [`android/`](android). Lee el marcador con la cámara y envía el link.
+App nativa en Kotlin, en [`android/`](android). Es el lado del móvil: lee el marcador de la pantalla con la cámara y le envía el link. Se llama **OID**, con el mismo logo que la web.
 
-- Recibe el link desde **Compartir** de Chrome o con **Pegar**.
-- Modo **Escanear** (visor con línea de escaneo) y modo **Código** (escribir los números).
-- Cargador con aspecto de carretera mientras envía, y confirmación con vibración.
-- El servidor es configurable en *Ajustes del servidor*.
-- Diseño de vidrio sobre negro, igual que la web.
+**Qué hace**
+
+- Recibe el link desde **Compartir** de Chrome (y de cualquier app que comparta texto) o con el botón **Pegar**.
+- Modo **Escanear**: cámara con visor y línea de escaneo. Confirma cuando lee el mismo marcador en dos fotogramas seguidos y vibra al enviar.
+- Modo **Código**: escribir a mano los números que aparecen bajo el marcador.
+- Mientras envía muestra un cargador con aspecto de carretera, y el resultado en una tarjeta de estado.
+- El servidor es configurable en *Ajustes del servidor* (por defecto `https://oid-marker.vercel.app`).
+- **Actualizador integrado**: se actualiza sin desinstalar (ver más abajo).
+- Diseño de vidrio translúcido sobre negro, igual que la web.
+
+**Cómo está hecha**
+
+| Archivo | Qué hace |
+|---|---|
+| `MainActivity.kt` | Pantalla única: link, modos Escanear/Código, estado, ajustes y actualizaciones. Envía con `POST /api/send`. |
+| `OidDetector.kt` | Lector del marcador con OpenCV: contornos, perspectiva y umbral local por celda. Es el mismo algoritmo que `tools/oid_detector.py`. |
+| `VisorView.kt` | Marco de escaneo sobre la cámara. |
+| `CarreteraView.kt` | Cargador con aspecto de carretera. |
+| `Actualizador.kt` | Busca, descarga, verifica e instala versiones nuevas. |
+
+**Datos técnicos**
+
+- Cámara con CameraX 1.3, lectura con OpenCV 4.11, Material 3. `minSdk 26`, `targetSdk 35`, compilada con SDK 36.
+- Solo arm64 (casi todos los móviles actuales). El APK pesa unos 31 MB.
+- Permisos: cámara, internet e instalar paquetes (solo para el actualizador).
+- El APK es de **depuración**, firmado con la clave de depuración. Para publicarlo en una tienda habría que firmarlo con una clave propia, quitar `usesCleartextTraffic` del manifiesto y compilar en modo *release*.
+
+**Qué está probado y qué no**
+
+- El lector de Kotlin da los mismos resultados que el de Python sobre cientos de imágenes simuladas, y la web y la app coinciden en el formato.
+- La lectura con la cámara de un móvil real se probó en una versión anterior de la app; el rediseño y el actualizador todavía no se han probado en un móvil.
+
+**APK ya compilado:** en [`dist/OID-debug.apk`](dist/OID-debug.apk) de esta rama.
 
 ```bash
 cd android
 ./gradlew assembleDebug        # APK en app/build/outputs/apk/debug/
 ```
 
-Requisitos: JDK 17, Android SDK (plataforma 36) y un archivo `android/local.properties` con `sdk.dir=<ruta del SDK>`. El APK es de depuración y solo para móviles de 64 bits (arm64).
+Requisitos: JDK 17, Android SDK (plataforma 36) y un archivo `android/local.properties` con `sdk.dir=<ruta del SDK>`.
+
+### Actualizar la app sin desinstalarla
+
+La app trae un actualizador: al abrirla consulta `<servidor>/app/version.json` y, si hay una versión mayor, ofrece descargarla e instalarla encima. Android solo la acepta si está **firmada con la misma clave** que la instalada, así que no se puede colar un APK ajeno.
+
+Para publicar una versión nueva:
+
+1. Sube `versionCode` y `versionName` en `android/app/build.gradle.kts` y compila.
+2. Crea una *Release* en GitHub (por ejemplo `v0.3`) y adjunta el APK.
+3. Actualiza `public/app/version.json` con el nuevo `versionCode`, `versionName`, `apkUrl` y el SHA-256 del APK (`Get-FileHash <apk>`), y despliega la web.
+
+Guarda una copia de `debug.keystore` (la clave con la que se firma): si se pierde, hay que desinstalar para instalar una versión firmada con otra.
 
 El detector de Kotlin se verifica en el PC con el proyecto [`android/verificador`](android/verificador), que ejecuta el mismo `OidDetector.kt` sobre imágenes.
 

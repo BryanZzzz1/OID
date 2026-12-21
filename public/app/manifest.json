@@ -1,6 +1,6 @@
 {
-  "name": "QR-LINK",
-  "short_name": "QR-LINK",
+  "name": "OID",
+  "short_name": "OID",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",

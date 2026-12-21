@@ -6,20 +6,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Typeface
+import android.os.Build
 import android.os.Bundle
-import android.text.InputType
+import android.text.Editable
+import android.text.TextWatcher
 import android.util.Size
-import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.view.inputmethod.InputMethodManager
+import android.widget.ImageView
 import android.widget.TextView
-import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -28,25 +26,60 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.Chip
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import org.json.JSONObject
 import org.opencv.android.OpenCVLoader
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
-    private lateinit var linkInput: EditText
-    private lateinit var servidorInput: EditText
-    private lateinit var botonEscanear: Button
+    private enum class Tipo { INFO, OK, ERROR }
+
+    // Actualizador
+    private lateinit var versionTitulo: TextView
+    private lateinit var actualizarTexto: TextView
+    private lateinit var progresoActualizar: CarreteraView
+    private lateinit var btnActualizar: MaterialButton
+    private var nuevaVersion: Actualizador.Version? = null
+    private var apkListo: File? = null
+    private var ocupadoActualizando = false
+    private var esperandoPermiso = false
+
+    private lateinit var linkLayout: TextInputLayout
+    private lateinit var linkInput: TextInputEditText
+    private lateinit var chipCompartido: Chip
+    private lateinit var modo: MaterialButtonToggleGroup
+    private lateinit var panelEscanear: MaterialCardView
+    private lateinit var panelCodigo: MaterialCardView
     private lateinit var vista: PreviewView
-    private lateinit var estado: TextView
+    private lateinit var visor: VisorView
+    private lateinit var reposo: View
+    private lateinit var btnEscanear: MaterialButton
+    private lateinit var codigoLayout: TextInputLayout
+    private lateinit var codigoInput: TextInputEditText
+    private lateinit var btnEnviarCodigo: MaterialButton
+    private lateinit var tarjetaEstado: MaterialCardView
+    private lateinit var iconoEstado: ImageView
+    private lateinit var estadoTexto: TextView
+    private lateinit var progreso: CarreteraView
+    private lateinit var tarjetaServidor: MaterialCardView
+    private lateinit var servidorInput: TextInputEditText
 
     private val analisis: ExecutorService = Executors.newSingleThreadExecutor()
+    private val hilo: ExecutorService = Executors.newSingleThreadExecutor()   // red y actualizaciones
     private var proveedor: ProcessCameraProvider? = null
     @Volatile private var escaneando = false
     private var ultimoCodigo = -1
@@ -54,15 +87,26 @@ class MainActivity : ComponentActivity() {
     private var openCvListo = false
 
     private val pedirCamara = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) iniciarCamara() else mostrar("Sin permiso de cámara no se puede escanear.", false)
+        if (ok) iniciarCamara() else estado("Sin permiso de cámara no se puede escanear. Puedes usar la opción Código.", Tipo.ERROR)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        setContentView(R.layout.activity_main)
         openCvListo = OpenCVLoader.initLocal()
-        construirPantalla()
+        enlazarVistas()
+        configurarEventos()
+        versionTitulo.text = "Versión ${Actualizador.instalada(this).second}"
+        buscarActualizacion(manual = false)
+        val scroll = findViewById<View>(R.id.scroll)
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            insets
+        }
+        if (!openCvListo) estado("No se pudo cargar el lector del marcador en este dispositivo. Usa la opción Código.", Tipo.ERROR)
         leerIntent(intent)
-        if (!openCvListo) mostrar("No se pudo cargar OpenCV en este dispositivo.", false)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -76,109 +120,239 @@ class MainActivity : ComponentActivity() {
         detenerCamara()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Si volvió de darle permiso de instalar, sigue con la instalación
+        if (esperandoPermiso && apkListo != null && Actualizador.puedeInstalar(this)) {
+            esperandoPermiso = false
+            instalarActualizacion()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         analisis.shutdown()
+        hilo.shutdown()
     }
 
-    // ---------- Pantalla (sin XML, para no depender de recursos) ----------
+    // ---------- Pantalla ----------
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun enlazarVistas() {
+        linkLayout = findViewById(R.id.linkLayout)
+        linkInput = findViewById(R.id.linkInput)
+        chipCompartido = findViewById(R.id.chipCompartido)
+        modo = findViewById(R.id.modo)
+        panelEscanear = findViewById(R.id.panelEscanear)
+        panelCodigo = findViewById(R.id.panelCodigo)
+        vista = findViewById(R.id.vista)
+        visor = findViewById(R.id.visor)
+        reposo = findViewById(R.id.reposo)
+        btnEscanear = findViewById(R.id.btnEscanear)
+        codigoLayout = findViewById(R.id.codigoLayout)
+        codigoInput = findViewById(R.id.codigoInput)
+        btnEnviarCodigo = findViewById(R.id.btnEnviarCodigo)
+        tarjetaEstado = findViewById(R.id.tarjetaEstado)
+        iconoEstado = findViewById(R.id.iconoEstado)
+        estadoTexto = findViewById(R.id.estado)
+        progreso = findViewById(R.id.progreso)
+        tarjetaServidor = findViewById(R.id.tarjetaServidor)
+        servidorInput = findViewById(R.id.servidorInput)
+        versionTitulo = findViewById(R.id.versionTitulo)
+        actualizarTexto = findViewById(R.id.actualizarTexto)
+        progresoActualizar = findViewById(R.id.progresoActualizar)
+        btnActualizar = findViewById(R.id.btnActualizar)
 
-    private fun etiqueta(texto: String) = TextView(this).apply {
-        text = texto; setTextColor(Color.parseColor("#9CA3AF")); textSize = 13f
-        setPadding(0, dp(16), 0, dp(4))
+        vista.implementationMode = PreviewView.ImplementationMode.COMPATIBLE   // permite bordes redondeados
+        servidorInput.setText(getPreferences(MODE_PRIVATE).getString("servidor", "https://oid-marker.vercel.app"))
+        estado("Pega o comparte un link y elige cómo conectar.", Tipo.INFO)
     }
 
-    private fun campo(pista: String) = EditText(this).apply {
-        hint = pista; setHintTextColor(Color.parseColor("#6B7280")); setTextColor(Color.WHITE)
-        setBackgroundColor(Color.parseColor("#1F2937")); setPadding(dp(12), dp(12), dp(12), dp(12))
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-        isSingleLine = true
-    }
+    private fun configurarEventos() {
+        linkLayout.setEndIconOnClickListener { pegar() }
+        linkInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { linkLayout.error = null }
+            override fun afterTextChanged(s: Editable?) {}
+        })
 
-    private fun boton(texto: String, color: String) = Button(this).apply {
-        text = texto; isAllCaps = false; setTextColor(Color.WHITE); textSize = 16f
-        setBackgroundColor(Color.parseColor(color)); setPadding(dp(16), dp(14), dp(16), dp(14))
-    }
-
-    private fun construirPantalla() {
-        val raiz = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(20))
+        modo.addOnButtonCheckedListener { _, id, marcado ->
+            if (!marcado) return@addOnButtonCheckedListener
+            val escanear = id == R.id.btnModoEscanear
+            panelEscanear.visibility = if (escanear) View.VISIBLE else View.GONE
+            panelCodigo.visibility = if (escanear) View.GONE else View.VISIBLE
+            if (!escanear) detenerCamara()
+            estado(
+                if (escanear) "Apunta la cámara al marcador de la otra pantalla." else "Escribe el código que aparece debajo del marcador.",
+                Tipo.INFO
+            )
         }
-        val scroll = ScrollView(this).apply { isFillViewport = true; addView(raiz) }
-        setContentView(scroll)
-        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
-            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(b.left, b.top, b.right, b.bottom)
-            insets
+
+        btnEscanear.setOnClickListener { if (escaneando) detenerCamara() else empezar() }
+        btnEnviarCodigo.setOnClickListener { enviarPorCodigo() }
+
+        codigoInput.addTextChangedListener(object : TextWatcher {
+            private var editando = false
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                if (editando || s == null) return
+                editando = true
+                codigoLayout.error = null
+                val digitos = s.toString().filter { it.isDigit() }.take(8)
+                val formateado = digitos.reversed().chunked(3).joinToString(" ").reversed()   // 30 879 606
+                if (formateado != s.toString()) s.replace(0, s.length, formateado)
+                editando = false
+            }
+        })
+        codigoInput.setOnEditorActionListener { _, _, _ -> enviarPorCodigo(); true }
+
+        btnActualizar.setOnClickListener {
+            when {
+                ocupadoActualizando -> {}
+                apkListo != null -> instalarActualizacion()
+                nuevaVersion != null -> descargarActualizacion()
+                else -> buscarActualizacion(manual = true)
+            }
         }
 
-        raiz.addView(TextView(this).apply {
-            text = "QR-LINK"; setTextColor(Color.parseColor("#60A5FA")); textSize = 26f; typeface = Typeface.DEFAULT_BOLD
-        })
-        raiz.addView(TextView(this).apply {
-            text = "Envía un link a otra pantalla"; setTextColor(Color.WHITE); textSize = 16f
-        })
-
-        raiz.addView(etiqueta("Link a enviar"))
-        linkInput = campo("https://...")
-        val fila = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fila.addView(linkInput, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        fila.addView(boton("Pegar", "#374151").apply { setOnClickListener { pegar() } })
-        raiz.addView(fila)
-
-        botonEscanear = boton("Escanear marcador y enviar", "#3B82F6")
-        raiz.addView(botonEscanear, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
-        botonEscanear.setOnClickListener { if (escaneando) detenerCamara() else empezar() }
-
-        vista = PreviewView(this).apply { visibility = View.GONE }
-        raiz.addView(vista, LinearLayout.LayoutParams(-1, dp(340)).apply { topMargin = dp(12) })
-
-        estado = TextView(this).apply { textSize = 15f; setPadding(0, dp(14), 0, 0) }
-        raiz.addView(estado)
-
-        raiz.addView(etiqueta("Servidor (la web que muestra el marcador)"))
-        servidorInput = campo("https://...")
-        servidorInput.setText(getPreferences(MODE_PRIVATE).getString("servidor", "https://qqrlinkk.vercel.app"))
-        raiz.addView(servidorInput)
-        raiz.addView(TextView(this).apply {
-            text = "Para probar en tu red: http://IP-DE-TU-PC:3000"
-            setTextColor(Color.parseColor("#6B7280")); textSize = 12f; setPadding(0, dp(6), 0, 0)
-        })
+        findViewById<View>(R.id.btnAjustes).setOnClickListener {
+            val abrir = tarjetaServidor.visibility != View.VISIBLE
+            tarjetaServidor.visibility = if (abrir) View.VISIBLE else View.GONE
+            (it as TextView).text = if (abrir) "Ocultar ajustes" else "Ajustes del servidor"
+        }
     }
 
-    private fun mostrar(texto: String, ok: Boolean?) {
+    // ---------- Actualizaciones ----------
+
+    private fun servidorBase() = servidorInput.text.toString().trim().trimEnd('/')
+        .ifEmpty { "https://oid-marker.vercel.app" }
+
+    private fun textoActualizar(texto: String, boton: String? = null, cargando: Boolean = false) = runOnUiThread {
+        actualizarTexto.text = texto
+        if (boton != null) btnActualizar.text = boton
+        progresoActualizar.activo = cargando
+        progresoActualizar.visibility = if (cargando) View.VISIBLE else View.GONE
+        btnActualizar.isEnabled = !cargando
+    }
+
+    private fun buscarActualizacion(manual: Boolean) {
+        if (ocupadoActualizando) return
+        ocupadoActualizando = true
+        textoActualizar("Buscando…", cargando = true)
+        val base = servidorBase()
+        hilo.execute {
+            try {
+                val v = Actualizador.buscar(this, base)
+                nuevaVersion = v
+                if (v == null) {
+                    Actualizador.limpiar(this)
+                    textoActualizar("Tienes la última versión.", "Buscar actualización")
+                } else {
+                    val notas = if (v.notas.isNotBlank()) "\n${v.notas}" else ""
+                    textoActualizar("Hay una versión nueva: ${v.nombre}.$notas", "Actualizar a ${v.nombre}")
+                }
+            } catch (e: Exception) {
+                nuevaVersion = null
+                textoActualizar(
+                    if (manual) "No se pudo comprobar: ${e.message ?: e.javaClass.simpleName}" else "Toca para buscar actualizaciones.",
+                    "Buscar actualización"
+                )
+            } finally {
+                ocupadoActualizando = false
+            }
+        }
+    }
+
+    private fun descargarActualizacion() {
+        val v = nuevaVersion ?: return
+        ocupadoActualizando = true
+        textoActualizar("Descargando ${v.nombre}…", cargando = true)
+        hilo.execute {
+            try {
+                val apk = Actualizador.descargar(this, v) { p ->
+                    runOnUiThread { if (p >= 0) actualizarTexto.text = "Descargando ${v.nombre}… $p %" }
+                }
+                apkListo = apk
+                ocupadoActualizando = false
+                runOnUiThread { instalarActualizacion() }
+            } catch (e: Exception) {
+                ocupadoActualizando = false
+                textoActualizar("No se pudo descargar: ${e.message ?: e.javaClass.simpleName}", "Reintentar")
+            }
+        }
+    }
+
+    private fun instalarActualizacion() {
+        val apk = apkListo ?: return
+        if (!Actualizador.puedeInstalar(this)) {
+            textoActualizar(
+                "Android necesita tu permiso: activa «Permitir desde esta fuente» y vuelve a la app.",
+                "Continuar"
+            )
+            esperandoPermiso = true
+            Actualizador.pedirPermiso(this)
+            return
+        }
+        textoActualizar("Abriendo el instalador de Android…", "Instalar", cargando = false)
+        Actualizador.instalar(this, apk)
+    }
+
+    private fun estado(texto: String, tipo: Tipo, cargando: Boolean = false) {
         runOnUiThread {
-            estado.text = texto
-            estado.setTextColor(Color.parseColor(when (ok) { true -> "#34D399"; false -> "#F87171"; null -> "#E5E7EB" }))
+            val color = ContextCompat.getColor(this, when (tipo) { Tipo.OK -> R.color.ok; Tipo.ERROR -> R.color.error; Tipo.INFO -> R.color.acento })
+            estadoTexto.text = texto
+            iconoEstado.setImageResource(when (tipo) { Tipo.OK -> R.drawable.ic_check_circle; Tipo.ERROR -> R.drawable.ic_error; Tipo.INFO -> R.drawable.ic_info })
+            iconoEstado.setColorFilter(color)
+            tarjetaEstado.strokeColor = if (tipo == Tipo.INFO) ContextCompat.getColor(this, R.color.vidrio_borde) else color
+            progreso.activo = cargando
+            progreso.visibility = if (cargando) View.VISIBLE else View.GONE
         }
+    }
+
+    private fun confirmarConVibracion() {
+        window.decorView.performHapticFeedback(
+            if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS
+        )
     }
 
     // ---------- Entrada del link ----------
 
     private fun leerIntent(i: Intent?) {
-        if (i?.action == Intent.ACTION_SEND) {
-            val texto = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-            val url = Regex("https?://\\S+").find(texto)?.value ?: texto.trim()
-            if (url.isNotEmpty()) {
-                linkInput.setText(url)
-                mostrar("Link recibido. Pulsa Escanear y apunta al marcador de la pantalla.", null)
-            }
-        }
+        if (i?.action != Intent.ACTION_SEND) return
+        val texto = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+        val url = Regex("https?://\\S+").find(texto)?.value ?: texto.trim()
+        if (url.isEmpty()) return
+        linkInput.setText(url)
+        chipCompartido.visibility = View.VISIBLE
+        modo.check(R.id.btnModoEscanear)
+        // Si ya hay permiso de cámara, abre el visor directamente: un toque menos
+        if (openCvListo && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) empezar()
+        else estado("Link recibido. Pulsa Empezar a escanear y apunta al marcador.", Tipo.INFO)
     }
 
     private fun pegar() {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val t = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
-        if (t.isEmpty()) mostrar("El portapapeles está vacío.", false) else linkInput.setText(t)
+        if (t.isEmpty()) estado("El portapapeles está vacío.", Tipo.ERROR)
+        else { linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Link pegado.", Tipo.OK) }
+    }
+
+    /** Devuelve el link si hay uno; si no, marca el campo con un error. */
+    private fun linkValido(): String? {
+        val l = linkInput.text.toString().trim()
+        if (l.isEmpty()) {
+            linkLayout.error = "Falta el link que quieres enviar"
+            estado("Primero pega o comparte el link.", Tipo.ERROR)
+            return null
+        }
+        return l
     }
 
     // ---------- Cámara y lectura del marcador ----------
 
     private fun empezar() {
-        if (linkInput.text.isBlank()) return mostrar("Primero pega o comparte el link que quieres enviar.", false)
-        if (!openCvListo) return mostrar("OpenCV no está disponible.", false)
+        if (linkValido() == null) return
+        if (!openCvListo) return estado("El lector del marcador no está disponible. Usa la opción Código.", Tipo.ERROR)
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) iniciarCamara()
         else pedirCamara.launch(Manifest.permission.CAMERA)
     }
@@ -197,17 +371,25 @@ class MainActivity : ComponentActivity() {
             p.unbindAll()
             p.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, preview, lectura)
             ultimoCodigo = -1; aciertos = 0; escaneando = true
+            reposo.visibility = View.GONE
             vista.visibility = View.VISIBLE
-            botonEscanear.text = "Cancelar"
-            mostrar("Apunta la cámara al marcador de la pantalla…", null)
+            visor.colorMarco = ContextCompat.getColor(this, R.color.acento)
+            visor.visibility = View.VISIBLE
+            visor.escaneando = true
+            btnEscanear.text = "Detener"
+            estado("Buscando el marcador… mantén el móvil firme a unos 20–40 cm.", Tipo.INFO)
         }, ContextCompat.getMainExecutor(this))
     }
 
     private fun detenerCamara() {
         escaneando = false
         proveedor?.unbindAll()
-        if (::vista.isInitialized) vista.visibility = View.GONE
-        if (::botonEscanear.isInitialized) botonEscanear.text = "Escanear marcador y enviar"
+        if (!::vista.isInitialized) return
+        visor.escaneando = false
+        visor.visibility = View.GONE
+        vista.visibility = View.GONE
+        reposo.visibility = View.VISIBLE
+        btnEscanear.text = "Empezar a escanear"
     }
 
     private fun analizar(imagen: ImageProxy) {
@@ -231,7 +413,12 @@ class MainActivity : ComponentActivity() {
                     if (codigo == ultimoCodigo) aciertos++ else { ultimoCodigo = codigo; aciertos = 1 }
                     if (aciertos >= 2 && escaneando) {          // dos lecturas seguidas iguales: descarta falsos positivos
                         escaneando = false
-                        runOnUiThread { detenerCamara(); enviar(codigo) }
+                        runOnUiThread {
+                            visor.colorMarco = ContextCompat.getColor(this, R.color.ok)
+                            confirmarConVibracion()
+                            visor.postDelayed({ detenerCamara() }, 350)   // deja ver el marco en verde un instante
+                            enviar(codigo, "Marcador leído")
+                        }
                     }
                 }
             } finally {
@@ -242,15 +429,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // ---------- Código escrito a mano ----------
+
+    private fun enviarPorCodigo() {
+        val digitos = codigoInput.text.toString().filter { it.isDigit() }
+        val codigo = digitos.toLongOrNull()
+        if (digitos.isEmpty() || codigo == null || codigo > 33_554_431L) {
+            codigoLayout.error = if (digitos.isEmpty()) "Escribe el código" else "Código no válido (máximo 33 554 431)"
+            return
+        }
+        if (linkValido() == null) return
+        (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(codigoInput.windowToken, 0)
+        enviar(codigo.toInt(), "Código escrito")
+    }
+
     // ---------- Envío ----------
 
-    private fun enviar(codigo: Int) {
+    private fun enviar(codigo: Int, origen: String) {
         var base = servidorInput.text.toString().trim().trimEnd('/')
-        if (base.isEmpty()) return mostrar("Escribe la dirección del servidor.", false)
+        if (base.isEmpty()) return estado("Escribe la dirección del servidor en Ajustes.", Tipo.ERROR)
         if (!base.startsWith("http")) base = "https://$base"
         getPreferences(MODE_PRIVATE).edit().putString("servidor", base).apply()
         val link = linkInput.text.toString().trim()
-        mostrar("Marcador leído (código $codigo). Enviando…", null)
+        if (link.isEmpty()) return estado("Primero pega o comparte el link.", Tipo.ERROR)
+        estado("$origen ($codigo). Enviando…", Tipo.INFO, cargando = true)
+        btnEnviarCodigo.isEnabled = false
 
         Thread {
             try {
@@ -259,12 +462,18 @@ class MainActivity : ComponentActivity() {
                 c.connectTimeout = 8000; c.readTimeout = 8000
                 c.setRequestProperty("Content-Type", "application/json")
                 c.outputStream.use { it.write(JSONObject().put("code", codigo).put("url", link).toString().toByteArray()) }
-                val estadoHttp = c.responseCode
-                val cuerpo = (if (estadoHttp < 400) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
-                if (estadoHttp == 200) mostrar("Enviado. Mira la otra pantalla.", true)
-                else mostrar(runCatching { JSONObject(cuerpo).getString("error") }.getOrDefault("Error $estadoHttp"), false)
+                val http = c.responseCode
+                val cuerpo = (if (http < 400) c.inputStream else c.errorStream)?.bufferedReader()?.readText().orEmpty()
+                if (http == 200) {
+                    estado("Enviado. Mira la otra pantalla.", Tipo.OK)
+                    runOnUiThread { confirmarConVibracion() }
+                } else {
+                    estado(runCatching { JSONObject(cuerpo).getString("error") }.getOrDefault("Error $http"), Tipo.ERROR)
+                }
             } catch (e: Exception) {
-                mostrar("No pude conectar con el servidor: ${e.message}", false)
+                estado("No pude conectar con el servidor: ${e.message}", Tipo.ERROR)
+            } finally {
+                runOnUiThread { btnEnviarCodigo.isEnabled = true }
             }
         }.start()
     }

@@ -82,8 +82,27 @@
                 android:orientation="vertical"
                 android:padding="14dp">
 
+                <!-- La barra de escribir se cambió por este botón: abre una ventana para elegir qué enviar -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnadir"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:text="+  Añadir link, texto o archivo"
+                    android:textAllCaps="true"
+                    android:textColor="?attr/oidAcento"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="0dp"
+                    app:strokeColor="?attr/oidAcento"
+                    app:strokeWidth="2dp" />
+
+                <!-- Guardado interno de lo elegido (link o texto): ya no se muestra -->
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/linkLayout"
+                    android:visibility="gone"
                     style="@style/Campo"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -102,6 +121,18 @@
                         android:inputType="textCapSentences|textMultiLine"
                         android:maxLines="3" />
                 </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipContenido"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:visibility="gone"
+                    app:chipIcon="@drawable/ic_check_circle"
+                    app:chipIconTint="?attr/oidAcento"
+                    app:closeIconVisible="true" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chipCompartido"

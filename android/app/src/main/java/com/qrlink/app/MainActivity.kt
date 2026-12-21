@@ -80,6 +80,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var linkInput: TextInputEditText
     private lateinit var chipCompartido: Chip
     private lateinit var chipArchivo: Chip
+    private lateinit var chipContenido: Chip
 
     // Qué se va a enviar. AUTO decide solo entre link y texto; el menú "+" permite elegirlo a mano.
     private enum class Modo { AUTO, LINK, TEXTO, ARCHIVO }
@@ -301,6 +302,7 @@ class MainActivity : AppCompatActivity() {
         linkInput = findViewById(R.id.linkInput)
         chipCompartido = findViewById(R.id.chipCompartido)
         chipArchivo = findViewById(R.id.chipArchivo)
+        chipContenido = findViewById(R.id.chipContenido)
         paginaEnviar = findViewById(R.id.paginaEnviar)
         paginaAjustes = findViewById(R.id.paginaAjustes)
         paginaOfrecer = findViewById(R.id.paginaOfrecer)
@@ -333,13 +335,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun configurarEventos() {
-        linkLayout.setEndIconOnClickListener { pegar() }
-        linkLayout.setStartIconOnClickListener { menuMas() }
+        findViewById<View>(R.id.btnAnadir).setOnClickListener { dialogoAnadir() }
         chipArchivo.setOnCloseIconClickListener { quitarArchivo() }
+        chipContenido.setOnCloseIconClickListener { quitarArchivo(); linkInput.setText(""); chipCompartido.visibility = View.GONE; estado("Pega o elige qué enviar.", Tipo.INFO) }
         linkInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { linkLayout.error = null }
-            override fun afterTextChanged(s: Editable?) {}
+            override fun afterTextChanged(s: Editable?) { refrescarContenido() }
         })
 
         navEscanear.setOnClickListener { escanearCentral() }
@@ -562,24 +564,34 @@ class MainActivity : AppCompatActivity() {
 
     // ---------- Menú "+": qué enviar ----------
 
-    private fun menuMas() {
-        val m = PopupMenu(this, linkLayout, Gravity.START)
-        m.menu.add(0, 1, 0, "Link")
-        m.menu.add(0, 2, 1, "Texto")
-        m.menu.add(0, 3, 2, "Imagen (se convierte a WebP si pesa mucho)")
-        m.menu.add(0, 4, 3, "PDF")
-        m.menu.add(0, 5, 4, "Otro archivo (ZIP, RAR, APK, EXE…)")
-        m.setOnMenuItemClickListener {
-            when (it.itemId) {
-                1 -> usarCampo(Modo.LINK, "https://…", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
-                2 -> dialogoTexto()
-                3 -> pedirArchivo(arrayOf("image/*"))
-                4 -> pedirArchivo(arrayOf("application/pdf"))
-                else -> pedirArchivo(arrayOf("*/*"))
-            }
-            true
+    /** Ventana «¿Qué quieres enviar?»: reemplaza la barra de escribir. Pegar, link, texto, imagen, PDF u otro archivo. */
+    private fun dialogoAnadir() {
+        val d = dialogoTema()
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        d.setContentView(R.layout.dialog_anadir)
+        d.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout((resources.displayMetrics.widthPixels * 0.92).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setDimAmount(0.8f)
         }
-        m.show()
+        fun al(id: Int, f: () -> Unit) = d.findViewById<View>(id).setOnClickListener { d.dismiss(); f() }
+        al(R.id.anPegar) { pegar() }
+        al(R.id.anLink) { dialogoTexto(comoLink = true) }
+        al(R.id.anTexto) { dialogoTexto() }
+        al(R.id.anImagen) { pedirArchivo(arrayOf("image/*")) }
+        al(R.id.anPdf) { pedirArchivo(arrayOf("application/pdf")) }
+        al(R.id.anOtro) { pedirArchivo(arrayOf("*/*")) }
+        d.findViewById<View>(R.id.anCerrar).setOnClickListener { d.dismiss() }
+        d.show()
+    }
+
+    /** Muestra debajo del botón lo que se va a enviar (link o texto); los archivos tienen su propio indicador. */
+    private fun refrescarContenido() {
+        val t = linkInput.text.toString().trim()
+        if (archivo != null || t.isEmpty()) { chipContenido.visibility = View.GONE; return }
+        val una = t.replace(Regex("\\s+"), " ")
+        chipContenido.text = (if (esLink(t)) "Link: " else "Texto: ") + una.take(44) + if (una.length > 44) "…" else ""
+        chipContenido.visibility = View.VISIBLE
     }
 
     private fun usarCampo(nuevo: Modo, pista: String, tipoCampo: Int) {
@@ -600,11 +612,11 @@ class MainActivity : AppCompatActivity() {
         linkInput.isFocusable = false
         linkInput.isFocusableInTouchMode = false
         linkInput.setOnClickListener { if (modo == Modo.TEXTO) dialogoTexto() }
-        estado("Texto listo. Pulsa Escanear marcador.", Tipo.INFO)
+        estado("Texto listo. Pulsa el botón Escanear o escribe el código.", Tipo.INFO)
     }
 
     /** Ventana flotante para escribir el texto con comodidad (contador de 2.000 caracteres). */
-    private fun dialogoTexto() {
+    private fun dialogoTexto(comoLink: Boolean = false) {
         val d = dialogoTema()
         d.requestWindowFeature(Window.FEATURE_NO_TITLE)
         d.setContentView(R.layout.dialog_texto)
@@ -616,14 +628,22 @@ class MainActivity : AppCompatActivity() {
         }
         val campo = d.findViewById<TextInputEditText>(R.id.dialogoTexto)
         val capa = d.findViewById<TextInputLayout>(R.id.dialogoLayout)
-        if (modo == Modo.TEXTO) campo.setText(linkInput.text)
+        if (comoLink) {
+            d.findViewById<TextView>(R.id.dialogoTitulo).text = "Link a enviar"
+            capa.hint = "https://…"; capa.isCounterEnabled = false
+            campo.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            campo.minLines = 2; campo.maxLines = 4
+            if (modo == Modo.LINK) campo.setText(linkInput.text)
+        } else if (modo == Modo.TEXTO) campo.setText(linkInput.text)
         campo.setSelection(campo.text?.length ?: 0)
         d.findViewById<View>(R.id.dialogoCancelar).setOnClickListener { d.dismiss() }
         d.findViewById<View>(R.id.dialogoListo).setOnClickListener {
             val t = campo.text.toString().trim()
-            if (t.isEmpty()) { capa.error = "Escribe algo para enviar"; return@setOnClickListener }
+            if (t.isEmpty()) { capa.error = if (comoLink) "Escribe o pega el link" else "Escribe algo para enviar"; return@setOnClickListener }
+            if (comoLink && !esLink(t)) { capa.error = "No parece un link"; return@setOnClickListener }
             if (t.codePointCount(0, t.length) > MAX_TEXTO) { capa.error = "Máximo $MAX_TEXTO caracteres"; return@setOnClickListener }
-            fijarTexto(t)
+            if (comoLink) { quitarArchivo(); modo = Modo.LINK; linkInput.setText(t); chipCompartido.visibility = View.GONE; estado("Link listo. Pulsa el botón Escanear o escribe el código.", Tipo.INFO) }
+            else fijarTexto(t)
             d.dismiss()
         }
         d.show()
@@ -1165,7 +1185,8 @@ class MainActivity : AppCompatActivity() {
         chipCompartido.visibility = View.GONE
         chipArchivo.text = if (tam >= 0) "$nombre · ${formatoTam(tam)}" else nombre
         chipArchivo.visibility = View.VISIBLE
-        estado("Archivo listo. Pulsa Escanear marcador.", Tipo.INFO)
+        refrescarContenido()
+        estado("Archivo listo. Pulsa el botón Escanear o escribe el código.", Tipo.INFO)
     }
 
     /** Vuelve al campo normal (link o texto escrito a mano) y suelta el archivo si lo había. */
@@ -1173,6 +1194,7 @@ class MainActivity : AppCompatActivity() {
         archivo = null
         modo = Modo.AUTO
         chipArchivo.visibility = View.GONE
+        refrescarContenido()
         linkInput.isEnabled = true
         linkInput.isFocusable = true
         linkInput.isFocusableInTouchMode = true

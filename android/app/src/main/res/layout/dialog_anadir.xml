@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dialogo"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <TextView
+        style="@style/Etiqueta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="0dp"
+        android:text="¿Qué quieres enviar?" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/anPegar"
+        style="@style/BotonOid"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:text="Pegar del portapapeles" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/anLink"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:text="Link"
+            android:textColor="?attr/oidAcento"
+            app:cornerRadius="0dp"
+            app:strokeColor="?attr/oidLinea" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/anTexto"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="Texto"
+            android:textColor="?attr/oidAcento"
+            app:cornerRadius="0dp"
+            app:strokeColor="?attr/oidLinea" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/anImagen"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_weight="1"
+            android:text="Imagen"
+            android:textColor="?attr/oidAcento"
+            app:cornerRadius="0dp"
+            app:strokeColor="?attr/oidLinea" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/anPdf"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="PDF"
+            android:textColor="?attr/oidAcento"
+            app:cornerRadius="0dp"
+            app:strokeColor="?attr/oidLinea" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/anOtro"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="8dp"
+        android:text="Otro archivo (ZIP, RAR…)"
+        android:textColor="?attr/oidAcento"
+        app:cornerRadius="0dp"
+        app:strokeColor="?attr/oidLinea" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/anCerrar"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:text="Cancelar"
+        android:textColor="?attr/oidSuave" />
+</LinearLayout>

@@ -125,10 +125,16 @@
     .check svg{animation:none;stroke-dashoffset:0}
     body.recibido #recibido{animation:none}
   }
+  #carga{position:fixed;left:0;right:0;top:0;height:4px;z-index:100;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .2s}
+  body.ocupado #carga{opacity:1}
+  #carga i{position:absolute;top:0;bottom:0;width:35%;background:repeating-linear-gradient(-45deg,#F4F4F1 0 6px,#000 6px 12px);animation:vaiven 1.1s ease-in-out infinite alternate}
+  @keyframes vaiven{from{left:-35%}to{left:100%}}
+  @media (prefers-reduced-motion:reduce){#carga i{animation:none;width:100%;left:0}}
 </style>
 </head>
 <body>
 <div class="fondo" aria-hidden="true"></div>
+<div id="carga" role="progressbar" aria-label="Cargando" aria-hidden="true"><i></i></div>
 
 <main>
   <section class="bloque marco">
@@ -219,6 +225,8 @@
   var VIDA = 110000;   // el servidor guarda 120 s: el marcador se renueva antes
   var ESPERA = 2600;   // ms de barra de carga antes de abrir el link (debe coincidir con --duracion)
 
+  var tareas = 0;       // operaciones en curso: la barra de arriba se ve mientras haya alguna
+  function ocupado(delta) { tareas = Math.max(0, tareas + delta); document.body.classList.toggle("ocupado", tareas > 0); }
   function estado(txt, clase) {
     $("s").textContent = txt;
     $("estado").className = "estado" + (clase ? " " + clase : "");
@@ -235,7 +243,7 @@
   // Cada sesión pide al servidor un código de 25 bits (va dentro del marcador) y un token privado.
   function nueva() {
     if (cargando) return;
-    cargando = true;
+    cargando = true; ocupado(1);
     (oidSoportaCifrado() ? oidNuevaClave(false) : Promise.resolve(null))      // par de claves nuevo por sesión; la privada no sale del navegador
       .then(function (k) {
         claves = k;
@@ -250,7 +258,7 @@
         estado("Esperando");
       })
       .catch(function () { estado("Sin conexión, reintentando…", "err"); })
-      .then(function () { cargando = false; });
+      .then(function () { cargando = false; ocupado(-1); });
   }
 
   function recibido(url) {
@@ -377,13 +385,13 @@
   $("arch-zip").onclick = function () {          // RAR es un formato propietario que no se puede crear desde el navegador; ZIP lo abre cualquier sistema
     var b = this, a = archivoActual;
     if (!a) return;
-    b.disabled = true; b.textContent = "Empaquetando…";
+    b.disabled = true; b.textContent = "Empaquetando…"; ocupado(1);
     oidZip(a.nombre, a.bytes, a.modificado).then(function (z) {
       var u = URL.createObjectURL(new Blob([z], { type: "application/octet-stream" }));
       var l = document.createElement("a"); l.href = u; l.download = a.nombre + ".zip"; document.body.appendChild(l); l.click(); document.body.removeChild(l);
       setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
-      b.textContent = "ZIP descargado · " + tam(z.length); b.disabled = false;
-    }, function () { b.textContent = "No se pudo empaquetar"; b.disabled = false; });
+      b.textContent = "ZIP descargado · " + tam(z.length); b.disabled = false; ocupado(-1);
+    }, function () { b.textContent = "No se pudo empaquetar"; b.disabled = false; ocupado(-1); });
   };
   $("arch-abrir").onclick = function () {
     if (!archivoActual) return;
@@ -421,12 +429,12 @@
         if (fallos) { fallos = 0; estado("Esperando"); }
         if (d.enc) {
           if (procesando) return;               // ya se está descifrando: no repetir
-          procesando = true; clearInterval(timer);
-          if (!claves) { estado("Este navegador no puede descifrar", "err"); confirmar(); return setTimeout(reanudar, 2500); }
+          procesando = true; clearInterval(timer); ocupado(1); estado("Descifrando…");
+          if (!claves) { ocupado(-1); estado("Este navegador no puede descifrar", "err"); confirmar(); return setTimeout(reanudar, 2500); }
           oidDescifrar(claves, code, d.enc).then(function (r) {
-            confirmar();                        // ya está descifrado: el servidor puede borrarlo
+            ocupado(-1); confirmar();                        // ya está descifrado: el servidor puede borrarlo
             try { entrega(r); } catch (e) { estado("No se pudo mostrar lo recibido", "err"); setTimeout(reanudar, 2500); }
-          }, function () { confirmar(); estado("No se pudo descifrar lo recibido", "err"); setTimeout(reanudar, 2500); });
+          }, function () { ocupado(-1); confirmar(); estado("No se pudo descifrar lo recibido", "err"); setTimeout(reanudar, 2500); });
         } else if (d.text) mostrarTexto(d.text);        // compatibilidad con apps antiguas: llegan sin cifrar
         else if (d.url) recibido(d.url);
       })
